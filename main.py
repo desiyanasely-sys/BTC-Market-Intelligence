@@ -4,6 +4,8 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from io import BytesIO
+from PIL import Image, ImageDraw, ImageFont
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -66,26 +68,86 @@ def load_state():
         return {}
 
 
-def send_telegram(message):
+def make_alert_image(data, headline, change, explanation):
+    # Create a compact, phone-friendly Telegram alert card.
+    width, height = 1200, 900
+    image = Image.new("RGB", (width, height), "#0b1220")
+    draw = ImageDraw.Draw(image)
+
+    try:
+        regular = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 30)
+        medium = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
+        title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 58)
+        big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 100)
+        small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24)
+    except OSError:
+        regular = medium = title = big = small = ImageFont.load_default()
+
+    green, red = "#20d695", "#ff647c"
+    accent = green if data["long_pct"] >= data["short_pct"] else red
+    draw.rounded_rectangle((42, 42, width-42, height-42), radius=34, fill="#111c2e", outline="#26364f", width=3)
+    draw.text((90, 78), "BTC MARKET INTELLIGENCE", font=medium, fill="#a9b8cc")
+    draw.text((90, 142), "BTC / USDT", font=title, fill="#ffffff")
+    draw.rounded_rectangle((820, 145, 1090, 215), radius=24, fill="#173b38" if accent == green else "#452632")
+    draw.text((855, 160), headline, font=small, fill=accent)
+
+    draw.text((90, 270), "LONG / SHORT ACCOUNT RATIO", font=small, fill="#8fa2bb")
+    draw.text((90, 315), f'{data["ratio"]:.3f}', font=big, fill="#ffffff")
+
+    # Horizontal long/short distribution bar.
+    x0, x1, y0, y1 = 90, 1110, 500, 560
+    split = x0 + int((x1-x0) * data["long_pct"] / 100)
+    draw.rounded_rectangle((x0, y0, x1, y1), radius=24, fill=red)
+    draw.rounded_rectangle((x0, y0, split, y1), radius=24, fill=green)
+    draw.text((90, 600), f'LONG  {data["long_pct"]:.1f}%', font=medium, fill=green)
+    draw.text((670, 600), f'SHORT  {data["short_pct"]:.1f}%', font=medium, fill=red)
+
+    if change is not None:
+        change_text = f"Perubahan rasio: {change:+.1f}%"
+    else:
+        change_text = "Perubahan rasio: baseline awal"
+    draw.text((90, 690), change_text, font=regular, fill="#dce6f2")
+    draw.text((90, 755), f'Data: {data["time"]}  |  Source: OKX', font=small, fill="#8fa2bb")
+    return image
+
+
+def send_telegram_photo(image, caption):
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
         raise RuntimeError("Tambahkan secret TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di GitHub.")
-    body = json.dumps({
-        "chat_id": chat_id,
-        "text": message,
-        "disable_web_page_preview": True,
-    }).encode()
+
+    photo = BytesIO()
+    image.save(photo, format="PNG", optimize=True)
+    boundary = "----BTCMarketIntelligenceBoundary7MA4YWxkTrZu0gW"
+    parts = []
+    def field(name, value):
+        parts.append(
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+            f"{value}\r\n"
+        .encode("utf-8"))
+    field("chat_id", chat_id)
+    field("caption", caption[:1000])
+    parts.append(
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="photo"; filename="btc-long-short.png"\r\n'
+        "Content-Type: image/png\r\n\r\n".encode("utf-8")
+    )
+    parts.append(photo.getvalue())
+    parts.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+    body = b"".join(part if isinstance(part, bytes) else part.encode("utf-8") for part in parts)
+
     req = Request(
-        f"https://api.telegram.org/bot{token}/sendMessage",
+        f"https://api.telegram.org/bot{token}/sendPhoto",
         data=body,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
         method="POST",
     )
-    with urlopen(req, timeout=20) as response:
+    with urlopen(req, timeout=30) as response:
         result = json.loads(response.read().decode())
     if not result.get("ok"):
-        raise RuntimeError(f"Telegram API error: {result}")
+        raise RuntimeError(f"Telegram photo API error: {result}")
 
 
 def main():
@@ -127,7 +189,8 @@ def main():
             f"Catatan: {explanation}\n\n"
             "Sumber: OKX — Long/Short Account Ratio"
         )
-        send_telegram(message)
+        card = make_alert_image(data, headline, change, explanation)
+        send_telegram_photo(card, message)
         alerts[kind] = now
         sent = True
 
