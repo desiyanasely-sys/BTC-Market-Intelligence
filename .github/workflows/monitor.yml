@@ -42,6 +42,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND_TEST_IMAGE: "true"
           LONG_RATIO_THRESHOLD: ${{ vars.LONG_RATIO_THRESHOLD }}
           SHORT_RATIO_THRESHOLD: ${{ vars.SHORT_RATIO_THRESHOLD }}
           CHANGE_THRESHOLD_PCT: ${{ vars.CHANGE_THRESHOLD_PCT }}
