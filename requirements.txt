@@ -1,1 +1,2 @@
-# Pillow is used to render Telegram alert cards as PNG images.\nPillow>=10.0.0,<13.0.0\n
+# Pillow is used to render Telegram alert cards as PNG images.
+Pillow>=10.0.0,<13.0.0
