@@ -251,42 +251,54 @@ def send_telegram_photo(image, caption):
 
 def main():
     data = fetch()
+    market = analyze_market()
     state = load_state()
     previous = state.get("last_reading") or {}
     old_ratio = float(previous.get("ratio", 0) or 0)
     change = ((data["ratio"] - old_ratio) / old_ratio * 100) if old_ratio else None
 
-    long_limit = env_float("LONG_RATIO_THRESHOLD", 2.0)
-    short_limit = env_float("SHORT_RATIO_THRESHOLD", 0.5)
-    change_limit = env_float("CHANGE_THRESHOLD_PCT", 25.0)
     cooldown = env_int("ALERT_COOLDOWN_MINUTES", 30)
     now = int(time.time())
 
+    # Long/Short ratio is positioning context, not a standalone directional trigger.
+    long_crowded = data["ratio"] >= env_float("LONG_RATIO_THRESHOLD", 2.0)
+    short_crowded = data["ratio"] <= env_float("SHORT_RATIO_THRESHOLD", 0.5)
+
     kind = headline = explanation = None
-    if data["ratio"] >= long_limit:
-        kind, headline = "LONG_HEAVY", "LONG DOMINAN"
-        explanation = "Akun net-long lebih banyak; risiko long squeeze dapat meningkat jika harga berbalik turun."
-    elif data["ratio"] <= short_limit:
-        kind, headline = "SHORT_HEAVY", "SHORT DOMINAN"
-        explanation = "Akun net-short lebih banyak; risiko short squeeze dapat meningkat jika harga bergerak naik."
-    elif change is not None and abs(change) >= change_limit:
-        kind, headline = "RATIO_SPIKE", "PERUBAHAN RASIO TAJAM"
-        direction = "naik" if change > 0 else "turun"
-        explanation = f"Rasio berubah tajam ({direction} {abs(change):.1f}%) dibanding pembacaan tersimpan."
+    score_gap = market["long_score"] - market["short_score"]
+    if market["long_score"] >= 35 and score_gap >= 10:
+        kind, headline = "LONG_CONFIRMED", "LONG TERKONFIRMASI"
+        explanation = "Tren EMA, RSI, dan/atau volume mendukung arah naik."
+    elif market["short_score"] >= 35 and score_gap <= -10:
+        kind, headline = "SHORT_CONFIRMED", "SHORT TERKONFIRMASI"
+        explanation = "Tren EMA, RSI, dan/atau volume mendukung arah turun."
+
+    crowding_note = ""
+    if kind == "LONG_CONFIRMED" and long_crowded:
+        crowding_note = "PERHATIAN: posisi akun Long sangat padat; risiko long squeeze meningkat."
+    elif kind == "SHORT_CONFIRMED" and short_crowded:
+        crowding_note = "PERHATIAN: posisi akun Short sangat padat; risiko short squeeze meningkat."
 
     alerts = state.get("last_alerts") or {}
     sent = False
     if kind and now - int(alerts.get(kind, 0)) >= cooldown * 60:
-        change_line = f"Perubahan rasio: {change:+.1f}%\n" if change is not None else ""
+        change_line = f"Perubahan rasio: {change:+.1f}%\\n" if change is not None else ""
         message = (
-            f"₿ BTC — {headline}\n\n"
-            f"Rasio Long/Short akun: {data['ratio']:.3f}\n"
-            f"Estimasi akun Long: {data['long_pct']:.1f}%\n"
-            f"Estimasi akun Short: {data['short_pct']:.1f}%\n"
+            f"₿ BTC — {headline}\\n\\n"
+            f"Skor tahap 1: LONG {market['long_score']}/55 | SHORT {market['short_score']}/55\\n"
+            f"Harga BTC: {market['price']:,.2f} USDT\\n"
+            f"EMA 15m: 20={market['ema20_15m']:,.2f} | 50={market['ema50_15m']:,.2f}\\n"
+            f"EMA 1h: 20={market['ema20_1h']:,.2f} | 50={market['ema50_1h']:,.2f} | 200={market['ema200_1h']:,.2f}\\n"
+            f"RSI 15m: {market['rsi']:.1f}\\n"
+            f"Volume 15m: {market['volume_ratio']:.2f}x rata-rata 20 candle\\n"
+            f"Rasio Long/Short akun: {data['ratio']:.3f} "
+            f"(Long {data['long_pct']:.1f}% / Short {data['short_pct']:.1f}%)\\n"
             f"{change_line}"
-            f"Waktu data: {data['time']}\n\n"
-            f"Catatan: {explanation}\n\n"
-            "Sumber: OKX — Long/Short Account Ratio"
+            f"Waktu candle: {market['market_time']}\\n\\n"
+            f"Alasan: {explanation}\\n"
+            f"{crowding_note + chr(10) if crowding_note else ''}"
+            "Catatan: skor tahap 1 masih berbasis EMA, RSI, dan volume; belum memasukkan OI, funding, atau liquidation.\\n"
+            "Sumber: OKX"
         )
         card = make_alert_image(data, headline, change, explanation)
         send_telegram_photo(card, message)
@@ -297,8 +309,10 @@ def main():
     state["last_alerts"] = alerts
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
     print(
-        f"BTC ratio={data['ratio']:.4f}; estimated_long={data['long_pct']:.2f}%; "
-        f"estimated_short={data['short_pct']:.2f}%; signal={kind or 'none'}; alert_sent={sent}"
+        f"BTC ratio={data['ratio']:.4f}; price={market['price']:.2f}; "
+        f"RSI={market['rsi']:.2f}; volume_ratio={market['volume_ratio']:.2f}; "
+        f"long_score={market['long_score']}; short_score={market['short_score']}; "
+        f"signal={kind or 'none'}; alert_sent={sent}"
     )
 
 
