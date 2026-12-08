@@ -35,6 +35,9 @@ jobs:
           restore-keys: |
             btc-long-short-state-${{ runner.os }}-
 
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
       - name: Check BTC long/short ratio
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
