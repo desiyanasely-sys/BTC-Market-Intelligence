@@ -1,6 +1,8 @@
 name: BTC Historical Backtest
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "30 1 * * 1"
