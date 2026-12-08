@@ -177,7 +177,23 @@ def main():
 
     alerts = state.get("last_alerts") or {}
     sent = False
-    if kind and now - int(alerts.get(kind, 0)) >= cooldown * 60:
+    # One-time delivery test to verify Telegram photo rendering and transport.
+    test_image = os.getenv("SEND_TEST_IMAGE", "").strip().lower() == "true" and not state.get("test_image_sent")
+    if test_image:
+        test_caption = (
+            "UJI COBA GAMBAR — BTC Market Intelligence\\n\\n"
+            f"Rasio Long/Short akun: {data['ratio']:.3f}\\n"
+            f"Estimasi akun Long: {data['long_pct']:.1f}%\\n"
+            f"Estimasi akun Short: {data['short_pct']:.1f}%\\n"
+            f"Waktu data: {data['time']}\\n\\n"
+            "Ini adalah pengujian format gambar, bukan sinyal trading."
+        )
+        card = make_alert_image(data, "UJI COBA GAMBAR", change, "Pengujian pengiriman gambar Telegram.")
+        send_telegram_photo(card, test_caption)
+        state["test_image_sent"] = True
+        sent = True
+
+    if not sent and kind and now - int(alerts.get(kind, 0)) >= cooldown * 60:
         change_line = f"Perubahan rasio: {change:+.1f}%\n" if change is not None else ""
         message = (
             f"₿ BTC — {headline}\n\n"
