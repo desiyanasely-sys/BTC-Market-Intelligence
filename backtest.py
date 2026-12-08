@@ -127,12 +127,14 @@ def build_scores(candles):
     return scores
 
 
-def simulate(candles, scores, threshold, min_gap):
+def simulate(candles, scores, threshold, min_gap, start_index=60, end_index=None):
     trades = []
-    next_eligible = 60
+    next_eligible = start_index
     cost_per_side = FEE_PER_SIDE + SLIPPAGE_PER_SIDE
-    last_signal_index = len(candles) - HOLD_BARS - 1
-    for i in range(60, last_signal_index):
+    if end_index is None:
+        end_index = len(candles)
+    last_signal_index = min(end_index - HOLD_BARS - 1, len(candles) - HOLD_BARS - 1)
+    for i in range(start_index, last_signal_index):
         if i < next_eligible or scores[i] is None:
             continue
         item = scores[i]
@@ -147,7 +149,7 @@ def simulate(candles, scores, threshold, min_gap):
 
         entry_index = i + 1
         exit_index = entry_index + HOLD_BARS
-        if exit_index >= len(candles):
+        if exit_index >= end_index:
             break
         entry = candles[entry_index]["open"]
         exit_price = candles[exit_index]["close"]
@@ -162,10 +164,8 @@ def simulate(candles, scores, threshold, min_gap):
             "long_score": item["long"], "short_score": item["short"],
             "rsi": item["rsi"], "volume_ratio": item["volume_ratio"],
         })
-        # No overlapping positions. Cooldown starts after the exit candle.
         next_eligible = exit_index + COOLDOWN_BARS + 1
     return trades
-
 
 def summarize(trades, threshold, min_gap):
     equity = peak = 1.0
@@ -200,54 +200,86 @@ def summarize(trades, threshold, min_gap):
 def main():
     candles = fetch_history()
     scores = build_scores(candles)
-    configurations = []
-    trade_rows = []
+    split_index = int(len(candles) * 2 / 3)
+    # 60-day chronological training window, then untouched 30-day holdout.
+    train_start = 60
+    train_end = split_index
+    holdout_start = split_index
+    holdout_end = len(candles)
+
+    train_results = []
     for threshold in THRESHOLDS:
         for gap in GAPS:
-            trades = simulate(candles, scores, threshold, gap)
-            result = summarize(trades, threshold, gap)
-            configurations.append(result)
-            for trade in trades:
-                trade_rows.append({"threshold": threshold, "minimum_score_gap": gap, **trade})
-
-    configurations.sort(
+            trades = simulate(candles, scores, threshold, gap,
+                              start_index=train_start, end_index=train_end)
+            train_results.append(summarize(trades, threshold, gap))
+    train_results.sort(
         key=lambda x: (x["compounded_return_pct"], x["win_rate_pct"] or 0),
         reverse=True,
     )
+    selected = train_results[0]
+    holdout_trades = simulate(
+        candles, scores, selected["threshold"], selected["minimum_score_gap"],
+        start_index=holdout_start, end_index=holdout_end,
+    )
+    holdout_summary = summarize(
+        holdout_trades, selected["threshold"], selected["minimum_score_gap"]
+    )
+
+    all_trade_rows = []
+    for segment, items in (("training", simulate(
+            candles, scores, selected["threshold"], selected["minimum_score_gap"],
+            start_index=train_start, end_index=train_end)),
+            ("holdout", holdout_trades)):
+        for trade in items:
+            all_trade_rows.append({"segment": segment, **trade})
+
     summary = {
-        "instrument": INST, "timeframe": BAR, "history_days_requested": DAYS,
-        "candles_used": len(candles), "holding_horizon_hours": 4,
+        "instrument": INST, "timeframe": BAR,
+        "candles_used": len(candles), "history_days_requested": DAYS,
+        "split": {
+            "training_candles": train_end - train_start,
+            "holdout_candles": holdout_end - holdout_start,
+            "training_fraction": "approximately first 60 days",
+            "holdout_fraction": "approximately final 30 days",
+            "selection_rule": "Choose the best training configuration by compounded return; evaluate it once on later holdout data."
+        },
+        "holding_horizon_hours": 4,
         "cooldown_minutes_after_exit": 30,
         "entry_rule": "Next candle open after signal candle closes",
         "exit_rule": "Close after 16 complete 15-minute candles",
         "assumed_fee_per_side_pct": FEE_PER_SIDE * 100,
         "assumed_slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
         "overlapping_positions": False,
-        "configurations_tested": len(configurations),
-        "results_ranked_by_compounded_return": configurations,
+        "configurations_tested_on_training": len(train_results),
+        "training_results_ranked": train_results,
+        "selected_configuration": {
+            "threshold": selected["threshold"],
+            "minimum_score_gap": selected["minimum_score_gap"],
+            "training_metrics": selected,
+        },
+        "holdout_metrics": holdout_summary,
         "limitations": [
             "OHLCV-only test; historical Open Interest and Funding Rate are not included.",
-            "Fees and slippage are assumptions and may differ from the user's exchange tier and execution.",
+            "Fees and slippage are assumptions and may differ from actual execution.",
             "Funding payments, liquidation, spread variation and intrabar stop/target behavior are not modeled.",
-            "The best configuration is exploratory and must not be deployed without out-of-sample validation."
+            "Only one holdout period is tested; repeat with rolling walk-forward windows before any live deployment."
         ],
     }
     with open("backtest_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
     with open("backtest_trades.csv", "w", newline="", encoding="utf-8") as f:
-        fields = ["threshold", "minimum_score_gap", "signal_time_utc", "entry_time_utc",
-                  "side", "entry", "exit_4h", "gross_return_pct", "net_return_pct",
-                  "long_score", "short_score", "rsi", "volume_ratio"]
+        fields = ["segment", "signal_time_utc", "entry_time_utc", "side", "entry",
+                  "exit_4h", "gross_return_pct", "net_return_pct", "long_score",
+                  "short_score", "rsi", "volume_ratio"]
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
-        writer.writerows(trade_rows)
+        writer.writerows(all_trade_rows)
     print(json.dumps({
         "candles_used": len(candles),
-        "configurations_tested": len(configurations),
-        "top_3": configurations[:3],
-        "baseline_35_gap_10": next((x for x in configurations if x["threshold"] == 35 and x["minimum_score_gap"] == 10), None),
+        "selected_training_configuration": summary["selected_configuration"],
+        "holdout_metrics": holdout_summary,
     }, indent=2))
-
 
 if __name__ == "__main__":
     main()
