@@ -41,14 +41,15 @@ def fetch():
     rows = payload.get("data", [])
     if not rows:
         raise RuntimeError(f"OKX returned no BTC ratio data: {payload!r}")
-    row = max(rows, key=lambda item: int(item["ts"]))
-    ratio = float(row["ratio"])
+    # OKX returns each point as [timestamp_ms, ratio], newest first.
+    row = max(rows, key=lambda item: int(item[0]))
+    stamp = int(row[0])
+    ratio = float(row[1])
     if ratio <= 0:
         raise RuntimeError(f"Invalid ratio: {ratio}")
-    # OKX ratio is the ratio of net-long accounts to net-short accounts.
+    # Ratio = net-long account count / net-short account count.
     long_pct = ratio / (1 + ratio) * 100
     short_pct = 100 - long_pct
-    stamp = int(row["ts"])
     return {
         "ratio": ratio,
         "long_pct": long_pct,
