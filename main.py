@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-# Bybit public market-data endpoint; no API key required.
-BYBIT_URL = "https://api.bybit.com/v5/market/account-ratio"
+# OKX public trading-statistics endpoint; no API key required.
+OKX_URL = "https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio"
 STATE = Path("state.json")
 
 
@@ -16,10 +16,8 @@ def get_json(url):
     req = Request(url, headers={"User-Agent": "BTC-Market-Intelligence/1.0"})
     with urlopen(req, timeout=20) as response:
         payload = json.loads(response.read().decode("utf-8"))
-    if payload.get("retCode") != 0:
-        raise RuntimeError(
-            f"Bybit API error {payload.get('retCode')}: {payload.get('retMsg')}"
-        )
+    if payload.get("code") != "0":
+        raise RuntimeError(f"OKX API error {payload.get('code')}: {payload.get('msg')}")
     return payload
 
 
@@ -38,24 +36,19 @@ def env_int(key, default):
 
 
 def fetch():
-    query = urlencode({
-        "category": "linear",
-        "symbol": "BTCUSDT",
-        "period": "5min",
-        "limit": 2,
-    })
-    payload = get_json(f"{BYBIT_URL}?{query}")
-    rows = payload.get("result", {}).get("list", [])
+    query = urlencode({"ccy": "BTC", "period": "5m"})
+    payload = get_json(f"{OKX_URL}?{query}")
+    rows = payload.get("data", [])
     if not rows:
-        raise RuntimeError(f"Bybit returned no BTCUSDT ratio data: {payload!r}")
-    # Bybit returns the newest record first for this endpoint.
-    row = max(rows, key=lambda item: int(item["timestamp"]))
-    long_pct = float(row["buyRatio"]) * 100
-    short_pct = float(row["sellRatio"]) * 100
-    ratio = long_pct / short_pct if short_pct else 0
+        raise RuntimeError(f"OKX returned no BTC ratio data: {payload!r}")
+    row = max(rows, key=lambda item: int(item["ts"]))
+    ratio = float(row["ratio"])
     if ratio <= 0:
-        raise RuntimeError(f"Invalid long/short ratio: {ratio}")
-    stamp = int(row["timestamp"])
+        raise RuntimeError(f"Invalid ratio: {ratio}")
+    # OKX ratio is the ratio of net-long accounts to net-short accounts.
+    long_pct = ratio / (1 + ratio) * 100
+    short_pct = 100 - long_pct
+    stamp = int(row["ts"])
     return {
         "ratio": ratio,
         "long_pct": long_pct,
@@ -124,14 +117,14 @@ def main():
     if kind and now - int(alerts.get(kind, 0)) >= cooldown * 60:
         change_line = f"Perubahan rasio: {change:+.1f}%\n" if change is not None else ""
         message = (
-            f"₿ BTC/USDT — {headline}\n\n"
+            f"₿ BTC — {headline}\n\n"
             f"Rasio Long/Short akun: {data['ratio']:.3f}\n"
-            f"Akun Long: {data['long_pct']:.1f}%\n"
-            f"Akun Short: {data['short_pct']:.1f}%\n"
+            f"Estimasi akun Long: {data['long_pct']:.1f}%\n"
+            f"Estimasi akun Short: {data['short_pct']:.1f}%\n"
             f"{change_line}"
             f"Waktu data: {data['time']}\n\n"
             f"Catatan: {explanation}\n\n"
-            "Sumber: Bybit — Long/Short Account Ratio"
+            "Sumber: OKX — Long/Short Account Ratio"
         )
         send_telegram(message)
         alerts[kind] = now
@@ -141,8 +134,8 @@ def main():
     state["last_alerts"] = alerts
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
     print(
-        f"BTCUSDT ratio={data['ratio']:.4f}; long={data['long_pct']:.2f}%; "
-        f"short={data['short_pct']:.2f}%; signal={kind or 'none'}; alert_sent={sent}"
+        f"BTC ratio={data['ratio']:.4f}; estimated_long={data['long_pct']:.2f}%; "
+        f"estimated_short={data['short_pct']:.2f}%; signal={kind or 'none'}; alert_sent={sent}"
     )
 
 
