@@ -13,8 +13,9 @@ HOLD_BARS = 16             # 4 hours on 15-minute candles
 COOLDOWN_BARS = 2          # 30 minutes after a position closes
 FEE_PER_SIDE = 0.0005      # assumed 0.05% per side
 SLIPPAGE_PER_SIDE = 0.0002 # assumed 0.02% per side
-THRESHOLDS = (30, 35, 40)
-GAPS = (5, 10, 15)
+THRESHOLDS = (40, 45)
+GAPS = (15, 20, 25)
+BASELINE = (35, 10)
 
 
 def get_json(url):
@@ -218,6 +219,15 @@ def main():
         reverse=True,
     )
     selected = train_results[0]
+    baseline_train = simulate(candles, scores, BASELINE[0], BASELINE[1],
+                              start_index=train_start, end_index=train_end)
+    baseline_holdout = simulate(candles, scores, BASELINE[0], BASELINE[1],
+                                start_index=holdout_start, end_index=holdout_end)
+    baseline_comparison = {
+        "threshold": BASELINE[0], "minimum_score_gap": BASELINE[1],
+        "training": summarize(baseline_train, BASELINE[0], BASELINE[1]),
+        "holdout": summarize(baseline_holdout, BASELINE[0], BASELINE[1]),
+    }
     holdout_trades = simulate(
         candles, scores, selected["threshold"], selected["minimum_score_gap"],
         start_index=holdout_start, end_index=holdout_end,
@@ -252,6 +262,7 @@ def main():
         "assumed_slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
         "overlapping_positions": False,
         "configurations_tested_on_training": len(train_results),
+        "test_focus": "Extreme-only entries: score >= 40 or 45 out of 45, with score gap >= 15, 20 or 25.",
         "training_results_ranked": train_results,
         "selected_configuration": {
             "threshold": selected["threshold"],
@@ -259,6 +270,7 @@ def main():
             "training_metrics": selected,
         },
         "holdout_metrics": holdout_summary,
+        "baseline_comparison_35_10": baseline_comparison,
         "limitations": [
             "OHLCV-only test; historical Open Interest and Funding Rate are not included.",
             "Fees and slippage are assumptions and may differ from actual execution.",
