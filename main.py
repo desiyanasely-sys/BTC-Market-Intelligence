@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 # OKX public trading-statistics endpoint; no API key required.
 OKX_URL = "https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio"
+OKX_CANDLES_URL = "https://www.okx.com/api/v5/market/candles"
 STATE = Path("state.json")
 
 
@@ -35,6 +36,104 @@ def env_int(key, default):
         return int(os.getenv(key) or default)
     except ValueError:
         return default
+
+def fetch_candles(bar, limit=220):
+    query = urlencode({"instId": "BTC-USDT", "bar": bar, "limit": str(limit)})
+    payload = get_json(f"{OKX_CANDLES_URL}?{query}")
+    rows = payload.get("data", [])
+    # OKX candles are newest-first: [ts, open, high, low, close, volume, ...]
+    candles = []
+    for row in reversed(rows):
+        if len(row) < 6 or row[8] != "1":
+            continue
+        candles.append({
+            "timestamp": int(row[0]),
+            "open": float(row[1]),
+            "high": float(row[2]),
+            "low": float(row[3]),
+            "close": float(row[4]),
+            "volume": float(row[5]),
+        })
+    if len(candles) < 60:
+        raise RuntimeError(f"Not enough confirmed {bar} candles from OKX: {len(candles)}")
+    return candles
+
+
+def ema(values, period):
+    if len(values) < period:
+        raise ValueError(f"EMA{period} requires at least {period} values")
+    alpha = 2 / (period + 1)
+    result = sum(values[:period]) / period
+    for value in values[period:]:
+        result = value * alpha + result * (1 - alpha)
+    return result
+
+
+def calculate_rsi(values, period=14):
+    if len(values) <= period:
+        raise ValueError(f"RSI{period} requires more than {period} values")
+    gains = []
+    losses = []
+    for previous, current in zip(values[:-1], values[1:]):
+        delta = current - previous
+        gains.append(max(delta, 0))
+        losses.append(max(-delta, 0))
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for gain, loss in zip(gains[period:], losses[period:]):
+        avg_gain = (avg_gain * (period - 1) + gain) / period
+        avg_loss = (avg_loss * (period - 1) + loss) / period
+    if avg_loss == 0:
+        return 100.0 if avg_gain > 0 else 50.0
+    rs = avg_gain / avg_loss
+    return 100 - (100 / (1 + rs))
+
+
+def analyze_market():
+    candles_15m = fetch_candles("15m")
+    candles_1h = fetch_candles("1H")
+    closes_15m = [c["close"] for c in candles_15m]
+    closes_1h = [c["close"] for c in candles_1h]
+    volumes = [c["volume"] for c in candles_15m]
+    latest = candles_15m[-1]
+    price = latest["close"]
+    ema20_15m, ema50_15m = ema(closes_15m, 20), ema(closes_15m, 50)
+    ema20_1h, ema50_1h, ema200_1h = (
+        ema(closes_1h, 20), ema(closes_1h, 50), ema(closes_1h, 200)
+    )
+    rsi = calculate_rsi(closes_15m)
+    average_volume = sum(volumes[-21:-1]) / 20
+    volume_ratio = latest["volume"] / average_volume if average_volume else 0
+
+    bullish_15m = ema20_15m > ema50_15m and price > ema50_15m
+    bullish_1h = ema20_1h > ema50_1h and price > ema200_1h
+    bearish_15m = ema20_15m < ema50_15m and price < ema50_15m
+    bearish_1h = ema20_1h < ema50_1h and price < ema200_1h
+
+    long_score = (15 if bullish_15m else 0) + (10 if bullish_1h else 0)
+    short_score = (15 if bearish_15m else 0) + (10 if bearish_1h else 0)
+    if 50 <= rsi <= 68:
+        long_score += 15
+    elif 45 <= rsi < 50:
+        long_score += 5
+    if 32 <= rsi <= 50:
+        short_score += 15
+    elif 50 < rsi <= 55:
+        short_score += 5
+    if volume_ratio >= 1.2:
+        if latest["close"] > latest["open"]:
+            long_score += 15
+        elif latest["close"] < latest["open"]:
+            short_score += 15
+
+    return {
+        "price": price, "ema20_15m": ema20_15m, "ema50_15m": ema50_15m,
+        "ema20_1h": ema20_1h, "ema50_1h": ema50_1h, "ema200_1h": ema200_1h,
+        "rsi": rsi, "volume_ratio": volume_ratio,
+        "long_score": long_score, "short_score": short_score,
+        "market_time": datetime.fromtimestamp(latest["timestamp"] / 1000, timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+    }
+
 
 
 def fetch():
