@@ -3,7 +3,7 @@
 Telegram bot alert rasio Long/Short Bitcoin (BTCUSDT).
 
 ## Fitur
-- Mengambil rasio global long/short akun BTCUSDT dari endpoint data publik Binance USDⓈ-M Futures.
+- Mengambil rasio global long/short akun BTCUSDT dari endpoint data publik Bybit linear USDT perpetual.
 - Memeriksa data terbaru setiap 5 menit melalui GitHub Actions.
 - Mengirim Telegram hanya saat rasio sangat berat ke satu sisi atau berubah tajam.
 - Menyimpan status alert dalam GitHub Actions cache untuk mengurangi notifikasi berulang.
@@ -23,8 +23,8 @@ Buka **Settings → Secrets and variables → Actions**, lalu tambahkan reposito
 
 Lalu buka tab **Actions** dan aktifkan workflow jika diminta. Workflow berjalan otomatis setiap 5 menit; jalankan manual melalui **BTC Long/Short Monitor → Run workflow**.
 
-Tidak memerlukan Binance API key. Data berasal dari endpoint publik Binance:
-`/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=2`
+Tidak memerlukan Binance API key. Data berasal dari endpoint publik Bybit:
+`/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=5min&limit=2`
 
 Rasio ini membandingkan jumlah akun net-long dengan akun net-short, bukan ukuran posisi dan bukan identifikasi trader individual.
 
