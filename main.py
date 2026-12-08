@@ -282,22 +282,22 @@ def main():
     alerts = state.get("last_alerts") or {}
     sent = False
     if kind and now - int(alerts.get(kind, 0)) >= cooldown * 60:
-        change_line = f"Perubahan rasio: {change:+.1f}%\\n" if change is not None else ""
+        change_line = f"Perubahan rasio: {change:+.1f}%\n" if change is not None else ""
         message = (
-            f"₿ BTC — {headline}\\n\\n"
-            f"Skor tahap 1: LONG {market['long_score']}/55 | SHORT {market['short_score']}/55\\n"
-            f"Harga BTC: {market['price']:,.2f} USDT\\n"
-            f"EMA 15m: 20={market['ema20_15m']:,.2f} | 50={market['ema50_15m']:,.2f}\\n"
-            f"EMA 1h: 20={market['ema20_1h']:,.2f} | 50={market['ema50_1h']:,.2f} | 200={market['ema200_1h']:,.2f}\\n"
-            f"RSI 15m: {market['rsi']:.1f}\\n"
-            f"Volume 15m: {market['volume_ratio']:.2f}x rata-rata 20 candle\\n"
+            f"₿ BTC — {headline}\n\n"
+            f"Skor tahap 1: LONG {market['long_score']}/55 | SHORT {market['short_score']}/55\n"
+            f"Harga BTC: {market['price']:,.2f} USDT\n"
+            f"EMA 15m: 20={market['ema20_15m']:,.2f} | 50={market['ema50_15m']:,.2f}\n"
+            f"EMA 1h: 20={market['ema20_1h']:,.2f} | 50={market['ema50_1h']:,.2f} | 200={market['ema200_1h']:,.2f}\n"
+            f"RSI 15m: {market['rsi']:.1f}\n"
+            f"Volume 15m: {market['volume_ratio']:.2f}x rata-rata 20 candle\n"
             f"Rasio Long/Short akun: {data['ratio']:.3f} "
-            f"(Long {data['long_pct']:.1f}% / Short {data['short_pct']:.1f}%)\\n"
+            f"(Long {data['long_pct']:.1f}% / Short {data['short_pct']:.1f}%)\n"
             f"{change_line}"
-            f"Waktu candle: {market['market_time']}\\n\\n"
-            f"Alasan: {explanation}\\n"
+            f"Waktu candle: {market['market_time']}\n\n"
+            f"Alasan: {explanation}\n"
             f"{crowding_note + chr(10) if crowding_note else ''}"
-            "Catatan: skor tahap 1 masih berbasis EMA, RSI, dan volume; belum memasukkan OI, funding, atau liquidation.\\n"
+            "Catatan: skor tahap 1 masih berbasis EMA, RSI, dan volume; belum memasukkan OI, funding, atau liquidation.\n"
             "Sumber: OKX"
         )
         card = make_alert_image(data, headline, change, explanation)
