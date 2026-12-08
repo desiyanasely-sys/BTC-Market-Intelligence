@@ -1,0 +1,51 @@
+name: BTC Long/Short Monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: btc-long-short-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore previous alert state
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: btc-long-short-state-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            btc-long-short-state-${{ runner.os }}-
+
+      - name: Check BTC long/short ratio
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LONG_RATIO_THRESHOLD: ${{ vars.LONG_RATIO_THRESHOLD }}
+          SHORT_RATIO_THRESHOLD: ${{ vars.SHORT_RATIO_THRESHOLD }}
+          CHANGE_THRESHOLD_PCT: ${{ vars.CHANGE_THRESHOLD_PCT }}
+          ALERT_COOLDOWN_MINUTES: ${{ vars.ALERT_COOLDOWN_MINUTES }}
+        run: python main.py
+
+      - name: Save alert state
+        if: always() && hashFiles('state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: btc-long-short-state-${{ runner.os }}-${{ github.run_id }}
