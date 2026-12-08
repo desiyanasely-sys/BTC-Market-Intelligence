@@ -89,7 +89,31 @@ def calculate_rsi(values, period=14):
     return 100 - (100 / (1 + rs))
 
 
+def fetch_derivatives():
+    # Public OKX perpetual-swap market data; no API key required.
+    oi_query = urlencode({"instType": "SWAP", "instId": "BTC-USDT-SWAP"})
+    oi_payload = get_json(f"https://www.okx.com/api/v5/public/open-interest?{oi_query}")
+    oi_rows = oi_payload.get("data", [])
+    if not oi_rows:
+        raise RuntimeError("OKX returned no BTC swap open-interest data")
+    oi_row = oi_rows[0]
+    oi_usd = float(oi_row.get("oiUsd") or 0)
+    oi_timestamp = int(oi_row.get("ts") or 0)
+
+    funding_query = urlencode({"instId": "BTC-USDT-SWAP"})
+    funding_payload = get_json(f"https://www.okx.com/api/v5/public/funding-rate?{funding_query}")
+    funding_rows = funding_payload.get("data", [])
+    if not funding_rows:
+        raise RuntimeError("OKX returned no BTC swap funding-rate data")
+    funding_row = funding_rows[0]
+    funding_rate = float(funding_row.get("fundingRate") or 0)
+    next_funding_rate = float(funding_row.get("nextFundingRate") or funding_rate)
+    return {"oi_usd": oi_usd, "oi_timestamp": oi_timestamp,
+            "funding_rate": funding_rate, "next_funding_rate": next_funding_rate}
+
+
 def analyze_market():
+    derivatives = fetch_derivatives()
     candles_15m = fetch_candles("15m")
     candles_1h = fetch_candles("1H")
     closes_15m = [c["close"] for c in candles_15m]
@@ -126,10 +150,30 @@ def analyze_market():
         elif latest["close"] < latest["open"]:
             short_score += 15
 
+    previous_close = candles_15m[-2]["close"]
+    price_change_pct = ((price - previous_close) / previous_close * 100) if previous_close else 0
+    oi_previous = float(load_state().get("last_reading", {}).get("oi_usd", 0) or 0)
+    oi_change_pct = ((derivatives["oi_usd"] - oi_previous) / oi_previous * 100) if oi_previous else None
+    if oi_change_pct is not None and oi_change_pct >= 0.5:
+        if price_change_pct > 0:
+            long_score += 10
+        elif price_change_pct < 0:
+            short_score += 10
+
+    funding = derivatives["funding_rate"]
+    funding_warning = ""
+    if funding >= 0.0005:
+        funding_warning = "Funding positif tinggi: posisi Long berpotensi padat."
+    elif funding <= -0.0005:
+        funding_warning = "Funding negatif tinggi: posisi Short berpotensi padat."
+
     return {
         "price": price, "ema20_15m": ema20_15m, "ema50_15m": ema50_15m,
         "ema20_1h": ema20_1h, "ema50_1h": ema50_1h, "ema200_1h": ema200_1h,
         "rsi": rsi, "volume_ratio": volume_ratio,
+        "oi_usd": derivatives["oi_usd"], "oi_change_pct": oi_change_pct,
+        "funding_rate": funding, "next_funding_rate": derivatives["next_funding_rate"],
+        "funding_warning": funding_warning,
         "long_score": long_score, "short_score": short_score,
         "market_time": datetime.fromtimestamp(latest["timestamp"] / 1000, timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     }
