@@ -335,13 +335,18 @@ def main():
             f"EMA 1h: 20={market['ema20_1h']:,.2f} | 50={market['ema50_1h']:,.2f} | 200={market['ema200_1h']:,.2f}\n"
             f"RSI 15m: {market['rsi']:.1f}\n"
             f"Volume 15m: {market['volume_ratio']:.2f}x rata-rata 20 candle\n"
+            f"Open Interest BTC swap: {market['oi_usd']:,.0f} USD"
+            f" ({market['oi_change_pct']:+.2f}% sejak pembacaan tersimpan)\n"
+            f"Funding Rate: {market['funding_rate'] * 100:.4f}%"
+            f" | Prediksi berikutnya: {market['next_funding_rate'] * 100:.4f}%\n"
             f"Rasio Long/Short akun: {data['ratio']:.3f} "
             f"(Long {data['long_pct']:.1f}% / Short {data['short_pct']:.1f}%)\n"
             f"{change_line}"
             f"Waktu candle: {market['market_time']}\n\n"
             f"Alasan: {explanation}\n"
             f"{crowding_note + chr(10) if crowding_note else ''}"
-            "Catatan: skor tahap 1 masih berbasis EMA, RSI, dan volume; belum memasukkan OI, funding, atau liquidation.\n"
+            f"{market['funding_warning'] + chr(10) if market['funding_warning'] else ''}"
+            "Catatan: skor tahap 2 mencakup EMA, RSI, volume, dan perubahan OI. Funding dipakai sebagai peringatan kepadatan posisi.\n"
             "Sumber: OKX"
         )
         card = make_alert_image(data, headline, change, explanation)
@@ -349,12 +354,17 @@ def main():
         alerts[kind] = now
         sent = True
 
-    state["last_reading"] = {"ratio": data["ratio"], "timestamp": data["timestamp"]}
+    state["last_reading"] = {
+        "ratio": data["ratio"], "timestamp": data["timestamp"],
+        "oi_usd": market["oi_usd"], "price": market["price"],
+    }
     state["last_alerts"] = alerts
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
     print(
         f"BTC ratio={data['ratio']:.4f}; price={market['price']:.2f}; "
         f"RSI={market['rsi']:.2f}; volume_ratio={market['volume_ratio']:.2f}; "
+        f"OI_USD={market['oi_usd']:.0f}; OI_change={market['oi_change_pct']}; "
+        f"funding={market['funding_rate']}; "
         f"long_score={market['long_score']}; short_score={market['short_score']}; "
         f"signal={kind or 'none'}; alert_sent={sent}"
     )
