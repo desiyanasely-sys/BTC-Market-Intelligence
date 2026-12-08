@@ -1,6 +1,5 @@
 import csv
 import json
-import math
 import time
 from datetime import datetime, timezone
 from urllib.parse import urlencode
@@ -10,12 +9,16 @@ BASE = "https://www.okx.com/api/v5/market/history-candles"
 INST = "BTC-USDT"
 BAR = "15m"
 DAYS = 90
-HORIZON = 16  # 16 x 15m = 4 hours
-FEE_PER_SIDE = 0.0005  # 0.05% assumed taker fee per side
+HOLD_BARS = 16             # 4 hours on 15-minute candles
+COOLDOWN_BARS = 2          # 30 minutes after a position closes
+FEE_PER_SIDE = 0.0005      # assumed 0.05% per side
+SLIPPAGE_PER_SIDE = 0.0002 # assumed 0.02% per side
+THRESHOLDS = (30, 35, 40)
+GAPS = (5, 10, 15)
 
 
 def get_json(url):
-    req = Request(url, headers={"User-Agent": "BTC-Market-Intelligence-Backtest/1.0"})
+    req = Request(url, headers={"User-Agent": "BTC-Market-Intelligence-Backtest/2.0"})
     with urlopen(req, timeout=30) as response:
         data = json.loads(response.read().decode("utf-8"))
     if data.get("code") != "0":
@@ -75,11 +78,13 @@ def rsi_series(values, period=14):
     losses = [max(values[i-1] - values[i], 0) for i in range(1, len(values))]
     avg_gain = sum(gains[:period]) / period
     avg_loss = sum(losses[:period]) / period
-    def value(g, l):
-        if l == 0:
-            return 100.0 if g > 0 else 50.0
-        rs = g / l
+
+    def value(gain, loss):
+        if loss == 0:
+            return 100.0 if gain > 0 else 50.0
+        rs = gain / loss
         return 100 - 100 / (1 + rs)
+
     out[period] = value(avg_gain, avg_loss)
     for i in range(period + 1, len(values)):
         avg_gain = (avg_gain * (period - 1) + gains[i-1]) / period
@@ -88,15 +93,15 @@ def rsi_series(values, period=14):
     return out
 
 
-def main():
-    candles = fetch_history()
+def build_scores(candles):
     closes = [c["close"] for c in candles]
     volumes = [c["volume"] for c in candles]
     e20, e50 = ema_series(closes, 20), ema_series(closes, 50)
     rsi = rsi_series(closes)
-    trades = []
-    for i in range(60, len(candles) - HORIZON):
-        if e20[i] is None or e50[i] is None or rsi[i] is None:
+    scores = []
+    for i in range(len(candles)):
+        if i < 60 or e20[i] is None or e50[i] is None or rsi[i] is None:
+            scores.append(None)
             continue
         avg_vol = sum(volumes[i-20:i]) / 20
         vol_ratio = volumes[i] / avg_vol if avg_vol else 0
@@ -115,55 +120,133 @@ def main():
                 long_score += 15
             elif candles[i]["close"] < candles[i]["open"]:
                 short_score += 15
+        scores.append({
+            "long": long_score, "short": short_score,
+            "rsi": rsi[i], "volume_ratio": vol_ratio,
+        })
+    return scores
+
+
+def simulate(candles, scores, threshold, min_gap):
+    trades = []
+    next_eligible = 60
+    cost_per_side = FEE_PER_SIDE + SLIPPAGE_PER_SIDE
+    last_signal_index = len(candles) - HOLD_BARS - 1
+    for i in range(60, last_signal_index):
+        if i < next_eligible or scores[i] is None:
+            continue
+        item = scores[i]
+        gap = item["long"] - item["short"]
         direction = 0
-        gap = long_score - short_score
-        if long_score >= 35 and gap >= 10:
+        if item["long"] >= threshold and gap >= min_gap:
             direction = 1
-        elif short_score >= 35 and gap <= -10:
+        elif item["short"] >= threshold and gap <= -min_gap:
             direction = -1
         if not direction:
             continue
-        entry = closes[i]
-        exit_price = closes[i + HORIZON]
+
+        entry_index = i + 1
+        exit_index = entry_index + HOLD_BARS
+        if exit_index >= len(candles):
+            break
+        entry = candles[entry_index]["open"]
+        exit_price = candles[exit_index]["close"]
         gross = direction * (exit_price / entry - 1)
-        net = gross - 2 * FEE_PER_SIDE
+        net = gross - 2 * cost_per_side
         trades.append({
-            "time_utc": datetime.fromtimestamp(candles[i]["ts"]/1000, timezone.utc).isoformat(),
+            "signal_time_utc": datetime.fromtimestamp(candles[i]["ts"]/1000, timezone.utc).isoformat(),
+            "entry_time_utc": datetime.fromtimestamp(candles[entry_index]["ts"]/1000, timezone.utc).isoformat(),
             "side": "LONG" if direction == 1 else "SHORT",
             "entry": entry, "exit_4h": exit_price,
             "gross_return_pct": gross * 100, "net_return_pct": net * 100,
-            "long_score": long_score, "short_score": short_score,
-            "rsi": rsi[i], "volume_ratio": vol_ratio,
+            "long_score": item["long"], "short_score": item["short"],
+            "rsi": item["rsi"], "volume_ratio": item["volume_ratio"],
         })
+        # No overlapping positions. Cooldown starts after the exit candle.
+        next_eligible = exit_index + COOLDOWN_BARS + 1
+    return trades
 
-    wins = sum(1 for t in trades if t["net_return_pct"] > 0)
-    net_returns = [t["net_return_pct"] / 100 for t in trades]
+
+def summarize(trades, threshold, min_gap):
     equity = peak = 1.0
-    max_dd = 0.0
-    for ret in net_returns:
-        equity *= 1 + ret
+    max_drawdown = 0.0
+    for trade in trades:
+        equity *= 1 + trade["net_return_pct"] / 100
         peak = max(peak, equity)
-        max_dd = min(max_dd, equity / peak - 1)
+        max_drawdown = min(max_drawdown, equity / peak - 1)
+    longs = [t for t in trades if t["side"] == "LONG"]
+    shorts = [t for t in trades if t["side"] == "SHORT"]
+
+    def side_stats(items):
+        return {
+            "trades": len(items),
+            "wins": sum(t["net_return_pct"] > 0 for t in items),
+            "win_rate_pct": round(sum(t["net_return_pct"] > 0 for t in items) / len(items) * 100, 2) if items else None,
+            "average_net_return_pct": round(sum(t["net_return_pct"] for t in items) / len(items), 4) if items else None,
+        }
+
+    return {
+        "threshold": threshold, "minimum_score_gap": min_gap,
+        "trades": len(trades),
+        "wins": sum(t["net_return_pct"] > 0 for t in trades),
+        "win_rate_pct": round(sum(t["net_return_pct"] > 0 for t in trades) / len(trades) * 100, 2) if trades else None,
+        "average_net_return_pct": round(sum(t["net_return_pct"] for t in trades) / len(trades), 4) if trades else None,
+        "compounded_return_pct": round((equity - 1) * 100, 2),
+        "max_drawdown_pct": round(max_drawdown * 100, 2),
+        "long": side_stats(longs), "short": side_stats(shorts),
+    }
+
+
+def main():
+    candles = fetch_history()
+    scores = build_scores(candles)
+    configurations = []
+    trade_rows = []
+    for threshold in THRESHOLDS:
+        for gap in GAPS:
+            trades = simulate(candles, scores, threshold, gap)
+            result = summarize(trades, threshold, gap)
+            configurations.append(result)
+            for trade in trades:
+                trade_rows.append({"threshold": threshold, "minimum_score_gap": gap, **trade})
+
+    configurations.sort(
+        key=lambda x: (x["compounded_return_pct"], x["win_rate_pct"] or 0),
+        reverse=True,
+    )
     summary = {
         "instrument": INST, "timeframe": BAR, "history_days_requested": DAYS,
         "candles_used": len(candles), "holding_horizon_hours": 4,
-        "signal_threshold": 35, "minimum_score_gap": 10,
+        "cooldown_minutes_after_exit": 30,
+        "entry_rule": "Next candle open after signal candle closes",
+        "exit_rule": "Close after 16 complete 15-minute candles",
         "assumed_fee_per_side_pct": FEE_PER_SIDE * 100,
-        "trades": len(trades), "wins": wins,
-        "win_rate_pct": (wins / len(trades) * 100) if trades else None,
-        "average_net_return_pct": (sum(t["net_return_pct"] for t in trades) / len(trades)) if trades else None,
-        "cumulative_compounded_return_pct": (equity - 1) * 100,
-        "max_drawdown_pct": max_dd * 100,
-        "note": "OHLCV-only diagnostic backtest. Open Interest and Funding Rate are excluded because equivalent historical series are not yet integrated. Signals are evaluated at candle close; exit is close 4 hours later. No slippage or funding payments included."
+        "assumed_slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
+        "overlapping_positions": False,
+        "configurations_tested": len(configurations),
+        "results_ranked_by_compounded_return": configurations,
+        "limitations": [
+            "OHLCV-only test; historical Open Interest and Funding Rate are not included.",
+            "Fees and slippage are assumptions and may differ from the user's exchange tier and execution.",
+            "Funding payments, liquidation, spread variation and intrabar stop/target behavior are not modeled.",
+            "The best configuration is exploratory and must not be deployed without out-of-sample validation."
+        ],
     }
-    with open("backtest_trades.csv", "w", newline="", encoding="utf-8") as f:
-        fields = list(trades[0].keys()) if trades else ["time_utc","side","entry","exit_4h","gross_return_pct","net_return_pct","long_score","short_score","rsi","volume_ratio"]
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(trades)
     with open("backtest_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
-    print(json.dumps(summary, indent=2))
+    with open("backtest_trades.csv", "w", newline="", encoding="utf-8") as f:
+        fields = ["threshold", "minimum_score_gap", "signal_time_utc", "entry_time_utc",
+                  "side", "entry", "exit_4h", "gross_return_pct", "net_return_pct",
+                  "long_score", "short_score", "rsi", "volume_ratio"]
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(trade_rows)
+    print(json.dumps({
+        "candles_used": len(candles),
+        "configurations_tested": len(configurations),
+        "top_3": configurations[:3],
+        "baseline_35_gap_10": next((x for x in configurations if x["threshold"] == 35 and x["minimum_score_gap"] == 10), None),
+    }, indent=2))
 
 
 if __name__ == "__main__":
