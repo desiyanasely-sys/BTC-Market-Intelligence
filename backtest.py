@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 OKX = "https://www.okx.com"
-BYBIT = "https://api.bybit.com"
+GATE = "https://api.gateio.ws"
 SYMBOL = "BTCUSDT"
 OKX_INST = "BTC-USDT-SWAP"
 DAYS = 360
@@ -34,8 +34,6 @@ def get_json(base, path, params):
                 data = json.loads(response.read().decode("utf-8"))
             if isinstance(data, dict) and "code" in data and data.get("code") != "0":
                 raise RuntimeError(f"OKX API error {data.get('code')}: {data.get('msg')}")
-            if isinstance(data, dict) and "retCode" in data and data.get("retCode") != 0:
-                raise RuntimeError(f"Bybit API error {data.get('retCode')}: {data.get('retMsg')}")
             return data
         except (HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as exc:
             last_error = exc
@@ -93,27 +91,22 @@ def fetch_oi(start_ms, end_ms):
 
 def fetch_funding(start_ms, end_ms):
     rows = {}
-    cursor_end = end_ms
-    for _ in range(30):
-        payload = get_json(BYBIT, "/v5/market/funding/history", {
-            "category": "linear", "symbol": SYMBOL, "endTime": cursor_end, "limit": 200,
+    # Gate returns timestamps in seconds; query bounded 30-day windows to avoid page caps.
+    window_start = start_ms // 1000
+    final_end = end_ms // 1000
+    while window_start < final_end:
+        window_end = min(window_start + 30 * 86400, final_end)
+        batch = get_json(GATE, "/api/v4/futures/usdt/funding_rate", {
+            "contract": "BTC_USDT", "from": window_start, "to": window_end, "limit": 1000,
         })
-        batch = payload.get("result", {}).get("list", [])
-        if not batch:
-            break
+        if isinstance(batch, dict):
+            raise RuntimeError(f"Gate funding API returned an error: {batch}")
         for r in batch:
-            ts = int(r["fundingRateTimestamp"])
+            ts = int(r["t"]) * 1000
             if start_ms <= ts < end_ms:
-                rows[ts] = {"ts": ts, "rate": float(r["fundingRate"])}
-        oldest = min(int(r["fundingRateTimestamp"]) for r in batch)
-        if oldest <= start_ms:
-            break
-        if oldest >= cursor_end:
-            raise RuntimeError("Bybit funding pagination did not move backwards")
-        cursor_end = oldest - 1
-        if len(batch) < 200:
-            break
-        time.sleep(0.12)
+                rows[ts] = {"ts": ts, "rate": float(r["r"])}
+        window_start = window_end + 1
+        time.sleep(0.10)
     return [rows[k] for k in sorted(rows)]
 
 def latest_index(items, ts):
@@ -143,7 +136,7 @@ def load_data(start_ms, end_ms):
     meta = {
         "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
         "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
-        "funding_source": "Bybit USDT linear BTCUSDT historical funding rates",
+        "funding_source": "Gate.io USDT perpetual BTC_USDT historical funding rates",
         "aligned_6h_bars": len(bars),
         "price_oi_start_utc": utc(bars[0]["ts"]),
         "price_oi_end_utc": utc(bars[-1]["ts"]),
@@ -298,7 +291,7 @@ def summarize(trades, coverage):
         "same_bar_TP_SL_assumed_SL": sum(t["both_hit_same_bar"] for t in closed),
         "average_holding_hours": round(sum(t["holding_hours_to_exit"] for t in closed) / len(closed), 2) if closed else None,
         "limitations": [
-            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding is sourced from Bybit USDT linear BTCUSDT.",
+            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding is sourced from Gate.io BTC_USDT USDT perpetual.",
             "Actual common data coverage is reported above; OI endpoint provides at most 1,440 observations.",
             "Fees assumed 0.05% per side and slippage 0.02% per side; actual costs can differ.",
             "No account-specific margin amount or position sizing was provided; returns are margin percentages.",
