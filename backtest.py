@@ -95,7 +95,7 @@ def fetch_funding(start_ms, end_ms):
     window_start = start_ms // 1000
     final_end = end_ms // 1000
     while window_start < final_end:
-        window_end = min(window_start + 30 * 86400, final_end)
+        window_end = min(window_start + 7 * 86400, final_end)
         batch = get_json(GATE, "/api/v4/futures/usdt/funding_rate", {
             "contract": "BTC_USDT", "from": window_start, "to": window_end, "limit": 1000,
         })
