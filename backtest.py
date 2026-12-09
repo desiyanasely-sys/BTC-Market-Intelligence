@@ -10,6 +10,7 @@ from urllib.error import HTTPError, URLError
 
 OKX = "https://www.okx.com"
 BINANCE_ARCHIVE = "https://data.binance.vision/data/futures/um"
+GATE = "https://api.gateio.ws"
 SYMBOL = "BTCUSDT"
 OKX_INST = "BTC-USDT-SWAP"
 DAYS = 360
@@ -174,7 +175,7 @@ def load_data(start_ms, end_ms):
     meta = {
         "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
         "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
-        "funding_source": "Binance Vision monthly archives, supplemented by OKX public realized funding for the current-month tail",
+        "funding_source": "Binance Vision monthly archives, supplemented by Gate.io settled funding for the current-month tail",
         "aligned_6h_bars": len(bars),
         "price_oi_start_utc": utc(bars[0]["ts"]),
         "price_oi_end_utc": utc(bars[-1]["ts"]),
@@ -182,7 +183,7 @@ def load_data(start_ms, end_ms):
         "oi_observations": len(oi),
         "funding_observations": len(funding),
         "binance_vision_funding_observations": sum(x.get("source") == "Binance Vision" for x in funding),
-        "okx_tail_funding_observations": sum(x.get("source") == "OKX tail supplement" for x in funding),
+        "gate_tail_funding_observations": sum(x.get("source") == "Gate.io tail supplement" for x in funding),
         "funding_start_utc": utc(funding[0]["ts"]),
         "funding_end_utc": utc(funding[-1]["ts"]),
         "funding_coverage_days": round((funding[-1]["ts"] - funding[0]["ts"]) / 86400000, 2),
@@ -334,7 +335,7 @@ def summarize(trades, coverage):
         "same_bar_TP_SL_assumed_SL": sum(t["both_hit_same_bar"] for t in closed),
         "average_holding_hours": round(sum(t["holding_hours_to_exit"] for t in closed) / len(closed), 2) if closed else None,
         "limitations": [
-            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding uses Binance Vision archives plus OKX public realized-rate records only for the current-month tail.",
+            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding uses Binance Vision archives plus Gate.io settled funding only for the current-month tail.",
             "Actual common data coverage is reported above; OI endpoint provides at most 1,440 observations.",
             "Fees assumed 0.05% per side and slippage 0.02% per side; actual costs can differ.",
             "No account-specific margin amount or position sizing was provided; returns are margin percentages.",
