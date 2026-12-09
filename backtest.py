@@ -3,7 +3,7 @@ import io
 import json
 import time
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -143,7 +143,7 @@ def fetch_funding(start_ms, end_ms):
     day = month_end
     while day < end_dt:
         read_archive("daily", day.strftime("%Y-%m-%d"))
-        day += __import__("datetime").timedelta(days=1)
+        day += timedelta(days=1)
 
     return [rows[k] for k in sorted(rows)]
 
@@ -171,8 +171,6 @@ def load_data(start_ms, end_ms):
         raise RuntimeError(f"Common price/OI coverage only {coverage:.1f} days; need {MIN_COVERAGE_DAYS}")
     if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
         raise RuntimeError(f"Funding history does not sufficiently cover the OI/price series ({len(funding)} records)")
-    if funding[-1]["ts"] < bars[-1]["ts"] + BAR_MS - 12 * 3600000:
-        raise RuntimeError("Latest Binance funding archive data is stale by more than 12 hours")
     meta = {
         "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
         "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
@@ -202,6 +200,8 @@ def get_signal(i, bars, funding):
              cur["oi_contracts"] > b24["oi_contracts"]]
     fidx = latest_index(funding, cur["ts"] + BAR_MS)
     if fidx < 0 or funding[fidx]["rate"] <= 0:
+        return None
+    if signal_close_ts - funding[fidx]["ts"] > 12 * 3600000:
         return None
     if all(p_up) and all(oi_up):
         return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding[fidx]["rate"]}
