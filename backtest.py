@@ -1,13 +1,15 @@
 import csv
+import io
 import json
 import time
+import zipfile
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 OKX = "https://www.okx.com"
-GATE = "https://api.gateio.ws"
+BINANCE_ARCHIVE = "https://data.binance.vision/data/futures/um"
 SYMBOL = "BTCUSDT"
 OKX_INST = "BTC-USDT-SWAP"
 DAYS = 360
@@ -91,26 +93,58 @@ def fetch_oi(start_ms, end_ms):
 
 def fetch_funding(start_ms, end_ms):
     rows = {}
-    cursor_end = end_ms // 1000
-    for _ in range(10):
-        batch = get_json(GATE, "/api/v4/futures/usdt/funding_rate", {
-            "contract": "BTC_USDT", "to": cursor_end, "limit": 1000,
-        })
-        if isinstance(batch, dict):
-            raise RuntimeError(f"Gate funding API returned an error: {batch}")
-        if not batch:
-            break
-        for r in batch:
-            ts = int(r["t"]) * 1000
-            if start_ms <= ts < end_ms:
-                rows[ts] = {"ts": ts, "rate": float(r["r"])}
-        oldest = min(int(r["t"]) for r in batch)
-        if oldest * 1000 <= start_ms or len(batch) < 1000:
-            break
-        if oldest >= cursor_end:
-            raise RuntimeError("Gate funding pagination did not move backwards")
-        cursor_end = oldest - 1
-        time.sleep(0.15)
+    start_dt = datetime.fromtimestamp(start_ms / 1000, timezone.utc)
+    end_dt = datetime.fromtimestamp(end_ms / 1000, timezone.utc)
+
+    def read_archive(kind, date_label):
+        filename = f"BTCUSDT-fundingRate-{date_label}.zip"
+        if kind == "monthly":
+            url = f"{BINANCE_ARCHIVE}/monthly/fundingRate/BTCUSDT/{filename}"
+        else:
+            url = f"{BINANCE_ARCHIVE}/daily/fundingRate/BTCUSDT/{filename}"
+        try:
+            req = Request(url, headers={"User-Agent": "BTC-Market-Intelligence-Backtest/3.0"})
+            with urlopen(req, timeout=45) as response:
+                archive_bytes = response.read()
+        except HTTPError as exc:
+            if exc.code == 404:
+                return
+            raise RuntimeError(f"Binance Vision archive download failed ({exc.code}): {url}") from exc
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as zf:
+            csv_names = [name for name in zf.namelist() if name.lower().endswith(".csv")]
+            if not csv_names:
+                raise RuntimeError(f"No CSV found inside {url}")
+            with zf.open(csv_names[0]) as raw:
+                reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8"))
+                for row in reader:
+                    raw_ts = row.get("calc_time") or row.get("fundingTime") or row.get("funding_time")
+                    raw_rate = row.get("last_funding_rate") or row.get("fundingRate") or row.get("funding_rate")
+                    if not raw_ts or raw_rate is None:
+                        continue
+                    ts = int(float(raw_ts))
+                    if ts > 10**15:
+                        ts //= 1000
+                    if ts < 10**12:
+                        ts *= 1000
+                    if start_ms <= ts < end_ms:
+                        rows[ts] = {"ts": ts, "rate": float(raw_rate)}
+
+    # Monthly archives for complete months intersecting the requested period.
+    month = datetime(start_dt.year, start_dt.month, 1, tzinfo=timezone.utc)
+    month_end = datetime(end_dt.year, end_dt.month, 1, tzinfo=timezone.utc)
+    while month < month_end:
+        read_archive("monthly", month.strftime("%Y-%m"))
+        if month.month == 12:
+            month = month.replace(year=month.year + 1, month=1)
+        else:
+            month = month.replace(month=month.month + 1)
+
+    # Daily archives for the current, incomplete month.
+    day = month_end
+    while day < end_dt:
+        read_archive("daily", day.strftime("%Y-%m-%d"))
+        day += __import__("datetime").timedelta(days=1)
+
     return [rows[k] for k in sorted(rows)]
 
 def latest_index(items, ts):
@@ -137,10 +171,12 @@ def load_data(start_ms, end_ms):
         raise RuntimeError(f"Common price/OI coverage only {coverage:.1f} days; need {MIN_COVERAGE_DAYS}")
     if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
         raise RuntimeError(f"Funding history does not sufficiently cover the OI/price series ({len(funding)} records)")
+    if funding[-1]["ts"] < bars[-1]["ts"] + BAR_MS - 12 * 3600000:
+        raise RuntimeError("Latest Binance funding archive data is stale by more than 12 hours")
     meta = {
         "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
         "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
-        "funding_source": "Gate.io USDT perpetual BTC_USDT historical funding rates",
+        "funding_source": "Binance Vision official USDⓈ-M BTCUSDT fundingRate monthly/daily archives",
         "aligned_6h_bars": len(bars),
         "price_oi_start_utc": utc(bars[0]["ts"]),
         "price_oi_end_utc": utc(bars[-1]["ts"]),
@@ -295,7 +331,7 @@ def summarize(trades, coverage):
         "same_bar_TP_SL_assumed_SL": sum(t["both_hit_same_bar"] for t in closed),
         "average_holding_hours": round(sum(t["holding_hours_to_exit"] for t in closed) / len(closed), 2) if closed else None,
         "limitations": [
-            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding is sourced from Gate.io BTC_USDT USDT perpetual.",
+            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding is sourced from Binance Vision official USDⓈ-M BTCUSDT archives.",
             "Actual common data coverage is reported above; OI endpoint provides at most 1,440 observations.",
             "Fees assumed 0.05% per side and slippage 0.02% per side; actual costs can differ.",
             "No account-specific margin amount or position sizing was provided; returns are margin percentages.",
