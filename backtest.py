@@ -4,297 +4,338 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
-BASE = "https://www.okx.com/api/v5/market/history-candles"
-INST = "BTC-USDT"
-BAR = "15m"
-DAYS = 365
-HOLD_BARS = 16             # 4 hours on 15-minute candles
-COOLDOWN_BARS = 2          # 30 minutes after a position closes
-FEE_PER_SIDE = 0.0005      # assumed 0.05% per side
-SLIPPAGE_PER_SIDE = 0.0002 # assumed 0.02% per side
-THRESHOLDS = (40, 45)
-GAPS = (15, 20, 25)
-BASELINE = (35, 10)
-
-
-def get_json(url):
-    req = Request(url, headers={"User-Agent": "BTC-Market-Intelligence-Backtest/2.0"})
-    with urlopen(req, timeout=30) as response:
-        data = json.loads(response.read().decode("utf-8"))
-    if data.get("code") != "0":
-        raise RuntimeError(f"OKX API error {data.get('code')}: {data.get('msg')}")
-    return data.get("data", [])
+BINANCE = "https://fapi.binance.com"
+OKX = "https://www.okx.com"
+SYMBOL = "BTCUSDT"
+OKX_INST = "BTC-USDT-SWAP"
+DAYS = 360
+BAR_MS = 6 * 60 * 60 * 1000
+LEVERAGE = 5.0
+TP_MARGIN_PCT = 100.0
+SL_MARGIN_PCT = -50.0
+FEE_PER_SIDE = 0.0005
+SLIPPAGE_PER_SIDE = 0.0002
+MIN_COVERAGE_DAYS = 350
 
 
-def fetch_history():
-    cutoff = int((time.time() - DAYS * 86400) * 1000)
-    rows_by_ts = {}
-    before = None
-    for _ in range(140):
-        params = {"instId": INST, "bar": BAR, "limit": "300"}
-        if before is not None:
-            params["after"] = str(before)
-        batch = get_json(BASE + "?" + urlencode(params))
+def utc(ts):
+    return datetime.fromtimestamp(ts / 1000, timezone.utc).isoformat()
+
+
+def get_json(base, path, params):
+    url = base + path + "?" + urlencode(params)
+    last_error = None
+    for attempt in range(5):
+        try:
+            req = Request(url, headers={"User-Agent": "BTC-Market-Intelligence-Backtest/3.0"})
+            with urlopen(req, timeout=40) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            if isinstance(data, dict) and "code" in data and data.get("code") != "0":
+                raise RuntimeError(f"API error {data.get('code')}: {data.get('msg')}")
+            return data
+        except (HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as exc:
+            last_error = exc
+            if attempt == 4:
+                break
+            time.sleep(min(2 ** attempt, 8))
+    raise RuntimeError(f"Request failed: {url}: {last_error}")
+
+
+def fetch_klines(start_ms, end_ms):
+    rows = {}
+    cursor = start_ms
+    while cursor < end_ms:
+        batch = get_json(BINANCE, "/fapi/v1/klines", {
+            "symbol": SYMBOL, "interval": "6h", "startTime": cursor,
+            "endTime": end_ms, "limit": 1000,
+        })
         if not batch:
             break
-        oldest = min(int(row[0]) for row in batch)
-        for row in batch:
-            if len(row) >= 9 and row[8] == "1":
-                ts = int(row[0])
-                if ts >= cutoff:
-                    rows_by_ts[ts] = {
-                        "ts": ts, "open": float(row[1]), "high": float(row[2]),
-                        "low": float(row[3]), "close": float(row[4]),
-                        "volume": float(row[5]),
-                    }
-        if oldest <= cutoff or oldest >= (before or 2**63 - 1):
+        for r in batch:
+            ts = int(r[0])
+            if start_ms <= ts < end_ms:
+                rows[ts] = {"ts": ts, "open": float(r[1]), "high": float(r[2]),
+                            "low": float(r[3]), "close": float(r[4]), "volume": float(r[5])}
+        next_cursor = int(batch[-1][0]) + BAR_MS
+        if next_cursor <= cursor:
+            raise RuntimeError("Binance kline pagination did not advance")
+        cursor = next_cursor
+        time.sleep(0.08)
+    return [rows[k] for k in sorted(rows)]
+
+
+def fetch_oi(start_ms, end_ms):
+    rows = {}
+    cursor_end = end_ms
+    for _ in range(20):
+        batch = get_json(OKX, "/api/v5/rubik/stat/contracts/open-interest-history", {
+            "instId": OKX_INST, "period": "6Hutc", "end": cursor_end, "limit": 100,
+        }).get("data", [])
+        if not batch:
             break
-        before = oldest
-        time.sleep(0.12)
-    candles = [rows_by_ts[k] for k in sorted(rows_by_ts)]
-    if len(candles) < 30000:
-        raise RuntimeError(f"Insufficient one-year history: only {len(candles)} confirmed candles")
-    covered_days = (candles[-1]["ts"] - candles[0]["ts"]) / 86400000
-    if covered_days < 350:
-        raise RuntimeError(f"History coverage is only {covered_days:.1f} days; expected at least 350 days")
-    return candles
+        for r in batch:
+            ts = int(r[0])
+            if start_ms <= ts < end_ms:
+                rows[ts] = {"ts": ts, "oi_contracts": float(r[1])}
+        oldest = min(int(r[0]) for r in batch)
+        if oldest <= start_ms:
+            break
+        cursor_end = oldest - 1
+        time.sleep(0.13)
+    return [rows[k] for k in sorted(rows)]
 
 
-def ema_series(values, period):
-    out = [None] * len(values)
-    if len(values) < period:
-        return out
-    current = sum(values[:period]) / period
-    out[period - 1] = current
-    alpha = 2 / (period + 1)
-    for i in range(period, len(values)):
-        current = values[i] * alpha + current * (1 - alpha)
-        out[i] = current
-    return out
-
-
-def rsi_series(values, period=14):
-    out = [None] * len(values)
-    if len(values) <= period:
-        return out
-    gains = [max(values[i] - values[i-1], 0) for i in range(1, len(values))]
-    losses = [max(values[i-1] - values[i], 0) for i in range(1, len(values))]
-    avg_gain = sum(gains[:period]) / period
-    avg_loss = sum(losses[:period]) / period
-
-    def value(gain, loss):
-        if loss == 0:
-            return 100.0 if gain > 0 else 50.0
-        rs = gain / loss
-        return 100 - 100 / (1 + rs)
-
-    out[period] = value(avg_gain, avg_loss)
-    for i in range(period + 1, len(values)):
-        avg_gain = (avg_gain * (period - 1) + gains[i-1]) / period
-        avg_loss = (avg_loss * (period - 1) + losses[i-1]) / period
-        out[i] = value(avg_gain, avg_loss)
-    return out
-
-
-def build_scores(candles):
-    closes = [c["close"] for c in candles]
-    volumes = [c["volume"] for c in candles]
-    e20, e50 = ema_series(closes, 20), ema_series(closes, 50)
-    rsi = rsi_series(closes)
-    scores = []
-    for i in range(len(candles)):
-        if i < 60 or e20[i] is None or e50[i] is None or rsi[i] is None:
-            scores.append(None)
-            continue
-        avg_vol = sum(volumes[i-20:i]) / 20
-        vol_ratio = volumes[i] / avg_vol if avg_vol else 0
-        long_score = 15 if e20[i] > e50[i] and closes[i] > e50[i] else 0
-        short_score = 15 if e20[i] < e50[i] and closes[i] < e50[i] else 0
-        if 50 <= rsi[i] <= 68:
-            long_score += 15
-        elif 45 <= rsi[i] < 50:
-            long_score += 5
-        if 32 <= rsi[i] <= 50:
-            short_score += 15
-        elif 50 < rsi[i] <= 55:
-            short_score += 5
-        if vol_ratio >= 1.2:
-            if candles[i]["close"] > candles[i]["open"]:
-                long_score += 15
-            elif candles[i]["close"] < candles[i]["open"]:
-                short_score += 15
-        scores.append({
-            "long": long_score, "short": short_score,
-            "rsi": rsi[i], "volume_ratio": vol_ratio,
+def fetch_funding(start_ms, end_ms):
+    rows = {}
+    cursor = start_ms
+    while cursor < end_ms:
+        batch = get_json(BINANCE, "/fapi/v1/fundingRate", {
+            "symbol": SYMBOL, "startTime": cursor, "endTime": end_ms, "limit": 1000,
         })
-    return scores
+        if not batch:
+            break
+        for r in batch:
+            ts = int(r["fundingTime"])
+            if start_ms <= ts < end_ms:
+                rows[ts] = {"ts": ts, "rate": float(r["fundingRate"])}
+        next_cursor = max(int(r["fundingTime"]) for r in batch) + 1
+        if next_cursor <= cursor:
+            raise RuntimeError("Binance funding pagination did not advance")
+        cursor = next_cursor
+        if len(batch) < 1000:
+            break
+        time.sleep(0.08)
+    return [rows[k] for k in sorted(rows)]
 
 
-def simulate(candles, scores, threshold, min_gap, start_index=60, end_index=None):
+def latest_index(items, ts):
+    lo, hi = 0, len(items)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if items[mid]["ts"] <= ts:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo - 1
+
+
+def load_data(start_ms, end_ms):
+    prices = fetch_klines(start_ms, end_ms)
+    oi = fetch_oi(start_ms, end_ms)
+    funding = fetch_funding(start_ms, end_ms)
+    oi_map = {x["ts"]: x for x in oi}
+    bars = [{**p, **oi_map[p["ts"]]} for p in prices if p["ts"] in oi_map]
+    if not bars:
+        raise RuntimeError("No matching Binance 6H candles and OKX 6H OI observations")
+    coverage = (bars[-1]["ts"] - bars[0]["ts"]) / 86400000
+    if coverage < MIN_COVERAGE_DAYS:
+        raise RuntimeError(f"Common price/OI coverage only {coverage:.1f} days; need {MIN_COVERAGE_DAYS}")
+    if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
+        raise RuntimeError(f"Funding history does not sufficiently cover the OI/price series ({len(funding)} records)")
+    meta = {
+        "price_source": "Binance USDⓈ-M Futures BTCUSDT 6H klines",
+        "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
+        "funding_source": "Binance USDⓈ-M Futures BTCUSDT fundingRate history",
+        "aligned_6h_bars": len(bars),
+        "price_oi_start_utc": utc(bars[0]["ts"]),
+        "price_oi_end_utc": utc(bars[-1]["ts"]),
+        "price_oi_coverage_days": round(coverage, 2),
+        "oi_observations": len(oi),
+        "funding_observations": len(funding),
+        "funding_start_utc": utc(funding[0]["ts"]),
+        "funding_end_utc": utc(funding[-1]["ts"]),
+        "funding_coverage_days": round((funding[-1]["ts"] - funding[0]["ts"]) / 86400000, 2),
+    }
+    return bars, funding, meta
+
+
+def get_signal(i, bars, funding):
+    if i < 4:
+        return None
+    cur, prev, b12, b24 = bars[i], bars[i - 1], bars[i - 2], bars[i - 4]
+    p_up = [cur["close"] > cur["open"],
+            cur["close"] > b12["close"],
+            cur["close"] > b24["close"]]
+    oi_up = [cur["oi_contracts"] > prev["oi_contracts"],
+             cur["oi_contracts"] > b12["oi_contracts"],
+             cur["oi_contracts"] > b24["oi_contracts"]]
+    fidx = latest_index(funding, cur["ts"] + BAR_MS)
+    if fidx < 0 or funding[fidx]["rate"] <= 0:
+        return None
+    if all(p_up) and all(oi_up):
+        return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding[fidx]["rate"]}
+    if not any(p_up) and all(oi_up):
+        return {"side": "SHORT", "direction": -1, "funding_rate_at_signal": funding[fidx]["rate"]}
+    return None
+
+
+def funding_return(direction, funding, entry_ts, exit_ts):
+    rate_sum = sum(x["rate"] for x in funding if entry_ts < x["ts"] <= exit_ts)
+    return -direction * rate_sum * LEVERAGE * 100.0, rate_sum
+
+
+def simulate(bars, funding):
     trades = []
-    next_eligible = start_index
-    cost_per_side = FEE_PER_SIDE + SLIPPAGE_PER_SIDE
-    if end_index is None:
-        end_index = len(candles)
-    last_signal_index = min(end_index - HOLD_BARS - 1, len(candles) - HOLD_BARS - 1)
-    for i in range(start_index, last_signal_index):
-        if i < next_eligible or scores[i] is None:
+    i = 4
+    open_position = None
+    while i < len(bars) - 1:
+        signal = get_signal(i, bars, funding)
+        if signal is None:
+            i += 1
             continue
-        item = scores[i]
-        gap = item["long"] - item["short"]
-        direction = 0
-        if item["long"] >= threshold and gap >= min_gap:
-            direction = 1
-        elif item["short"] >= threshold and gap <= -min_gap:
-            direction = -1
-        if not direction:
-            continue
-
-        entry_index = i + 1
-        exit_index = entry_index + HOLD_BARS
-        if exit_index >= end_index:
-            break
-        entry = candles[entry_index]["open"]
-        exit_price = candles[exit_index]["close"]
-        gross = direction * (exit_price / entry - 1)
-        net = gross - 2 * cost_per_side
-        trades.append({
-            "signal_time_utc": datetime.fromtimestamp(candles[i]["ts"]/1000, timezone.utc).isoformat(),
-            "entry_time_utc": datetime.fromtimestamp(candles[entry_index]["ts"]/1000, timezone.utc).isoformat(),
-            "side": "LONG" if direction == 1 else "SHORT",
-            "entry": entry, "exit_4h": exit_price,
-            "gross_return_pct": gross * 100, "net_return_pct": net * 100,
-            "long_score": item["long"], "short_score": item["short"],
-            "rsi": item["rsi"], "volume_ratio": item["volume_ratio"],
-        })
-        next_eligible = exit_index + COOLDOWN_BARS + 1
-    return trades
-
-def summarize(trades, threshold, min_gap):
-    equity = peak = 1.0
-    max_drawdown = 0.0
-    for trade in trades:
-        equity *= 1 + trade["net_return_pct"] / 100
-        peak = max(peak, equity)
-        max_drawdown = min(max_drawdown, equity / peak - 1)
-    longs = [t for t in trades if t["side"] == "LONG"]
-    shorts = [t for t in trades if t["side"] == "SHORT"]
-
-    def side_stats(items):
-        return {
-            "trades": len(items),
-            "wins": sum(t["net_return_pct"] > 0 for t in items),
-            "win_rate_pct": round(sum(t["net_return_pct"] > 0 for t in items) / len(items) * 100, 2) if items else None,
-            "average_net_return_pct": round(sum(t["net_return_pct"] for t in items) / len(items), 4) if items else None,
+        entry_i = i + 1
+        entry_bar = bars[entry_i]
+        entry = entry_bar["open"]
+        direction = signal["direction"]
+        tp = entry * (1 + direction * 0.20)
+        sl = entry * (1 - direction * 0.10)
+        exit_i = None
+        exit_px = None
+        reason = None
+        both = False
+        for j in range(entry_i, len(bars)):
+            b = bars[j]
+            stop_hit = b["low"] <= sl if direction == 1 else b["high"] >= sl
+            target_hit = b["high"] >= tp if direction == 1 else b["low"] <= tp
+            if stop_hit and target_hit:
+                exit_i, exit_px, reason, both = j, sl, "STOP_LOSS_BOTH_HIT_CONSERVATIVE", True
+                break
+            if stop_hit:
+                exit_i, exit_px, reason = j, sl, "STOP_LOSS"
+                break
+            if target_hit:
+                exit_i, exit_px, reason = j, tp, "TAKE_PROFIT"
+                break
+        trade = {
+            "signal_time_utc": utc(bars[i]["ts"] + BAR_MS),
+            "entry_time_utc": utc(entry_bar["ts"]),
+            "side": signal["side"], "entry": entry,
+            "take_profit_price": tp, "stop_loss_price": sl,
+            "funding_rate_at_signal": signal["funding_rate_at_signal"],
+            "leverage": LEVERAGE,
         }
+        if exit_i is None:
+            last = bars[-1]
+            fr, rate_sum = funding_return(direction, funding, entry_bar["ts"], last["ts"] + BAR_MS)
+            trade.update({
+                "status": "OPEN_UNRESOLVED", "exit_time_utc": "", "exit_price": "",
+                "exit_reason": "No TP/SL reached before data end",
+                "gross_margin_return_pct": "", "fees_and_slippage_margin_pct": "",
+                "funding_return_margin_pct": round(fr, 6), "funding_rate_sum": rate_sum,
+                "net_margin_return_pct": "",
+                "holding_hours_to_data_end": round((last["ts"] + BAR_MS - entry_bar["ts"]) / 3600000, 2),
+                "both_hit_same_bar": False,
+            })
+            open_position = trade
+            trades.append(trade)
+            break
+        exit_bar = bars[exit_i]
+        gross = direction * (exit_px / entry - 1) * LEVERAGE * 100
+        costs = 2 * (FEE_PER_SIDE + SLIPPAGE_PER_SIDE) * LEVERAGE * 100
+        fr, rate_sum = funding_return(direction, funding, entry_bar["ts"], exit_bar["ts"] + BAR_MS)
+        trade.update({
+            "status": "CLOSED", "exit_time_utc": utc(exit_bar["ts"] + BAR_MS),
+            "exit_price": exit_px, "exit_reason": reason,
+            "gross_margin_return_pct": round(gross, 6),
+            "fees_and_slippage_margin_pct": round(costs, 6),
+            "funding_return_margin_pct": round(fr, 6),
+            "funding_rate_sum": rate_sum,
+            "net_margin_return_pct": round(gross - costs + fr, 6),
+            "holding_hours_to_exit": round((exit_bar["ts"] + BAR_MS - entry_bar["ts"]) / 3600000, 2),
+            "both_hit_same_bar": both,
+        })
+        trades.append(trade)
+        i = exit_i + 1
+    return trades, open_position
 
+
+def summarize(trades, coverage):
+    closed = [t for t in trades if t["status"] == "CLOSED"]
+    def side_stats(items):
+        wins = sum(t["net_margin_return_pct"] > 0 for t in items)
+        return {
+            "closed_trades": len(items), "wins": wins,
+            "win_rate_pct": round(wins / len(items) * 100, 2) if items else None,
+            "average_net_margin_return_pct": round(sum(t["net_margin_return_pct"] for t in items) / len(items), 4) if items else None,
+            "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(t["net_margin_return_pct"] for t in items), 4),
+        }
+    wins = sum(t["net_margin_return_pct"] > 0 for t in closed)
     return {
-        "threshold": threshold, "minimum_score_gap": min_gap,
-        "trades": len(trades),
-        "wins": sum(t["net_return_pct"] > 0 for t in trades),
-        "win_rate_pct": round(sum(t["net_return_pct"] > 0 for t in trades) / len(trades) * 100, 2) if trades else None,
-        "average_net_return_pct": round(sum(t["net_return_pct"] for t in trades) / len(trades), 4) if trades else None,
-        "compounded_return_pct": round((equity - 1) * 100, 2),
-        "max_drawdown_pct": round(max_drawdown * 100, 2),
-        "long": side_stats(longs), "short": side_stats(shorts),
+        "instrument": "BTCUSDT perpetual",
+        "data_coverage": coverage,
+        "strategy": {
+            "LONG": "Setup #1: price up, OI up, funding positive; price and OI up on 6H, 12H and 24H.",
+            "SHORT": "Setup #8: price down, OI up, funding positive; price down and OI up on 6H, 12H and 24H.",
+            "entry": "Next 6H candle open after signal confirmation.",
+            "leverage": LEVERAGE, "TP_margin_return_pct": TP_MARGIN_PCT,
+            "SL_margin_return_pct": SL_MARGIN_PCT,
+            "TP_underlying_move_pct": 20, "SL_underlying_move_pct": 10,
+            "holding": "No time limit; close only at TP or SL. Do not force-close open positions at data end.",
+            "same_candle_TP_SL": "Conservatively assume SL first.",
+            "overlapping_positions": False,
+            "fee_per_side_pct_notional": FEE_PER_SIDE * 100,
+            "slippage_per_side_pct_notional_assumption": SLIPPAGE_PER_SIDE * 100,
+            "funding_payments_included": True,
+        },
+        "closed_trades": len(closed),
+        "open_unresolved_positions": sum(t["status"] == "OPEN_UNRESOLVED" for t in trades),
+        "wins": wins, "losses": len(closed) - wins,
+        "win_rate_pct": round(wins / len(closed) * 100, 2) if closed else None,
+        "average_net_margin_return_pct": round(sum(t["net_margin_return_pct"] for t in closed) / len(closed), 4) if closed else None,
+        "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(t["net_margin_return_pct"] for t in closed), 4),
+        "long": side_stats([t for t in closed if t["side"] == "LONG"]),
+        "short": side_stats([t for t in closed if t["side"] == "SHORT"]),
+        "take_profits": sum(t["exit_reason"] == "TAKE_PROFIT" for t in closed),
+        "stop_losses": sum(t["exit_reason"] in ("STOP_LOSS", "STOP_LOSS_BOTH_HIT_CONSERVATIVE") for t in closed),
+        "same_bar_TP_SL_assumed_SL": sum(t["both_hit_same_bar"] for t in closed),
+        "average_holding_hours": round(sum(t["holding_hours_to_exit"] for t in closed) / len(closed), 2) if closed else None,
+        "limitations": [
+            "Price and funding are sourced from Binance USDⓈ-M Futures; OI is sourced from OKX BTC-USDT-SWAP.",
+            "Actual common data coverage is reported above; OI endpoint provides at most 1,440 observations.",
+            "Fees assumed 0.05% per side and slippage 0.02% per side; actual costs can differ.",
+            "No account-specific margin amount or position sizing was provided; returns are margin percentages.",
+            "Liquidation mechanics, maintenance margin tiers, and market impact beyond assumed slippage are not modeled.",
+            "Open positions at the data boundary are reported unresolved and are excluded from realized-return statistics."
+        ],
     }
 
 
 def main():
-    candles = fetch_history()
-    scores = build_scores(candles)
-    split_index = int(len(candles) * 2 / 3)
-    # Chronological split: approximately 8 months training, then 4 months untouched holdout.
-    train_start = 60
-    train_end = split_index
-    holdout_start = split_index
-    holdout_end = len(candles)
-
-    train_results = []
-    for threshold in THRESHOLDS:
-        for gap in GAPS:
-            trades = simulate(candles, scores, threshold, gap,
-                              start_index=train_start, end_index=train_end)
-            train_results.append(summarize(trades, threshold, gap))
-    train_results.sort(
-        key=lambda x: (x["compounded_return_pct"], x["win_rate_pct"] or 0),
-        reverse=True,
-    )
-    selected = train_results[0]
-    baseline_train = simulate(candles, scores, BASELINE[0], BASELINE[1],
-                              start_index=train_start, end_index=train_end)
-    baseline_holdout = simulate(candles, scores, BASELINE[0], BASELINE[1],
-                                start_index=holdout_start, end_index=holdout_end)
-    baseline_comparison = {
-        "threshold": BASELINE[0], "minimum_score_gap": BASELINE[1],
-        "training": summarize(baseline_train, BASELINE[0], BASELINE[1]),
-        "holdout": summarize(baseline_holdout, BASELINE[0], BASELINE[1]),
-    }
-    holdout_trades = simulate(
-        candles, scores, selected["threshold"], selected["minimum_score_gap"],
-        start_index=holdout_start, end_index=holdout_end,
-    )
-    holdout_summary = summarize(
-        holdout_trades, selected["threshold"], selected["minimum_score_gap"]
-    )
-
-    all_trade_rows = []
-    for segment, items in (("training", simulate(
-            candles, scores, selected["threshold"], selected["minimum_score_gap"],
-            start_index=train_start, end_index=train_end)),
-            ("holdout", holdout_trades)):
-        for trade in items:
-            all_trade_rows.append({"segment": segment, **trade})
-
-    summary = {
-        "instrument": INST, "timeframe": BAR,
-        "candles_used": len(candles), "history_days_requested": DAYS,
-        "split": {
-            "training_candles": train_end - train_start,
-            "holdout_candles": holdout_end - holdout_start,
-            "training_fraction": "approximately first two-thirds of the one-year period",
-            "holdout_fraction": "approximately final one-third of the one-year period",
-            "selection_rule": "Choose the best training configuration by compounded return; evaluate it once on later holdout data."
-        },
-        "holding_horizon_hours": 4,
-        "cooldown_minutes_after_exit": 30,
-        "entry_rule": "Next candle open after signal candle closes",
-        "exit_rule": "Close after 16 complete 15-minute candles",
-        "assumed_fee_per_side_pct": FEE_PER_SIDE * 100,
-        "assumed_slippage_per_side_pct": SLIPPAGE_PER_SIDE * 100,
-        "overlapping_positions": False,
-        "configurations_tested_on_training": len(train_results),
-        "test_focus": "Extreme-only entries: score >= 40 or 45 out of 45, with score gap >= 15, 20 or 25.",
-        "training_results_ranked": train_results,
-        "selected_configuration": {
-            "threshold": selected["threshold"],
-            "minimum_score_gap": selected["minimum_score_gap"],
-            "training_metrics": selected,
-        },
-        "holdout_metrics": holdout_summary,
-        "baseline_comparison_35_10": baseline_comparison,
-        "limitations": [
-            "OHLCV-only test; historical Open Interest and Funding Rate are not included.",
-            "Fees and slippage are assumptions and may differ from actual execution.",
-            "Funding payments, liquidation, spread variation and intrabar stop/target behavior are not modeled.",
-            "Only one holdout period is tested; repeat with rolling walk-forward windows before any live deployment."
-        ],
-    }
+    end_ms = int(time.time() // BAR_MS * BAR_MS)
+    start_ms = end_ms - DAYS * 86400000
+    bars, funding, coverage = load_data(start_ms, end_ms)
+    trades, _ = simulate(bars, funding)
+    result = summarize(trades, coverage)
+    result["requested_history_days"] = DAYS
+    result["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
     with open("backtest_summary.json", "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2)
+        json.dump(result, f, indent=2)
+    fields = [
+        "signal_time_utc", "entry_time_utc", "side", "entry", "take_profit_price",
+        "stop_loss_price", "funding_rate_at_signal", "leverage", "status",
+        "exit_time_utc", "exit_price", "exit_reason", "gross_margin_return_pct",
+        "fees_and_slippage_margin_pct", "funding_return_margin_pct", "funding_rate_sum",
+        "net_margin_return_pct", "holding_hours_to_exit", "holding_hours_to_data_end",
+        "both_hit_same_bar",
+    ]
     with open("backtest_trades.csv", "w", newline="", encoding="utf-8") as f:
-        fields = ["segment", "signal_time_utc", "entry_time_utc", "side", "entry",
-                  "exit_4h", "gross_return_pct", "net_return_pct", "long_score",
-                  "short_score", "rsi", "volume_ratio"]
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
-        writer.writerows(all_trade_rows)
+        writer.writerows(trades)
     print(json.dumps({
-        "candles_used": len(candles),
-        "selected_training_configuration": summary["selected_configuration"],
-        "holdout_metrics": holdout_summary,
+        "data_coverage": coverage, "closed_trades": result["closed_trades"],
+        "open_unresolved_positions": result["open_unresolved_positions"],
+        "wins": result["wins"], "losses": result["losses"],
+        "win_rate_pct": result["win_rate_pct"],
+        "average_net_margin_return_pct": result["average_net_margin_return_pct"],
+        "total_net_margin_return_pct_fixed_margin_per_trade": result["total_net_margin_return_pct_fixed_margin_per_trade"],
+        "long": result["long"], "short": result["short"],
+        "take_profits": result["take_profits"], "stop_losses": result["stop_losses"],
+        "average_holding_hours": result["average_holding_hours"],
     }, indent=2))
+
 
 if __name__ == "__main__":
     main()
