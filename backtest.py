@@ -6,8 +6,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-BINANCE = "https://fapi.binance.com"
 OKX = "https://www.okx.com"
+BYBIT = "https://api.bybit.com"
 SYMBOL = "BTCUSDT"
 OKX_INST = "BTC-USDT-SWAP"
 DAYS = 360
@@ -33,7 +33,9 @@ def get_json(base, path, params):
             with urlopen(req, timeout=40) as response:
                 data = json.loads(response.read().decode("utf-8"))
             if isinstance(data, dict) and "code" in data and data.get("code") != "0":
-                raise RuntimeError(f"API error {data.get('code')}: {data.get('msg')}")
+                raise RuntimeError(f"OKX API error {data.get('code')}: {data.get('msg')}")
+            if isinstance(data, dict) and "retCode" in data and data.get("retCode") != 0:
+                raise RuntimeError(f"Bybit API error {data.get('retCode')}: {data.get('retMsg')}")
             return data
         except (HTTPError, URLError, TimeoutError, RuntimeError, ValueError) as exc:
             last_error = exc
@@ -45,26 +47,28 @@ def get_json(base, path, params):
 
 def fetch_klines(start_ms, end_ms):
     rows = {}
-    cursor = start_ms
-    while cursor < end_ms:
-        batch = get_json(BINANCE, "/fapi/v1/klines", {
-            "symbol": SYMBOL, "interval": "6h", "startTime": cursor,
-            "endTime": end_ms, "limit": 1000,
-        })
+    cursor_end = end_ms
+    for _ in range(20):
+        batch = get_json(OKX, "/api/v5/market/history-candles", {
+            "instId": OKX_INST, "bar": "6Hutc", "after": cursor_end, "limit": 300,
+        }).get("data", [])
         if not batch:
             break
         for r in batch:
             ts = int(r[0])
-            if start_ms <= ts < end_ms:
-                rows[ts] = {"ts": ts, "open": float(r[1]), "high": float(r[2]),
-                            "low": float(r[3]), "close": float(r[4]), "volume": float(r[5])}
-        next_cursor = int(batch[-1][0]) + BAR_MS
-        if next_cursor <= cursor:
-            raise RuntimeError("Binance kline pagination did not advance")
-        cursor = next_cursor
-        time.sleep(0.08)
+            if start_ms <= ts < end_ms and len(r) >= 9 and r[8] == "1":
+                rows[ts] = {
+                    "ts": ts, "open": float(r[1]), "high": float(r[2]),
+                    "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
+                }
+        oldest = min(int(r[0]) for r in batch)
+        if oldest <= start_ms:
+            break
+        if oldest >= cursor_end:
+            raise RuntimeError("OKX candle pagination did not move backwards")
+        cursor_end = oldest
+        time.sleep(0.13)
     return [rows[k] for k in sorted(rows)]
-
 
 def fetch_oi(start_ms, end_ms):
     rows = {}
@@ -89,26 +93,28 @@ def fetch_oi(start_ms, end_ms):
 
 def fetch_funding(start_ms, end_ms):
     rows = {}
-    cursor = start_ms
-    while cursor < end_ms:
-        batch = get_json(BINANCE, "/fapi/v1/fundingRate", {
-            "symbol": SYMBOL, "startTime": cursor, "endTime": end_ms, "limit": 1000,
+    cursor_end = end_ms
+    for _ in range(30):
+        payload = get_json(BYBIT, "/v5/market/funding/history", {
+            "category": "linear", "symbol": SYMBOL, "endTime": cursor_end, "limit": 200,
         })
+        batch = payload.get("result", {}).get("list", [])
         if not batch:
             break
         for r in batch:
-            ts = int(r["fundingTime"])
+            ts = int(r["fundingRateTimestamp"])
             if start_ms <= ts < end_ms:
                 rows[ts] = {"ts": ts, "rate": float(r["fundingRate"])}
-        next_cursor = max(int(r["fundingTime"]) for r in batch) + 1
-        if next_cursor <= cursor:
-            raise RuntimeError("Binance funding pagination did not advance")
-        cursor = next_cursor
-        if len(batch) < 1000:
+        oldest = min(int(r["fundingRateTimestamp"]) for r in batch)
+        if oldest <= start_ms:
             break
-        time.sleep(0.08)
+        if oldest >= cursor_end:
+            raise RuntimeError("Bybit funding pagination did not move backwards")
+        cursor_end = oldest - 1
+        if len(batch) < 200:
+            break
+        time.sleep(0.12)
     return [rows[k] for k in sorted(rows)]
-
 
 def latest_index(items, ts):
     lo, hi = 0, len(items)
@@ -135,9 +141,9 @@ def load_data(start_ms, end_ms):
     if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
         raise RuntimeError(f"Funding history does not sufficiently cover the OI/price series ({len(funding)} records)")
     meta = {
-        "price_source": "Binance USDⓈ-M Futures BTCUSDT 6H klines",
+        "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
         "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
-        "funding_source": "Binance USDⓈ-M Futures BTCUSDT fundingRate history",
+        "funding_source": "Bybit USDT linear BTCUSDT historical funding rates",
         "aligned_6h_bars": len(bars),
         "price_oi_start_utc": utc(bars[0]["ts"]),
         "price_oi_end_utc": utc(bars[-1]["ts"]),
@@ -166,7 +172,7 @@ def get_signal(i, bars, funding):
         return None
     if all(p_up) and all(oi_up):
         return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding[fidx]["rate"]}
-    if all(cur["close"] < cur["open"] and cur["close"] < b12["close"] and cur["close"] < b24["close"] for _ in [0]) and all(oi_up):
+    if cur["close"] < cur["open"] and cur["close"] < b12["close"] and cur["close"] < b24["close"] and all(oi_up):
         return {"side": "SHORT", "direction": -1, "funding_rate_at_signal": funding[fidx]["rate"]}
     return None
 
@@ -292,7 +298,7 @@ def summarize(trades, coverage):
         "same_bar_TP_SL_assumed_SL": sum(t["both_hit_same_bar"] for t in closed),
         "average_holding_hours": round(sum(t["holding_hours_to_exit"] for t in closed) / len(closed), 2) if closed else None,
         "limitations": [
-            "Price and funding are sourced from Binance USDⓈ-M Futures; OI is sourced from OKX BTC-USDT-SWAP.",
+            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding is sourced from Bybit USDT linear BTCUSDT.",
             "Actual common data coverage is reported above; OI endpoint provides at most 1,440 observations.",
             "Fees assumed 0.05% per side and slippage 0.02% per side; actual costs can differ.",
             "No account-specific margin amount or position sizing was provided; returns are margin percentages.",
