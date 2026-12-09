@@ -198,7 +198,8 @@ def get_signal(i, bars, funding):
     oi_up = [cur["oi_contracts"] > prev["oi_contracts"],
              cur["oi_contracts"] > b12["oi_contracts"],
              cur["oi_contracts"] > b24["oi_contracts"]]
-    fidx = latest_index(funding, cur["ts"] + BAR_MS)
+    signal_close_ts = cur["ts"] + BAR_MS
+    fidx = latest_index(funding, signal_close_ts)
     if fidx < 0 or funding[fidx]["rate"] <= 0:
         return None
     if signal_close_ts - funding[fidx]["ts"] > 12 * 3600000:
