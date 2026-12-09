@@ -166,18 +166,27 @@ def load_data(start_ms, end_ms):
     bars = [{**p, **oi_map[p["ts"]]} for p in prices if p["ts"] in oi_map]
     if not bars:
         raise RuntimeError("No matching Binance 6H candles and OKX 6H OI observations")
-    coverage = (bars[-1]["ts"] - bars[0]["ts"]) / 86400000
-    if coverage < MIN_COVERAGE_DAYS:
-        raise RuntimeError(f"Common price/OI coverage only {coverage:.1f} days; need {MIN_COVERAGE_DAYS}")
     if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
         raise RuntimeError(f"Funding history does not sufficiently cover the OI/price series ({len(funding)} records)")
+
+    # Use only fully closed 6H candles whose complete lifetime is covered by funding data.
+    funding_data_end = funding[-1]["ts"]
+    bars = [b for b in bars if b["ts"] + BAR_MS <= funding_data_end]
+    if not bars:
+        raise RuntimeError("No fully closed price/OI candles remain inside the funding-data window")
+    data_end = bars[-1]["ts"] + BAR_MS
+    funding = [x for x in funding if x["ts"] <= data_end]
+    coverage = (data_end - bars[0]["ts"]) / 86400000
+    if coverage < MIN_COVERAGE_DAYS:
+        raise RuntimeError(f"Common price/OI/funding coverage only {coverage:.1f} days; need {MIN_COVERAGE_DAYS}")
     meta = {
         "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
         "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
         "funding_source": "Binance Vision official USDⓈ-M BTCUSDT monthly fundingRate archives",
         "aligned_6h_bars": len(bars),
         "price_oi_start_utc": utc(bars[0]["ts"]),
-        "price_oi_end_utc": utc(bars[-1]["ts"]),
+        "price_oi_last_candle_open_utc": utc(bars[-1]["ts"]),
+        "price_oi_end_utc": utc(data_end),
         "price_oi_coverage_days": round(coverage, 2),
         "oi_observations": len(oi),
         "funding_observations": len(funding),
