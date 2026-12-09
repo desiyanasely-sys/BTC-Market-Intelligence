@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 BASE = "https://www.okx.com/api/v5/market/history-candles"
 INST = "BTC-USDT"
 BAR = "15m"
-DAYS = 90
+DAYS = 365
 HOLD_BARS = 16             # 4 hours on 15-minute candles
 COOLDOWN_BARS = 2          # 30 minutes after a position closes
 FEE_PER_SIDE = 0.0005      # assumed 0.05% per side
@@ -31,7 +31,7 @@ def fetch_history():
     cutoff = int((time.time() - DAYS * 86400) * 1000)
     rows_by_ts = {}
     before = None
-    for _ in range(40):
+    for _ in range(140):
         params = {"instId": INST, "bar": BAR, "limit": "300"}
         if before is not None:
             params["after"] = str(before)
@@ -53,8 +53,11 @@ def fetch_history():
         before = oldest
         time.sleep(0.12)
     candles = [rows_by_ts[k] for k in sorted(rows_by_ts)]
-    if len(candles) < 500:
-        raise RuntimeError(f"Insufficient confirmed candles: {len(candles)}")
+    if len(candles) < 30000:
+        raise RuntimeError(f"Insufficient one-year history: only {len(candles)} confirmed candles")
+    covered_days = (candles[-1]["ts"] - candles[0]["ts"]) / 86400000
+    if covered_days < 350:
+        raise RuntimeError(f"History coverage is only {covered_days:.1f} days; expected at least 350 days")
     return candles
 
 
@@ -202,7 +205,7 @@ def main():
     candles = fetch_history()
     scores = build_scores(candles)
     split_index = int(len(candles) * 2 / 3)
-    # 60-day chronological training window, then untouched 30-day holdout.
+    # Chronological split: approximately 8 months training, then 4 months untouched holdout.
     train_start = 60
     train_end = split_index
     holdout_start = split_index
@@ -250,8 +253,8 @@ def main():
         "split": {
             "training_candles": train_end - train_start,
             "holdout_candles": holdout_end - holdout_start,
-            "training_fraction": "approximately first 60 days",
-            "holdout_fraction": "approximately final 30 days",
+            "training_fraction": "approximately first two-thirds of the one-year period",
+            "holdout_fraction": "approximately final one-third of the one-year period",
             "selection_rule": "Choose the best training configuration by compounded return; evaluate it once on later holdout data."
         },
         "holding_horizon_hours": 4,
