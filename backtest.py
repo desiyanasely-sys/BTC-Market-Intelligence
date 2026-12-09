@@ -166,7 +166,7 @@ def get_signal(i, bars, funding):
         return None
     if all(p_up) and all(oi_up):
         return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding[fidx]["rate"]}
-    if not any(p_up) and all(oi_up):
+    if all(cur["close"] < cur["open"] and cur["close"] < b12["close"] and cur["close"] < b24["close"] for _ in [0]) and all(oi_up):
         return {"side": "SHORT", "direction": -1, "funding_rate_at_signal": funding[fidx]["rate"]}
     return None
 
@@ -303,7 +303,7 @@ def summarize(trades, coverage):
 
 
 def main():
-    end_ms = int(time.time() // BAR_MS * BAR_MS)
+    end_ms = int((time.time() * 1000) // BAR_MS * BAR_MS)
     start_ms = end_ms - DAYS * 86400000
     bars, funding, coverage = load_data(start_ms, end_ms)
     trades, _ = simulate(bars, funding)
