@@ -91,22 +91,26 @@ def fetch_oi(start_ms, end_ms):
 
 def fetch_funding(start_ms, end_ms):
     rows = {}
-    # Gate returns timestamps in seconds; query bounded 30-day windows to avoid page caps.
-    window_start = start_ms // 1000
-    final_end = end_ms // 1000
-    while window_start < final_end:
-        window_end = min(window_start + 7 * 86400, final_end)
+    cursor_end = end_ms // 1000
+    for _ in range(10):
         batch = get_json(GATE, "/api/v4/futures/usdt/funding_rate", {
-            "contract": "BTC_USDT", "from": window_start, "to": window_end, "limit": 1000,
+            "contract": "BTC_USDT", "to": cursor_end, "limit": 1000,
         })
         if isinstance(batch, dict):
             raise RuntimeError(f"Gate funding API returned an error: {batch}")
+        if not batch:
+            break
         for r in batch:
             ts = int(r["t"]) * 1000
             if start_ms <= ts < end_ms:
                 rows[ts] = {"ts": ts, "rate": float(r["r"])}
-        window_start = window_end + 1
-        time.sleep(0.10)
+        oldest = min(int(r["t"]) for r in batch)
+        if oldest * 1000 <= start_ms or len(batch) < 1000:
+            break
+        if oldest >= cursor_end:
+            raise RuntimeError("Gate funding pagination did not move backwards")
+        cursor_end = oldest - 1
+        time.sleep(0.15)
     return [rows[k] for k in sorted(rows)]
 
 def latest_index(items, ts):
