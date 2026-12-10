@@ -47,11 +47,12 @@ def get_json(base, path, params):
 
 def fetch_klines(start_ms, end_ms):
     rows = {}
-    cursor_end = end_ms
+    cursor_end = None
     for _ in range(20):
-        batch = get_json(OKX, "/api/v5/market/history-candles", {
-            "instId": OKX_INST, "bar": "1Dutc", "after": cursor_end, "limit": 300,
-        }).get("data", [])
+        params = {"instId": OKX_INST, "bar": "1Dutc", "limit": 300}
+        if cursor_end is not None:
+            params["after"] = cursor_end
+        batch = get_json(OKX, "/api/v5/market/history-candles", params).get("data", [])
         if not batch:
             break
         for r in batch:
@@ -72,11 +73,12 @@ def fetch_klines(start_ms, end_ms):
 
 def fetch_oi(start_ms, end_ms):
     rows = {}
-    cursor_end = end_ms
+    cursor_end = None
     for _ in range(20):
-        batch = get_json(OKX, "/api/v5/rubik/stat/contracts/open-interest-history", {
-            "instId": OKX_INST, "period": "1D", "end": cursor_end, "limit": 100,
-        }).get("data", [])
+        params = {"instId": OKX_INST, "period": "1D", "limit": 100}
+        if cursor_end is not None:
+            params["end"] = cursor_end
+        batch = get_json(OKX, "/api/v5/rubik/stat/contracts/open-interest-history", params).get("data", [])
         if not batch:
             break
         for r in batch:
@@ -162,8 +164,13 @@ def load_data(start_ms, end_ms):
     prices = fetch_klines(start_ms, end_ms)
     oi = fetch_oi(start_ms, end_ms)
     funding = fetch_funding(start_ms, end_ms)
-    oi_map = {x["ts"]: x for x in oi}
-    bars = [{**p, **oi_map[p["ts"]]} for p in prices if p["ts"] in oi_map]
+    # Align each completed daily candle with the latest OI observation available
+    # at or before that candle's close; do not use future OI observations.
+    bars = []
+    for p in prices:
+        oi_idx = latest_index(oi, p["ts"] + BAR_MS)
+        if oi_idx >= 0 and (p["ts"] + BAR_MS - oi[oi_idx]["ts"]) <= 36 * 3600000:
+            bars.append({**p, **oi[oi_idx], "oi_ts": oi[oi_idx]["ts"]})
     if not bars:
         raise RuntimeError("No matching OKX 1D candles and OKX 1D OI observations")
     if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
@@ -211,8 +218,9 @@ def get_signal(i, bars, funding):
     if fidx < 0 or signal_close_ts - funding[fidx]["ts"] > 12 * 3600000:
         return None
     funding_rate = funding[fidx]["rate"]
-    # Provisional mapping: positive funding + rising OI, with price direction
-    # determining LONG versus SHORT. Replace if the original formula differs.
+    # Agreed formula mapping:
+    # #1 LONG = price up, OI up, positive funding.
+    # #8 SHORT = price down, OI up, positive funding (long-trap condition).
     if price_up and oi_up and funding_rate > 0:
         return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding_rate}
     if price_down and oi_up and funding_rate > 0:
@@ -315,8 +323,8 @@ def summarize(trades, coverage):
         "instrument": "BTCUSDT perpetual",
         "data_coverage": coverage,
         "strategy": {
-            "LONG": "Provisional setup #1: completed 24H price up, 24H OI up, funding positive.",
-            "SHORT": "Provisional setup #2: completed 24H price down, 24H OI up, funding positive.",
+            "LONG": "Formula #1: completed 24H price up, OI up, funding positive.",
+            "SHORT": "Formula #8: completed 24H price down, OI up, funding positive (long-trap condition).",
             "entry": "Next 24H candle open after signal confirmation.",
             "leverage": LEVERAGE, "TP_margin_return_pct": TP_MARGIN_PCT,
             "SL_margin_return_pct": SL_MARGIN_PCT,
