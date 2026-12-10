@@ -3,7 +3,7 @@
 Private research dashboard and signal-journal foundation for BTCUSDT.
 
 ## Current scope
-- Deterministic classifier for the agreed eight Price/OI/Funding combinations.
+- Deterministic classifier for the agreed eight Price/OI/Funding combinations.\n- Static dashboard with live Binance USDⓈ-M Futures price, current OI, funding, 24-hour price change, historical price/OI chart, and 24-hour technical confirmation overlay.\n- Top Trader position-ratio snapshot pipeline, refreshed hourly by a GitHub Actions workflow after `BINANCE_API_KEY` is configured.
 - Top Trader **position** ratio bands, kept distinct from account-count ratios.
 - Separate raw signal detection and ratio-based qualification/crowding warning.
 - SQLite journal schema that records the complete supplied snapshot.
@@ -48,6 +48,30 @@ The pre-existing `main.py` and `.github/workflows/monitor.yml` are intentionally
 ## Not yet implemented
 - Live aggregated multi-exchange market-data ingestion.
 - Verified Top Trader position-ratio feed.
-- Web dashboard wiring and authentication.
+- Dashboard authentication and protected/private access.
 - Historical backtest and outcome tracking (TP/SL).
 - Automated order execution (out of scope until validated).
+
+
+## Data-feed status and setup
+
+### Available without credentials
+- Binance USDⓈ-M Futures public endpoints: BTCUSDT 24-hour ticker, premium index/funding, current open interest, klines, and historical open-interest statistics.
+- The dashboard labels these as Binance-only; it does not call them cross-exchange aggregate values.
+- The 24-hour technical overlay uses completed 1-hour candles from the last 24 hours for reference high/low, candle direction, and volume comparison. It is a confirmation layer only and does not change the eight-rule classifier.
+
+### Top Trader position ratio (requires a read-only API key)
+The Binance USDⓈ-M Futures Top Trader Long/Short Position Ratio endpoint requires the `X-MBX-APIKEY` header. The repository workflow fetches the snapshot server-side; the key is never placed in browser JavaScript.
+
+To enable it:
+1. Create a Binance API key with read-only market-data access only. Do not enable withdrawals or trading permissions.
+2. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
+3. Set the name to `BINANCE_API_KEY` and paste the API key value.
+4. Run **Actions → Refresh BTC Top Trader Position Ratio → Run workflow**, or wait for the hourly schedule.
+5. The workflow commits the refreshed JSON snapshot to the MVP branch; that push triggers the Pages deployment.
+
+The Pages build can succeed while this secret is absent; in that case the dashboard deliberately shows the ratio as unavailable. Never paste the key into chat, source files, or the website.
+
+### Remaining integration work
+- Aggregate OI across exchanges with aligned timestamps and consistent USD notional conversion.
+- Validate all eight rule definitions against the final agreed funding interpretation and run the full historical backtest with fees, slippage, TP/SL, and no arbitrary holding-time cap.
