@@ -222,7 +222,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  const sections=[...main.querySelectorAll(":scope > section")];
  const metrics=sections.find(x=>x.classList.contains("grid"));
  const chart=sections.find(x=>x.querySelector("#btcCandleChart"));
- const rule=sections.find(x=>x.querySelector("h2")&&x.querySelector("h2").textContent.includes("Delapan kombinasi"));
+ const rule=sections.find(x=>x.querySelector("h2")&&(x.querySelector("h2").textContent.includes("Status Rule")||x.querySelector("h2").textContent.includes("Delapan kombinasi")));
  const tech=sections.find(x=>x.querySelector("#structure24"));
  const history=sections.find(x=>x.querySelector("#historyChart"));
  const journal=sections.find(x=>x.querySelector("#journal"));
