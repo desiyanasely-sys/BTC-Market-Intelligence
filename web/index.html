@@ -22,6 +22,9 @@ table{width:100%;border-collapse:collapse;font-size:10px}th,td{text-align:left;p
 @media(max-width:1050px){.dashgrid{grid-template-columns:190px minmax(0,1fr);grid-template-areas:"left chart" "rules chart" "journal journal" "extra extra"}}
 @media(max-width:700px){.wrap{padding:12px 10px 22px}.top{flex-wrap:wrap}.dashgrid{display:flex;flex-direction:column}.dash-left,.dash-chart,.dash-rules,.dash-journal,.dash-extra{width:100%}.dash-left{display:grid;grid-template-columns:1fr 1fr}.dash-left>.card:first-child,.dash-left>.grid,.dash-left>.card:last-child{grid-column:1/-1}.dash-left .grid{grid-template-columns:1fr 1fr}.dash-left .grid>.card{min-width:0}.dash-chart{order:2}.dash-rules{order:3}.dash-journal{order:4}.dash-extra{order:5}#btcCandleChart{height:320px}.dash-extra .two{grid-template-columns:1fr}.pill{font-size:9px}}
 </style><style>
+/* Virtual demo trading */
+.demo-panel{margin-top:12px;padding:11px;border:1px solid #30445d;border-radius:11px;background:#0a1523}.demo-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.demo-balance{font-size:11px;color:#b8c9dc}.demo-balance strong{color:#fff;font-size:15px}.demo-actions{display:flex;gap:8px;margin-top:10px}.demo-actions .btn{flex:1;padding:11px 10px;font-size:12px}.demo-long{background:linear-gradient(180deg,#0e6045,#0b3c30);border-color:#18bd83;color:#eafff6}.demo-short{background:linear-gradient(180deg,#70283b,#401a29);border-color:#f05b78;color:#fff0f3}.demo-position{margin-top:9px;padding:9px;border-radius:8px;background:#111f30;border:1px solid #30445d;font-size:10px;line-height:1.6}.demo-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:#02060dcc}.demo-modal.open{display:flex}.demo-dialog{width:min(440px,100%);padding:17px;border:1px solid #38516d;border-radius:15px;background:linear-gradient(155deg,#14253a,#08121f);box-shadow:0 20px 70px #0009}.demo-dialog h3{margin:0 0 7px;font-size:16px}.demo-dialog label{display:block;margin:12px 0 5px;color:#a9bdd3;font-size:11px}.demo-dialog textarea,.demo-dialog input{width:100%;padding:10px;border-radius:8px;border:1px solid #38516d;background:#07111d;color:#eff6ff;font:12px inherit}.demo-dialog textarea{min-height:95px;resize:vertical}.demo-dialog .actions{margin-top:13px}.demo-dialog .actions .btn{flex:1}.demo-journal{margin-top:9px;max-height:300px;overflow:auto}.demo-entry{padding:9px 0;border-bottom:1px solid #26384e;font-size:10px;line-height:1.55}.demo-entry .meta{color:#91a7c0}.demo-entry strong{font-size:11px}.demo-marker-note{font-size:9px;color:#93a8c0;margin-top:6px}
+
 /* Mobile viewport repair: prevent desktop grid columns from shrinking the page */
 html,body{width:100%;min-width:0;overflow-x:hidden}
 main.wrap{width:100%;max-width:1680px;margin-inline:auto}
@@ -313,6 +316,19 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <div id="btcCandleChart" style="height:360px;width:100%;margin-top:12px"></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
+<div class="demo-panel" id="demoPanel">
+ <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong></div><span class="tag">PAPER TRADING · 1x</span></div>
+ <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
+ <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
+ <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 1x.</div>
+ <div class="demo-journal" id="demoJournal"></div>
+</div>
+<div class="demo-modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+ <div class="demo-dialog"><h3 id="demoModalTitle">Buka posisi demo</h3><div class="small" id="demoModalInfo">Harga entry mengikuti harga BTC live saat konfirmasi.</div>
+ <label for="demoSize">Nominal posisi (USD)</label><input id="demoSize" type="number" min="10" max="10000" step="10" value="1000">
+ <label for="demoReason">Alasan membuka posisi</label><textarea id="demoReason" placeholder="Tuliskan alasan LONG/SHORT berdasarkan analisis Anda…" required></textarea>
+ <div class="actions"><button class="btn" id="demoCancel">Batal</button><button class="btn" id="demoConfirm">Konfirmasi posisi</button></div></div>
+</div>
 </section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">5 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
@@ -386,6 +402,7 @@ const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
 let previousFunding=null,oiPct24=null;
 let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false;
+let demoLivePrice=null,demoCandleTime=null,demoPendingSide=null;
 function initCandleChart(){
  const el=$("btcCandleChart");
  if(!window.LightweightCharts){$("candleStatus").textContent="Library chart gagal dimuat";return}
@@ -419,7 +436,9 @@ async function loadCandles(){
   const volumes=rows.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
   if(candleSeries&&candles.length){
    candleSeries.setData(candles);candleVolumeSeries.setData(volumes);
+   demoCandleTime=lastCandleTime(candles);renderDemoMarkers();
    const last=candles[candles.length-1];
+   demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
    $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
    $("candleStatus").textContent="Live · Binance Futures · "+candleInterval.toUpperCase();
@@ -489,6 +508,7 @@ async function refresh(){
    get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120")
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
+  demoLivePrice=price;renderDemoPosition();
   const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
   $("topRatio").textContent="Nonaktif";
   $("topRatio").className="value pending";
@@ -549,8 +569,63 @@ async function refresh(){
   setFeed(true,"Feed Binance Futures aktif · BTCUSDT");
  }catch(e){setFeed(false,"Feed gagal diperbarui: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
 }
-$("exportJournal").addEventListener("click",()=>{const data=JSON.parse(localStorage.getItem("btc-ti-journal")||"[]");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
-$("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");$("journal").textContent="Jurnal lokal sudah kosong."}});
+
+const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
+let demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000);
+let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
+let demoOpen=demoTrades.find(x=>x.status==="OPEN")||null;
+function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
+function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function renderDemoMarkers(){
+ if(!candleSeries||!candleSeries.setMarkers)return;
+ const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>({time:t.chartTime||Math.floor(t.entryTime/1000),position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:t.side==="LONG"?"arrowUp":"arrowDown",text:t.side==="LONG"?"L":"S"}));
+ candleSeries.setMarkers(markers);
+}
+function renderDemoPosition(){
+ const bal=$("demoBalance"),box=$("demoPosition");
+ if(bal)bal.textContent=usd(demoBalance);
+ if(!box)return;
+ if(!demoOpen){box.textContent="Belum ada posisi demo terbuka.";return}
+ const p=demoLivePrice||demoOpen.entryPrice,sgn=demoOpen.side==="LONG"?1:-1;
+ const pnl=(p-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
+ box.innerHTML='<strong class="'+(pnl>=0?"long":"short")+'">'+demoOpen.side+' · OPEN</strong> · Entry '+usd(demoOpen.entryPrice)+' · Sekarang '+usd(p)+' · PnL <strong class="'+(pnl>=0?"long":"short")+'">'+(pnl>=0?"+":"")+usd(pnl)+'</strong><br><span class="meta">Nominal '+usd(demoOpen.notional)+' · '+new Date(demoOpen.entryTime).toLocaleString("id-ID")+'</span><br><button class="btn" id="demoClose" style="margin-top:7px">Tutup posisi demo</button>';
+ $("demoClose").onclick=closeDemoPosition;
+}
+function renderDemoJournal(){
+ const el=$("demoJournal");if(!el)return;
+ const rows=demoTrades.slice().reverse().slice(0,15);
+ el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?"<span class=\"pending\">Terbuka</span>":"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">Nominal '+usd(t.notional)+' · Alasan: '+escapeDemo(t.reason)+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
+}
+function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function openDemoModal(side){
+ if(demoOpen){alert("Tutup posisi demo yang sedang terbuka sebelum membuka posisi baru.");return}
+ if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
+ demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Saldo virtual: "+usd(demoBalance)+".";
+ $("demoReason").value="";$("demoSize").value=Math.min(1000,demoBalance).toFixed(2);$("demoModal").classList.add("open");
+}
+function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
+function confirmDemoPosition(){
+ const reason=$("demoReason").value.trim(),notional=Number($("demoSize").value);
+ if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
+ if(!Number.isFinite(notional)||notional<10||notional>demoBalance){alert("Nominal harus minimal $10 dan tidak boleh melebihi saldo virtual tersedia.");return}
+ const now=Date.now(),entry={id:"D"+now,side:demoPendingSide,entryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),notional,reason,status:"OPEN"};
+ demoTrades.push(entry);demoOpen=entry;saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+}
+function closeDemoPosition(){
+ if(!demoOpen||!demoLivePrice)return;
+ const sgn=demoOpen.side==="LONG"?1:-1,pnl=(demoLivePrice-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
+ demoOpen.status="CLOSED";demoOpen.exitPrice=demoLivePrice;demoOpen.exitTime=Date.now();demoOpen.pnl=pnl;demoBalance+=pnl;demoOpen=null;
+ saveDemo();renderDemoPosition();renderDemoJournal();
+}
+$("demoLong").addEventListener("click",()=>openDemoModal("LONG"));
+$("demoShort").addEventListener("click",()=>openDemoModal("SHORT"));
+$("demoCancel").addEventListener("click",closeDemoModal);
+$("demoConfirm").addEventListener("click",confirmDemoPosition);
+$("demoModal").addEventListener("click",e=>{if(e.target.id==="demoModal")closeDemoModal()});
+renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+
+$("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
+$("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoOpen=null;demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
 if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";
 refresh();loadGlobalLongShortRatio();setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
