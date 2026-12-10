@@ -443,6 +443,7 @@ async function loadCandles(){
   if(candleSeries&&candles.length){
    candleSeries.setData(candles);candleVolumeSeries.setData(volumes);
    const last=candles[candles.length-1];
+   renderDemoMarkers();
    demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
    $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
@@ -582,8 +583,12 @@ let demoOpen=demoTrades.find(x=>x.status==="OPEN")||null;
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function renderDemoMarkers(){
- if(!candleSeries||!candleSeries.setMarkers)return;
- const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>({time:t.chartTime||Math.floor(t.entryTime/1000),position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:t.side==="LONG"?"arrowUp":"arrowDown",text:t.side==="LONG"?"L":"S"}));
+ if(!candleSeries||typeof candleSeries.setMarkers!=="function")return;
+ const available=new Set((candleSeries.data?candleSeries.data():[]).map(x=>x.time));
+ const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{
+  const time=t.chartTime||Math.floor(t.entryTime/1000);
+  return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:t.side==="LONG"?"arrowUp":"arrowDown",text:t.side==="LONG"?"L":"S",size:2};
+ }).filter(m=>available.size===0||available.has(m.time));
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
