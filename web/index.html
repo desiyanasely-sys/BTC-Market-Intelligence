@@ -203,5 +203,6 @@ async function refresh(){
 }
 $("exportJournal").addEventListener("click",()=>{const data=JSON.parse(localStorage.getItem("btc-ti-journal")||"[]");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");$("journal").textContent="Jurnal lokal sudah kosong."}});
-if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";\nrefresh();setInterval(refresh,30000);setInterval(loadCandles,15000);
+if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";
+refresh();setInterval(refresh,30000);setInterval(loadCandles,15000);
 </script></body></html>
