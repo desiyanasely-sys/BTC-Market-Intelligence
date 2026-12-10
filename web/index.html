@@ -38,7 +38,7 @@
 </section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">20 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
-<div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Funding change</td><td id="fundChange">—</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Mode observasi</td></tr></tbody></table><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
+<div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Funding change</td><td id="fundChange">—</td></tr><tr><td>Kombinasi Price–OI–Funding</td><td id="comboState">Menunggu data lengkap</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Mode observasi</td></tr></tbody></table><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
 </section>
 <section class="section card"><div class="sectionhead"><h2>Technical confirmation overlay · 24H</h2><span class="tag">Konfirmasi, bukan pengganti aturan</span></div>
 <table><tbody><tr><td>Struktur candle 24H</td><td id="structure24">—</td></tr><tr><td>Support referensi 24H</td><td id="support24">—</td></tr><tr><td>Resistance referensi 24H</td><td id="resistance24">—</td></tr><tr><td>Volume 24H vs 24H sebelumnya</td><td id="volume24">—</td></tr><tr><td>Invalidasi skenario bullish</td><td id="bullInvalid">—</td></tr><tr><td>Konfirmasi bullish</td><td id="bullConfirm">—</td></tr><tr><td>Invalidasi skenario bearish</td><td id="bearInvalid">—</td></tr><tr><td>Konfirmasi bearish</td><td id="bearConfirm">—</td></tr></tbody></table>
@@ -58,7 +58,7 @@ const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
-let previousFunding=null;
+let previousFunding=null,oiPct24=null;
 let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false;
 function initCandleChart(){
  const el=$("btcCandleChart");
@@ -148,6 +148,7 @@ async function refresh(){
    const recent=oiHist.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp)).slice(-25);
    const first=Number(recent[0].sumOpenInterestValue),last=Number(recent[recent.length-1].sumOpenInterestValue);
    const pct=first?((last/first-1)*100):0;
+   oiPct24=pct;
    $("oiChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";
    $("oiChange").className="value "+(pct>=0?"long":"short");
    $("oiChangeMeta").textContent="Perubahan sekitar 24H · Binance · "+recent.length+" titik";
@@ -172,6 +173,21 @@ async function refresh(){
    $("bearInvalid").textContent="Penutupan 1H di atas "+money(high);
    $("bearConfirm").textContent="Penutupan 1H di bawah "+money(low);
   }
+  const pDir=change>0?"up":change<0?"down":"flat";
+  const oDir=oiPct24===null?"unknown":oiPct24>0?"up":oiPct24<0?"down":"flat";
+  const fDir=fund>0?"positive":fund<0?"negative":"neutral";
+  const ruleMap={
+   "up|up|positive":["Rule 1","Cari LONG (catatan awal)"],
+   "up|up|negative":["Rule 2","Cari LONG (catatan awal)"],
+   "up|down|positive":["Rule 3","Hindari mengejar LONG"],
+   "up|down|negative":["Rule 4","Tunggu konfirmasi"],
+   "down|down|negative":["Rule 5","Hindari mengejar SHORT"],
+   "down|down|positive":["Rule 6","Cari SHORT setelah konfirmasi"],
+   "down|up|negative":["Rule 7","Evaluasi SHORT"],
+   "down|up|positive":["Rule 8","Evaluasi SHORT"]
+  };
+  const match=ruleMap[pDir+"|"+oDir+"|"+fDir];
+  $("comboState").textContent=match?match[0]+" · "+match[1]:"Belum terklasifikasi (data datar/netral/tidak lengkap)";
   const oiMap=new Map(oiHist.map(x=>[Number(x.timestamp),Number(x.sumOpenInterestValue)]));
   const matched=klines.map(k=>({t:Number(k[0]),price:Number(k[4]),oi:oiMap.get(Number(k[0]))})).filter(x=>x.oi&&x.price);
   if(matched.length>1)drawChart(matched);
