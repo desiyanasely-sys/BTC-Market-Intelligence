@@ -379,8 +379,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  if(history){extra.append(history)}
  layout.append(left,center,right,bottom,extra);
  main.insertBefore(layout,main.querySelector("footer"));
- const cards=[...metrics.querySelectorAll(".card")];
- cards.slice(0,3).forEach(x=>x.classList.add("compact-metric"));
+ // Metric cards were already compacted and moved into the sidebar above.
  const h=chart.querySelector("h2");if(h)h.textContent="BTCUSDT · Live Candlestick Chart";
 })();
 </script>\n<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
