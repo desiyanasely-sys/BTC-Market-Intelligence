@@ -436,7 +436,6 @@ async function loadCandles(){
   const volumes=rows.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
   if(candleSeries&&candles.length){
    candleSeries.setData(candles);candleVolumeSeries.setData(volumes);
-   demoCandleTime=lastCandleTime(candles);renderDemoMarkers();
    const last=candles[candles.length-1];
    demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
