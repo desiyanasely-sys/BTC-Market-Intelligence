@@ -209,28 +209,63 @@ def load_data(start_ms, end_ms):
     return bars, funding, meta
 
 
-def get_signal(i, bars, funding):
-    # Daily-only signal: compare the completed 24H candle with the prior 24H candle.
+def classify_rule(i, bars, funding):
+    """Classify the completed 24H bar into one of the eight Price-OI-Funding rules."""
     if i < 1:
         return None
     cur, prev = bars[i], bars[i - 1]
-    # Literal image interpretation: compare completed 24H closes only.
     price_up = cur["close"] > prev["close"]
     price_down = cur["close"] < prev["close"]
     oi_up = cur["oi_contracts"] > prev["oi_contracts"]
+    oi_down = cur["oi_contracts"] < prev["oi_contracts"]
     signal_close_ts = cur["ts"] + BAR_MS
     fidx = latest_index(funding, signal_close_ts)
     if fidx < 0 or signal_close_ts - funding[fidx]["ts"] > 12 * 3600000:
         return None
     funding_rate = funding[fidx]["rate"]
-    # Agreed formula mapping:
-    # #1 LONG = price up, OI up, positive funding.
-    # #8 SHORT = price down, OI up, positive funding (long-trap condition).
-    if price_up and oi_up and funding_rate > 0:
-        return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding_rate}
-    if price_down and oi_up and funding_rate > 0:
-        return {"side": "SHORT", "direction": -1, "funding_rate_at_signal": funding_rate}
-    return None
+    funding_positive = funding_rate > 0
+    funding_negative = funding_rate < 0
+    rule = None
+    if price_up and oi_up and funding_positive:
+        rule = 1
+    elif price_up and oi_up and funding_negative:
+        rule = 2
+    elif price_up and oi_down and funding_positive:
+        rule = 3
+    elif price_up and oi_down and funding_negative:
+        rule = 4
+    elif price_down and oi_down and funding_negative:
+        rule = 5
+    elif price_down and oi_down and funding_positive:
+        rule = 6
+    elif price_down and oi_up and funding_negative:
+        rule = 7
+    elif price_down and oi_up and funding_positive:
+        rule = 8
+    if rule is None:
+        return None
+    side = "LONG" if rule in (1, 2) else "SHORT" if rule in (6, 7, 8) else "WAIT"
+    # Rule 6 explicitly requires a separate technical confirmation. Until the
+    # confirmation test is formally specified, record it as pending and do not trade it.
+    status = "PENDING_TECHNICAL_CONFIRMATION" if rule == 6 else (
+        "ELIGIBLE" if rule in (1, 2, 7, 8) else "NO_ENTRY"
+    )
+    return {
+        "rule": rule, "side": side,
+        "direction": 1 if side == "LONG" else -1 if side == "SHORT" else 0,
+        "status": status, "funding_rate_at_signal": funding_rate,
+        "signal_time_utc": utc(signal_close_ts),
+        "price_direction": "UP" if price_up else "DOWN",
+        "oi_direction": "UP" if oi_up else "DOWN",
+        "funding_sign": "POSITIVE" if funding_positive else "NEGATIVE",
+    }
+
+
+def get_signal(i, bars, funding):
+    signal = classify_rule(i, bars, funding)
+    if signal is None or signal["status"] != "ELIGIBLE":
+        return None
+    return signal
 
 
 def funding_return(direction, funding, entry_ts, exit_ts):
@@ -347,7 +382,7 @@ def summarize(trades, coverage):
         "strategy": {
             "LONG": "Formula #1: completed 24H close higher than prior close, OI higher, positive funding.",
             "SHORT": "Formula #8: completed 24H close lower than prior close, OI higher, positive funding.",
-            "signal_interpretation": "Literal image interpretation; no extra candle-body filter.",
+            "signal_interpretation": "24H Price-OI-Funding mapping across all eight rules; Rule 6 remains pending technical confirmation.",
             "entry": "Next 24H candle open after signal confirmation.",
             "leverage": LEVERAGE, "TP_margin_return_pct": TP_MARGIN_PCT,
             "SL_margin_return_pct": SL_MARGIN_PCT, "TP_underlying_move_pct": 20,
@@ -382,6 +417,9 @@ def summarize(trades, coverage):
             "Reference equity curve uses fixed margin per trade, not account-specific sizing or compounding.",
             "Liquidation mechanics, maintenance margin tiers, and market impact beyond assumed slippage are not modeled.",
             "Open positions at data end are unresolved and excluded from realized-return statistics.",
+            "Rule 6 is classified but not traded because its technical confirmation condition is not yet formally specified.",
+            "Aggregate all-exchange LONG/SHORT ratio is not available in this backtest and is not used as a signal selector.",
+            "Technical chart confirmation (structure, support/resistance, volume, invalidation) is not yet applied as a coded entry filter.",
             "Funding is from a different exchange than price/OI and can differ between venues."
         ]
     }
