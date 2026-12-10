@@ -398,7 +398,7 @@ def main():
         scenario_trades[name] = trades
         scenario_results[name] = summarize(trades, coverage)
     result = scenario_results["COMBINED"]
-    result["scenario_comparison"] = scenario_results
+    result["scenario_comparison"] = {name: {key: value for key, value in r.items() if key != "scenario_comparison"} for name, r in scenario_results.items()}
     result["requested_history_days"] = DAYS
     result["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
     with open("backtest_summary.json", "w", encoding="utf-8") as f:
