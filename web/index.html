@@ -195,7 +195,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  const extra=document.createElement("div");extra.className="dash-extra";
  const price=metrics.querySelector(".card");
  const market=document.createElement("section");market.className="card market-summary";
- market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short (All)</span><span id="marketRatioLabel">Belum tersedia</span></div><div class="market-ratio-values"><span class="pending">LONG —</span><span class="pending">SHORT —</span></div><div class="market-ratio-bar"><span></span></div><div class="market-ratio-note">Data rasio agregat belum tersedia dari feed yang terhubung. Tidak menampilkan persentase perkiraan.</div>';
+ market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short · Binance Global</span><span id="marketRatioLabel">Memuat…</span></div><div class="market-ratio-values"><span class="long" id="marketLongPct">LONG —</span><span class="short" id="marketShortPct">SHORT —</span></div><div class="market-ratio-bar"><span id="marketLongBar" style="width:50%;background:#16d995"></span><span id="marketShortBar" style="width:50%;background:#ff637b"></span></div><div class="market-ratio-note" id="marketRatioNote">Akun Binance USDⓈ-M Futures · interval 1 jam.</div>';
  left.append(price,metrics,market);
  center.append(chart);
  right.append(rule);
@@ -291,6 +291,25 @@ function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data hi
  const points=v=>v.map((n,i)=>{const x=p+i*(w-2*p)/(v.length-1||1),y=h-p-(n-min)/span*(h-2*p);return x.toFixed(1)+","+y.toFixed(1)}).join(" ");
  $("historyChart").innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Grafik indeks harga BTC dan open interest Binance"><polyline fill="none" stroke="#65a8ff" stroke-width="3" points="'+points(a)+'"/><polyline fill="none" stroke="#22c58b" stroke-width="3" points="'+points(b)+'"/></svg>';
 }
+async function loadGlobalLongShortRatio(){
+ const label=$("marketRatioLabel"),longEl=$("marketLongPct"),shortEl=$("marketShortPct"),longBar=$("marketLongBar"),shortBar=$("marketShortBar"),note=$("marketRatioNote");
+ try{
+  const rows=await get("/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1");
+  if(!Array.isArray(rows)||!rows.length)throw new Error("Data rasio kosong");
+  const row=rows[rows.length-1],longPct=Number(row.longAccount)*100,shortPct=Number(row.shortAccount)*100,ratio=Number(row.longShortRatio);
+  if(!Number.isFinite(longPct)||!Number.isFinite(shortPct)||!Number.isFinite(ratio))throw new Error("Format data rasio tidak valid");
+  longEl.textContent="LONG "+longPct.toFixed(1)+"%";
+  shortEl.textContent="SHORT "+shortPct.toFixed(1)+"%";
+  longBar.style.width=longPct+"%";shortBar.style.width=shortPct+"%";
+  label.textContent="L/S "+ratio.toFixed(3);
+  note.textContent="Binance Global Accounts · 1H · "+new Date(Number(row.timestamp)).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB. Bukan agregat seluruh bursa.";
+ }catch(e){
+  label.textContent="Tidak tersedia";
+  longEl.textContent="LONG —";shortEl.textContent="SHORT —";
+  longBar.style.width="50%";shortBar.style.width="50%";
+  note.textContent="Gagal mengambil rasio Binance: "+e.message+". Data tidak diganti dengan estimasi.";
+ }
+}
 async function refresh(){
  try{
   const [ticker,premium,oi,klines,oiHist]=await Promise.all([
@@ -374,5 +393,5 @@ async function refresh(){
 $("exportJournal").addEventListener("click",()=>{const data=JSON.parse(localStorage.getItem("btc-ti-journal")||"[]");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");$("journal").textContent="Jurnal lokal sudah kosong."}});
 if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";
-refresh();setInterval(refresh,30000);setInterval(loadCandles,15000);
+refresh();loadGlobalLongShortRatio();setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
