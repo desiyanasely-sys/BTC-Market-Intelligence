@@ -27,6 +27,9 @@
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">20 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
 <div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Funding change</td><td id="fundChange">—</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Belum aktif</td></tr></tbody></table><p class="small">Mesin sinyal belum mengeluarkan LONG/SHORT karena aturan funding dan rasio posisi agregat harus dipasok dengan definisi dan sumber yang tepat.</p></div>
 </section>
+<section class="section card"><div class="sectionhead"><h2>Technical confirmation overlay · 24H</h2><span class="tag">Konfirmasi, bukan pengganti aturan</span></div>
+<table><tbody><tr><td>Struktur candle 24H</td><td id="structure24">—</td></tr><tr><td>Support referensi 24H</td><td id="support24">—</td></tr><tr><td>Resistance referensi 24H</td><td id="resistance24">—</td></tr><tr><td>Volume 24H vs 24H sebelumnya</td><td id="volume24">—</td></tr><tr><td>Invalidasi skenario bullish</td><td id="bullInvalid">—</td></tr><tr><td>Konfirmasi bullish</td><td id="bullConfirm">—</td></tr><tr><td>Invalidasi skenario bearish</td><td id="bearInvalid">—</td></tr><tr><td>Konfirmasi bearish</td><td id="bearConfirm">—</td></tr></tbody></table>
+<p class="small">Level diambil dari high/low candle 1 jam yang sudah selesai selama 24 jam terakhir. Ini batas referensi struktur, bukan stop loss atau instruksi entry otomatis. Layer teknikal tidak mengubah klasifikasi 8 kombinasi Price–OI–Funding.</p></section>
 <section class="section card"><div class="sectionhead"><h2>Delapan kombinasi strategi</h2><span class="tag">Referensi · bukan sinyal aktif</span></div><p class="small">Peta kombinasi berikut mengikuti kerangka Price × OI × Funding yang tersimpan pada versi MVP. Status entry sengaja tidak diaktifkan dari feed satu bursa.</p><table><thead><tr><th>Rule</th><th>Harga</th><th>OI</th><th>Funding</th><th>Catatan awal</th></tr></thead><tbody>
 <tr><td>1</td><td>Naik</td><td>Naik</td><td>Positif</td><td class="long">Cari LONG</td></tr><tr><td>2</td><td>Naik</td><td>Naik</td><td>Negatif</td><td class="long">Cari LONG</td></tr><tr><td>3</td><td>Naik</td><td>Turun</td><td>Positif</td><td>Hindari mengejar LONG</td></tr><tr><td>4</td><td>Naik</td><td>Turun</td><td>Negatif</td><td>Tunggu konfirmasi</td></tr><tr><td>5</td><td>Turun</td><td>Turun</td><td>Negatif</td><td>Hindari mengejar SHORT</td></tr><tr><td>6</td><td>Turun</td><td>Turun</td><td>Positif</td><td class="short">Cari SHORT setelah konfirmasi</td></tr><tr><td>7</td><td>Turun</td><td>Naik</td><td>Negatif</td><td>Evaluasi SHORT</td></tr><tr><td>8</td><td>Turun</td><td>Naik</td><td>Positif</td><td>Evaluasi SHORT</td></tr></tbody></table><p class="small">Penting: funding positif/negatif adalah tanda funding, bukan perubahan funding bertambah/berkurang. Jangan menyamakan keduanya. Definisi final perlu dikunci sebelum backtest.</p></section>
 <section class="section two">
@@ -100,12 +103,32 @@ async function refresh(){
   $("fundChange").textContent=previousFunding===null?"Menunggu sampel berikutnya":((fund-previousFunding)*100).toFixed(5)+" poin persentase";
   previousFunding=fund;
   if(Array.isArray(oiHist)&&oiHist.length>1){
-   const first=Number(oiHist[0].sumOpenInterestValue),last=Number(oiHist[oiHist.length-1].sumOpenInterestValue);
-   const pct=(last/first-1)*100;
+   const recent=oiHist.slice(-25);
+   const first=Number(recent[0].sumOpenInterestValue),last=Number(recent[recent.length-1].sumOpenInterestValue);
+   const pct=first?((last/first-1)*100):0;
    $("oiChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";
    $("oiChange").className="value "+(pct>=0?"long":"short");
-   $("oiChangeMeta").textContent="Perubahan "+oiHist.length+" sampel 1H · Binance";
+   $("oiChangeMeta").textContent="Perubahan sekitar 24H · Binance · "+recent.length+" titik";
    $("oiDir").textContent=signDir(pct);
+  }
+  const closed=klines.slice(0,-1);
+  if(closed.length>=48){
+   const recent24=closed.slice(-24),prior24=closed.slice(-48,-24);
+   const high=Math.max(...recent24.map(k=>Number(k[2])));
+   const low=Math.min(...recent24.map(k=>Number(k[3])));
+   const firstOpen=Number(recent24[0][1]),lastClose=Number(recent24[recent24.length-1][4]);
+   const volNow=recent24.reduce((s,k)=>s+Number(k[5]),0);
+   const volPrev=prior24.reduce((s,k)=>s+Number(k[5]),0);
+   const volPct=volPrev?((volNow/volPrev-1)*100):null;
+   const structure=lastClose>firstOpen?"Bullish (close 24H > open)":lastClose<firstOpen?"Bearish (close 24H < open)":"Netral";
+   $("structure24").textContent=structure;
+   $("support24").textContent=money(low);
+   $("resistance24").textContent=money(high);
+   $("volume24").textContent=volPct===null?"Tidak cukup data":(volPct>=0?"+":"")+volPct.toFixed(2)+"% vs 24H sebelumnya";
+   $("bullInvalid").textContent="Penutupan 1H di bawah "+money(low);
+   $("bullConfirm").textContent="Penutupan 1H di atas "+money(high);
+   $("bearInvalid").textContent="Penutupan 1H di atas "+money(high);
+   $("bearConfirm").textContent="Penutupan 1H di bawah "+money(low);
   }
   const oiMap=new Map(oiHist.map(x=>[Number(x.timestamp),Number(x.sumOpenInterestValue)]));
   const matched=klines.map(k=>({t:Number(k[0]),price:Number(k[4]),oi:oiMap.get(Number(k[0]))})).filter(x=>x.oi&&x.price);
