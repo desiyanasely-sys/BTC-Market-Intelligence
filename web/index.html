@@ -587,7 +587,7 @@ function renderDemoMarkers(){
  const available=new Set((candleSeries.data?candleSeries.data():[]).map(x=>x.time));
  const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{
   const time=t.chartTime||Math.floor(t.entryTime/1000);
-  return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:t.side==="LONG"?"arrowUp":"arrowDown",text:t.side==="LONG"?"L":"S",size:2};
+  return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:1};
  }).filter(m=>available.size===0||available.has(m.time));
  candleSeries.setMarkers(markers);
 }
