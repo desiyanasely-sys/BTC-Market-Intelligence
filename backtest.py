@@ -195,7 +195,11 @@ def load_data(start_ms, end_ms):
         "price_oi_last_candle_open_utc": utc(bars[-1]["ts"]),
         "price_oi_end_utc": utc(data_end),
         "price_oi_coverage_days": round(coverage, 2),
+        "requested_history_days": DAYS,
+        "coverage_shortfall_days": round(max(0, DAYS - coverage), 2),
         "oi_observations": len(oi),
+        "price_candle_observations": len(prices),
+        "missing_calendar_days_in_aligned_series": max(0, round(coverage) + 1 - len(bars)),
         "funding_observations": len(funding),
         "binance_vision_funding_observations": sum(x.get("source") == "Binance Vision" for x in funding),
         "funding_start_utc": utc(funding[0]["ts"]),
@@ -210,8 +214,9 @@ def get_signal(i, bars, funding):
     if i < 1:
         return None
     cur, prev = bars[i], bars[i - 1]
-    price_up = cur["close"] > cur["open"] and cur["close"] > prev["close"]
-    price_down = cur["close"] < cur["open"] and cur["close"] < prev["close"]
+    # Literal image interpretation: compare completed 24H closes only.
+    price_up = cur["close"] > prev["close"]
+    price_down = cur["close"] < prev["close"]
     oi_up = cur["oi_contracts"] > prev["oi_contracts"]
     signal_close_ts = cur["ts"] + BAR_MS
     fidx = latest_index(funding, signal_close_ts)
@@ -311,37 +316,59 @@ def simulate(bars, funding):
 def summarize(trades, coverage):
     closed = [t for t in trades if t["status"] == "CLOSED"]
     def side_stats(items):
-        wins = sum(t["net_margin_return_pct"] > 0 for t in items)
+        wins = [t for t in items if t["net_margin_return_pct"] > 0]
+        losses = [t for t in items if t["net_margin_return_pct"] <= 0]
+        gp = sum(t["net_margin_return_pct"] for t in wins)
+        gl = abs(sum(t["net_margin_return_pct"] for t in losses))
         return {
-            "closed_trades": len(items), "wins": wins,
-            "win_rate_pct": round(wins / len(items) * 100, 2) if items else None,
+            "closed_trades": len(items), "wins": len(wins), "losses": len(losses),
+            "win_rate_pct": round(len(wins) / len(items) * 100, 2) if items else None,
             "average_net_margin_return_pct": round(sum(t["net_margin_return_pct"] for t in items) / len(items), 4) if items else None,
-            "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(t["net_margin_return_pct"] for t in items), 4),
+            "expectancy_net_margin_pct_per_trade": round(sum(t["net_margin_return_pct"] for t in items) / len(items), 4) if items else None,
+            "gross_profit_pct": round(gp, 4), "gross_loss_pct": round(gl, 4),
+            "profit_factor": round(gp / gl, 4) if gl else (None if not gp else "infinite"),
+            "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(t["net_margin_return_pct"] for t in items), 4)
         }
-    wins = sum(t["net_margin_return_pct"] > 0 for t in closed)
+    returns = [t["net_margin_return_pct"] for t in closed]
+    wins, losses = [x for x in returns if x > 0], [x for x in returns if x <= 0]
+    gp, gl = sum(wins), abs(sum(losses))
+    equity, peak, max_dd = 100.0, 100.0, 0.0
+    equity_curve = []
+    for t in closed:
+        equity += t["net_margin_return_pct"]
+        peak = max(peak, equity)
+        dd = (peak - equity) / peak * 100 if peak else 0.0
+        max_dd = max(max_dd, dd)
+        equity_curve.append({"exit_time_utc": t["exit_time_utc"], "side": t["side"],
+            "trade_net_return_pct_of_margin": t["net_margin_return_pct"],
+            "reference_equity": round(equity, 4), "drawdown_pct": round(dd, 4)})
     return {
-        "instrument": "BTCUSDT perpetual",
-        "data_coverage": coverage,
+        "instrument": "BTCUSDT perpetual", "data_coverage": coverage,
         "strategy": {
-            "LONG": "Formula #1: completed 24H price up, OI up, funding positive.",
-            "SHORT": "Formula #8: completed 24H price down, OI up, funding positive (long-trap condition).",
+            "LONG": "Formula #1: completed 24H close higher than prior close, OI higher, positive funding.",
+            "SHORT": "Formula #8: completed 24H close lower than prior close, OI higher, positive funding.",
+            "signal_interpretation": "Literal image interpretation; no extra candle-body filter.",
             "entry": "Next 24H candle open after signal confirmation.",
             "leverage": LEVERAGE, "TP_margin_return_pct": TP_MARGIN_PCT,
-            "SL_margin_return_pct": SL_MARGIN_PCT,
-            "TP_underlying_move_pct": 20, "SL_underlying_move_pct": 10,
-            "holding": "No time limit; close only at TP or SL. Do not force-close open positions at data end.",
-            "same_candle_TP_SL": "Conservatively assume SL first.",
-            "overlapping_positions": False,
+            "SL_margin_return_pct": SL_MARGIN_PCT, "TP_underlying_move_pct": 20,
+            "SL_underlying_move_pct": 10, "holding": "No time limit; close only at TP or SL.",
+            "same_candle_TP_SL": "Conservatively assume SL first.", "overlapping_positions": False,
             "fee_per_side_pct_notional": FEE_PER_SIDE * 100,
             "slippage_per_side_pct_notional_assumption": SLIPPAGE_PER_SIDE * 100,
             "funding_payments_included": True,
+            "equity_curve_assumption": "Fixed margin per trade, reference equity starts at 100 units; no compounding."
         },
         "closed_trades": len(closed),
         "open_unresolved_positions": sum(t["status"] == "OPEN_UNRESOLVED" for t in trades),
-        "wins": wins, "losses": len(closed) - wins,
-        "win_rate_pct": round(wins / len(closed) * 100, 2) if closed else None,
-        "average_net_margin_return_pct": round(sum(t["net_margin_return_pct"] for t in closed) / len(closed), 4) if closed else None,
-        "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(t["net_margin_return_pct"] for t in closed), 4),
+        "wins": len(wins), "losses": len(losses),
+        "win_rate_pct": round(len(wins) / len(closed) * 100, 2) if closed else None,
+        "average_net_margin_return_pct": round(sum(returns) / len(returns), 4) if returns else None,
+        "expectancy_net_margin_pct_per_trade": round(sum(returns) / len(returns), 4) if returns else None,
+        "gross_profit_pct": round(gp, 4), "gross_loss_pct": round(gl, 4),
+        "profit_factor": round(gp / gl, 4) if gl else (None if not gp else "infinite"),
+        "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(returns), 4),
+        "reference_equity_start": 100.0, "reference_equity_end": round(equity, 4),
+        "max_drawdown_pct_fixed_margin_equity": round(max_dd, 4), "equity_curve": equity_curve,
         "long": side_stats([t for t in closed if t["side"] == "LONG"]),
         "short": side_stats([t for t in closed if t["side"] == "SHORT"]),
         "take_profits": sum(t["exit_reason"] == "TAKE_PROFIT" for t in closed),
@@ -349,15 +376,15 @@ def summarize(trades, coverage):
         "same_bar_TP_SL_assumed_SL": sum(t["both_hit_same_bar"] for t in closed),
         "average_holding_hours": round(sum(t["holding_hours_to_exit"] for t in closed) / len(closed), 2) if closed else None,
         "limitations": [
-            "Price and OI are sourced from OKX BTC-USDT-SWAP; funding is sourced from Binance Vision official monthly archives. Current-month funding is excluded when no archive is available.",
-            "Actual common data coverage is reported above; OI endpoint provides at most 1,440 observations.",
+            "Price and OI are from OKX; funding is from Binance Vision because OKX public funding history is limited to roughly three months.",
+            "Requested history is 360 days; actual common coverage is reported above and may be shorter because public OI history has finite retention or missing observations.",
             "Fees assumed 0.05% per side and slippage 0.02% per side; actual costs can differ.",
-            "No account-specific margin amount or position sizing was provided; returns are margin percentages.",
+            "Reference equity curve uses fixed margin per trade, not account-specific sizing or compounding.",
             "Liquidation mechanics, maintenance margin tiers, and market impact beyond assumed slippage are not modeled.",
-            "Open positions at the data boundary are reported unresolved and are excluded from realized-return statistics."
-        ],
+            "Open positions at data end are unresolved and excluded from realized-return statistics.",
+            "Funding is from a different exchange than price/OI and can differ between venues."
+        ]
     }
-
 
 def main():
     end_ms = int((time.time() * 1000) // BAR_MS * BAR_MS)
