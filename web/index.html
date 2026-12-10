@@ -18,7 +18,7 @@
 <div class="card"><div class="label">Open Interest · Binance</div><div class="value" id="oi">—</div><div class="small" id="oiMeta">Kontrak BTC dan nilai USD</div></div>
 <div class="card"><div class="label">Funding Rate · Binance</div><div class="value" id="funding">—</div><div class="small" id="fundingMeta">Funding rate terakhir</div></div>
 <div class="card"><div class="label">Aggregate OI · All exchanges</div><div class="value pending">Belum tersedia</div><div class="small">Memerlukan provider agregat (mis. CoinGlass) dan kredensial API.</div></div>
-<div class="card"><div class="label">Top Trader Position Ratio · Binance</div><div class="value" id="topRatio">—</div><div class="small" id="topRatioMeta">Menunggu data posisi top trader (bukan account ratio)</div></div>
+<div class="card"><div class="label">Top Trader Position Ratio · Binance snapshot</div><div class="value" id="topRatio">—</div><div class="small" id="topRatioMeta">Menunggu data posisi top trader (bukan account ratio)</div></div>
 <div class="card"><div class="label">Perubahan harga 24 jam</div><div class="value" id="change24">—</div><div class="small" id="changeMeta">Berdasarkan candle Binance Futures</div></div>
 <div class="card"><div class="label">OI historis Binance</div><div class="value" id="oiChange">—</div><div class="small" id="oiChangeMeta">Perubahan dari data historis 1 jam</div></div>
 <div class="card"><div class="label">Funding berikutnya</div><div class="value" id="nextFunding">—</div><div class="small" id="nextFundingMeta">Perkiraan waktu funding Binance</div></div>
@@ -62,7 +62,7 @@ async function refresh(){
    get("/fapi/v1/openInterest?symbol=BTCUSDT"),
    get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=500"),
    get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=500"),
-   get("/futures/data/topLongShortPositionRatio?symbol=BTCUSDT&period=1h&limit=30").catch(()=>[])
+   fetch("data/top_trader_position_ratio.json",{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[])
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
   const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
@@ -79,7 +79,7 @@ async function refresh(){
    else band="Di antara batas klasifikasi";
    $("topRatio").textContent=fmt(ratio,3)+" : 1";
    $("topRatio").className="value "+(ratio>1?"long":ratio<1?"short":"");
-   $("topRatioMeta").textContent=band+" · Binance top trader positions";
+   $("topRatioMeta").textContent=band+" · Binance top trader positions · snapshot";
    $("topRatioState").textContent=band+" ("+fmt(ratio,3)+")";
    if(previous&&previous>0){
     const delta=(ratio/previous-1)*100;
