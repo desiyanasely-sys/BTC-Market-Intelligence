@@ -5,9 +5,53 @@
 <meta name="theme-color" content="#080d18">
 <title>BTC Trading Intelligence</title>
 <style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#26344a;--muted:#91a2ba;--text:#edf3fb;--green:#22c58b;--red:#fb7185;--amber:#f5b942;--blue:#65a8ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142541 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,sans-serif}.wrap{max-width:1440px;margin:auto;padding:26px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.coin{width:42px;height:42px;border-radius:13px;background:#f5a623;color:#111;display:grid;place-items:center;font-size:25px;font-weight:900}.sub,.muted,.small{color:var(--muted)}.sub{font-size:12px;margin-top:4px}.pill,.tag{border:1px solid var(--line);padding:7px 11px;border-radius:99px;color:var(--amber);font-size:12px}.notice{background:#2a2112;border:1px solid #71551f;color:#f6d99a;padding:12px 15px;border-radius:12px;margin-bottom:15px;line-height:1.5}.statusline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:linear-gradient(145deg,#141f32,#0f1726);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.label{font-size:11px;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}.value{font-size:25px;font-weight:750;margin:10px 0 5px;overflow-wrap:anywhere}.small{font-size:12px;line-height:1.5}.section{margin-top:18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}.sectionhead h2{font-size:16px;margin:0}.tag{font-size:11px;padding:5px 8px;border-radius:7px;background:#1b2a40;color:#a9c7ed;white-space:nowrap}.two{display:grid;grid-template-columns:1.3fr .7fr;gap:14px}.chart{min-height:250px;display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(0deg,transparent 0 44px,#223149 45px),repeating-linear-gradient(90deg,transparent 0 75px,#223149 76px);border:1px dashed #34445d;border-radius:12px;color:var(--muted);padding:10px;overflow:hidden}.chart svg{width:100%;height:230px;display:block}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:8px 0}.legend i{display:inline-block;width:15px;height:3px;vertical-align:middle;margin-right:5px;background:var(--blue)}.legend i.oi{background:var(--green)}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;padding:18px;color:var(--muted);line-height:1.6}.long{color:var(--green)}.short{color:var(--red)}.pending{color:var(--amber)}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #34445d;background:#1b2a40;color:#dce8f7;border-radius:9px;padding:9px 12px;font-weight:600}.btn:active{opacity:.75}.journalrow{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}footer{padding:22px 0;color:var(--muted);font-size:11px;line-height:1.6}
-.candle-controls .btn.active{border-color:var(--blue);background:#203b60;color:#fff}.candle-controls{margin-bottom:6px}#btcCandleChart{min-height:280px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}@media(max-width:520px){.wrap{padding:16px}.top{align-items:flex-start}.grid{gap:9px}.card{padding:13px}.value{font-size:21px}}
+:root{color-scheme:dark;--bg:#070b14;--panel:#0e1726;--panel2:#111e30;--line:#24344a;--muted:#91a4bd;--text:#edf4ff;--green:#20d6a0;--red:#ff7188;--amber:#f6bd55;--blue:#68aaff;--cyan:#55d8ed}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(39,104,166,.22),transparent 34%),radial-gradient(ellipse at 92% 4%,rgba(20,184,166,.11),transparent 28%),linear-gradient(180deg,#080e19 0%,#070b14 58%,#090f1a 100%);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.005em}
+.wrap{max-width:1500px;margin:auto;padding:30px 32px 42px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:22px;padding:5px 0 20px;border-bottom:1px solid rgba(126,163,205,.14)}
+.brand{display:flex;align-items:center;gap:14px}
+.coin{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#ffd477,#e89b2a);color:#17120a;display:grid;place-items:center;font-size:28px;font-weight:900;box-shadow:0 8px 28px #f5a6232b}
+.brand strong{font-size:15px;letter-spacing:.13em;font-weight:800}
+.sub,.muted,.small{color:var(--muted)}
+.sub{font-size:12px;margin-top:5px;letter-spacing:.04em}
+.pill,.tag{border:1px solid rgba(32,214,160,.28);padding:8px 13px;border-radius:99px;color:#76e8c3;font-size:11px;letter-spacing:.1em;font-weight:750;background:rgba(32,214,160,.07)}
+.notice{background:linear-gradient(105deg,rgba(246,189,85,.12),rgba(246,189,85,.035));border:1px solid rgba(246,189,85,.24);color:#f6dda9;padding:14px 17px;border-radius:13px;margin-bottom:15px;line-height:1.65}
+.statusline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;color:var(--muted);font-size:11px;letter-spacing:.025em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:7px;box-shadow:0 0 12px currentColor}.dot.ok{background:var(--green);color:var(--green)}.dot.bad{background:var(--red);color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:linear-gradient(145deg,rgba(19,32,51,.96),rgba(12,21,35,.98));border:1px solid rgba(111,145,184,.19);border-radius:17px;padding:19px;min-width:0;box-shadow:0 12px 34px rgba(0,0,0,.13);transition:border-color .2s,transform .2s,box-shadow .2s}
+.grid .card:hover{border-color:rgba(104,170,255,.42);transform:translateY(-2px);box-shadow:0 15px 34px rgba(0,0,0,.23)}
+.label{font-size:10px;letter-spacing:.13em;color:#9aadc5;text-transform:uppercase;font-weight:750}
+.value{font-size:clamp(21px,2vw,27px);font-weight:780;letter-spacing:-.035em;margin:13px 0 6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.small{font-size:11px;line-height:1.65}
+.section{margin-top:19px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 15px}
+.sectionhead h2{font-size:14px;margin:0;font-weight:750;letter-spacing:.015em}
+.tag{font-size:9px;padding:6px 9px;border-radius:7px;background:rgba(104,170,255,.08);border-color:rgba(104,170,255,.19);color:#a9ceff;white-space:nowrap;letter-spacing:.07em}
+.two{display:grid;grid-template-columns:1.3fr .7fr;gap:15px}
+.chart{min-height:250px;display:grid;place-items:center;text-align:center;background:linear-gradient(180deg,rgba(8,15,26,.55),rgba(8,15,26,.15)),repeating-linear-gradient(0deg,transparent 0 44px,rgba(92,125,163,.13) 45px),repeating-linear-gradient(90deg,transparent 0 75px,rgba(92,125,163,.1) 76px);border:1px solid rgba(111,145,184,.15);border-radius:12px;color:var(--muted);padding:10px;overflow:hidden}
+.chart svg{width:100%;height:230px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin:8px 0 12px}
+.legend i{display:inline-block;width:15px;height:3px;vertical-align:middle;margin-right:5px;background:var(--blue)}.legend i.oi{background:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid rgba(111,145,184,.13);vertical-align:top;line-height:1.55}
+th{color:#9aadc5;font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+tbody tr:hover{background:rgba(104,170,255,.035)}
+.empty{text-align:center;padding:22px 14px;color:var(--muted);line-height:1.7;border:1px dashed rgba(111,145,184,.22);border-radius:11px;margin-bottom:12px}
+.long{color:var(--green)}.short{color:var(--red)}.pending{color:var(--amber)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid rgba(117,151,190,.26);background:linear-gradient(180deg,#1a2b43,#142238);color:#e2edfc;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:all .18s}
+.btn:hover{border-color:rgba(104,170,255,.65);background:#203958}
+.btn:active{transform:translateY(1px);opacity:.8}
+.journalrow{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.candle-controls .btn.active{border-color:rgba(104,170,255,.75);background:linear-gradient(180deg,#254a73,#1b3656);color:#fff;box-shadow:0 0 0 2px rgba(104,170,255,.1)}
+.candle-controls{margin-bottom:8px}
+#btcCandleChart{min-height:280px;border:1px solid rgba(111,145,184,.14);border-radius:12px;overflow:hidden;background:rgba(7,13,23,.45)}
+footer{padding:24px 3px 0;color:#7489a5;font-size:10px;line-height:1.8}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media(max-width:600px){.wrap{padding:18px 14px 30px}.top{align-items:flex-start;flex-direction:column}.pill{align-self:flex-start}.grid{gap:9px}.card{padding:14px;border-radius:14px}.value{font-size:20px;margin:10px 0 5px}.sectionhead{align-items:flex-start}.tag{white-space:normal;text-align:right}table{font-size:10px}th,td{padding:9px 6px}.brand strong{font-size:12px;letter-spacing:.09em}.coin{width:43px;height:43px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
