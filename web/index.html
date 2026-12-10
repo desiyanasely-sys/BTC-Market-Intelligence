@@ -528,6 +528,11 @@ async function refresh(){
   $("changeMeta").textContent="24 jam · "+signDir(change);
   if($("volume24"))$("volume24").textContent=money(Number(ticker.quoteVolume));
   if($("volume24Meta"))$("volume24Meta").textContent="Quote volume · 24 jam";
+  if(Array.isArray(klines)&&klines.length>=49){
+   const completed=klines.slice(0,-1),current=completed.slice(-24),previous=completed.slice(-48,-24);
+   const currentVol=current.reduce((sum,k)=>sum+Number(k[7]||0),0),previousVol=previous.reduce((sum,k)=>sum+Number(k[7]||0),0);
+   if(previousVol>0){const volumePct=(currentVol/previousVol-1)*100;$("volume24").className="value "+(volumePct>=0?"long":"short");$("volume24Meta").textContent=(volumePct>=0?"+":"")+volumePct.toFixed(2)+"% vs 24 jam sebelumnya · Binance"}
+  }
   $("priceDir").textContent=signDir(change);
   $("fundDir").textContent=fund>0?"Positif":fund<0?"Negatif":"Netral";
   $("nextFunding").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
