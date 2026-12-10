@@ -21,6 +21,30 @@ table{width:100%;border-collapse:collapse;font-size:10px}th,td{text-align:left;p
 .dash-extra .two>.card{min-width:0}footer{padding:16px 2px 0;color:#72869f;font-size:9px;line-height:1.7}
 @media(max-width:1050px){.dashgrid{grid-template-columns:190px minmax(0,1fr);grid-template-areas:"left chart" "rules chart" "journal journal" "extra extra"}}
 @media(max-width:700px){.wrap{padding:12px 10px 22px}.top{flex-wrap:wrap}.dashgrid{display:flex;flex-direction:column}.dash-left,.dash-chart,.dash-rules,.dash-journal,.dash-extra{width:100%}.dash-left{display:grid;grid-template-columns:1fr 1fr}.dash-left>.card:first-child,.dash-left>.grid,.dash-left>.card:last-child{grid-column:1/-1}.dash-left .grid{grid-template-columns:1fr 1fr}.dash-left .grid>.card{min-width:0}.dash-chart{order:2}.dash-rules{order:3}.dash-journal{order:4}.dash-extra{order:5}#btcCandleChart{height:320px}.dash-extra .two{grid-template-columns:1fr}.pill{font-size:9px}}
+</style><style>
+/* Mobile viewport repair: prevent desktop grid columns from shrinking the page */
+html,body{width:100%;min-width:0;overflow-x:hidden}
+main.wrap{width:100%;max-width:1680px;margin-inline:auto}
+.dashgrid{width:100%;min-width:0}
+.dash-left,.dash-chart,.dash-rules,.dash-journal,.dash-extra,.dash-left>*{min-width:0;max-width:100%}
+@media screen and (max-width:760px){
+ main.wrap{width:100%!important;max-width:none!important;padding:12px 10px 26px!important;margin:0!important}
+ .dashgrid{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;width:100%!important;max-width:100%!important}
+ .dash-left,.dash-chart,.dash-rules,.dash-journal,.dash-extra{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;flex:0 0 auto!important}
+ .dash-left{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .dash-left>.card:first-child,.dash-left>.grid,.dash-left>.card:last-child{grid-column:1/-1!important}
+ .dash-left .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .dash-left .grid>.card{width:auto!important;min-width:0!important}
+ .dash-chart .card,.dash-rules,.dash-journal,.dash-extra .card{width:100%!important;max-width:100%!important;min-width:0!important}
+ #btcCandleChart{width:100%!important;height:320px!important;min-width:0!important}
+ .dash-rules,.dash-journal,.dash-extra{overflow:hidden}
+ .dash-rules .table-wrap,.dash-journal .table-wrap,.dash-extra .table-wrap{max-width:100%;overflow-x:auto}
+ .dash-rules table,.dash-journal table,.dash-extra table{min-width:620px}
+ .dash-extra .two{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ .dash-extra .card{margin:0 0 8px}
+ .top{width:100%;flex-wrap:wrap}
+ .notice,.statusline{width:100%;max-width:100%}
+}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
