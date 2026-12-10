@@ -541,6 +541,7 @@ async function refresh(){
    oiPct24=pct;
    $("oiChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";
    $("oiChange").className="value "+(pct>=0?"long":"short");
+   $("oi").className="value "+(pct>=0?"long":"short");
    $("oiChangeMeta").textContent="Perubahan sekitar 24H · Binance · "+recent.length+" titik";
    $("oiDir").textContent=signDir(pct);
   }
