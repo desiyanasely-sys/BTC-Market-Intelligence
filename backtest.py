@@ -238,13 +238,13 @@ def funding_return(direction, funding, entry_ts, exit_ts):
     return -direction * rate_sum * LEVERAGE * 100.0, rate_sum
 
 
-def simulate(bars, funding):
+def simulate(bars, funding, allowed_sides=None):
     trades = []
     i = 1
     open_position = None
     while i < len(bars) - 1:
         signal = get_signal(i, bars, funding)
-        if signal is None:
+        if signal is None or (allowed_sides is not None and signal["side"] not in allowed_sides):
             i += 1
             continue
         entry_i = i + 1
@@ -390,35 +390,27 @@ def main():
     end_ms = int((time.time() * 1000) // BAR_MS * BAR_MS)
     start_ms = end_ms - DAYS * 86400000
     bars, funding, coverage = load_data(start_ms, end_ms)
-    trades, _ = simulate(bars, funding)
-    result = summarize(trades, coverage)
+    scenarios = {"LONG_ONLY": {"LONG"}, "SHORT_ONLY": {"SHORT"}, "COMBINED": {"LONG", "SHORT"}}
+    scenario_results = {}
+    scenario_trades = {}
+    for name, allowed in scenarios.items():
+        trades, _ = simulate(bars, funding, allowed_sides=allowed)
+        scenario_trades[name] = trades
+        scenario_results[name] = summarize(trades, coverage)
+    result = scenario_results["COMBINED"]
+    result["scenario_comparison"] = scenario_results
     result["requested_history_days"] = DAYS
     result["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
     with open("backtest_summary.json", "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
-    fields = [
-        "signal_time_utc", "entry_time_utc", "side", "entry", "take_profit_price",
-        "stop_loss_price", "funding_rate_at_signal", "leverage", "status",
-        "exit_time_utc", "exit_price", "exit_reason", "gross_margin_return_pct",
-        "fees_and_slippage_margin_pct", "funding_return_margin_pct", "funding_rate_sum",
-        "net_margin_return_pct", "holding_hours_to_exit", "holding_hours_to_data_end",
-        "both_hit_same_bar",
-    ]
-    with open("backtest_trades.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(trades)
-    print(json.dumps({
-        "data_coverage": coverage, "closed_trades": result["closed_trades"],
-        "open_unresolved_positions": result["open_unresolved_positions"],
-        "wins": result["wins"], "losses": result["losses"],
-        "win_rate_pct": result["win_rate_pct"],
-        "average_net_margin_return_pct": result["average_net_margin_return_pct"],
-        "total_net_margin_return_pct_fixed_margin_per_trade": result["total_net_margin_return_pct_fixed_margin_per_trade"],
-        "long": result["long"], "short": result["short"],
-        "take_profits": result["take_profits"], "stop_losses": result["stop_losses"],
-        "average_holding_hours": result["average_holding_hours"],
-    }, indent=2))
+    fields = ["signal_time_utc", "entry_time_utc", "side", "entry", "take_profit_price", "stop_loss_price", "funding_rate_at_signal", "leverage", "status", "exit_time_utc", "exit_price", "exit_reason", "gross_margin_return_pct", "fees_and_slippage_margin_pct", "funding_return_margin_pct", "funding_rate_sum", "net_margin_return_pct", "holding_hours_to_exit", "holding_hours_to_data_end", "both_hit_same_bar"]
+    for name, trades in scenario_trades.items():
+        path = "backtest_trades.csv" if name == "COMBINED" else "backtest_trades_" + name.lower() + ".csv"
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(trades)
+    print(json.dumps({"data_coverage": coverage, "scenario_comparison": {name: {"closed_trades": r["closed_trades"], "open_unresolved_positions": r["open_unresolved_positions"], "wins": r["wins"], "losses": r["losses"], "win_rate_pct": r["win_rate_pct"], "profit_factor": r["profit_factor"], "total_net_margin_return_pct_fixed_margin_per_trade": r["total_net_margin_return_pct_fixed_margin_per_trade"], "max_drawdown_pct_fixed_margin_equity": r["max_drawdown_pct_fixed_margin_equity"], "take_profits": r["take_profits"], "stop_losses": r["stop_losses"]} for name, r in scenario_results.items()}}, indent=2))
 
 
 if __name__ == "__main__":
