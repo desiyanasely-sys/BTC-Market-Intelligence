@@ -455,7 +455,7 @@ async function loadBTCNews(){
   const data=await response.json();
   if(data.status!=="ok"||!Array.isArray(data.items))throw new Error(source.name+" feed tidak valid");
   return data.items.map(item=>({source:source.name,title:btcNewsText(item.title),summary:btcNewsText(item.description||item.content).slice(0,240),url:item.link,date:item.pubDate}))
-   .filter(item=>item.title&&item.url&&/^https?:\\/\\//i.test(item.url)&&BTC_NEWS_MATCH.test(item.title+" "+item.summary));
+   .filter(item=>item.title&&item.url&&(String(item.url).startsWith("https://")||String(item.url).startsWith("http://"))&&BTC_NEWS_MATCH.test(item.title+" "+item.summary));
  }));
  const items=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
  const unique=[...new Map(items.map(item=>[item.url,item])).values()].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);
