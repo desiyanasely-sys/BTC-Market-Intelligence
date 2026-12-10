@@ -315,7 +315,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 </section>
 <section class="section two">
-<div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">20 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
+<div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">5 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
 <div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Δ funding antar-refresh (30 dtk)</td><td id="fundChange">—</td></tr><tr><td>Kombinasi Price–OI–Funding</td><td id="comboState">Menunggu data lengkap</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Klasifikasi observasi · no orders</td></tr></tbody></table><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
 </section>
 <section class="section card rule-terminal" id="ruleTerminal">
@@ -485,8 +485,8 @@ async function refresh(){
    get("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
    get("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
    get("/fapi/v1/openInterest?symbol=BTCUSDT"),
-   get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=500"),
-   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=500")
+   get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120"),
+   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120")
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
   const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
