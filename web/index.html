@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:10px}th,td{text-align:left;p
 @media(max-width:700px){.wrap{padding:12px 10px 22px}.top{flex-wrap:wrap}.dashgrid{display:flex;flex-direction:column}.dash-left,.dash-chart,.dash-rules,.dash-journal,.dash-extra{width:100%}.dash-left{display:grid;grid-template-columns:1fr 1fr}.dash-left>.card:first-child,.dash-left>.grid,.dash-left>.card:last-child{grid-column:1/-1}.dash-left .grid{grid-template-columns:1fr 1fr}.dash-left .grid>.card{min-width:0}.dash-chart{order:2}.dash-rules{order:3}.dash-journal{order:4}.dash-extra{order:5}#btcCandleChart{height:320px}.dash-extra .two{grid-template-columns:1fr}.pill{font-size:9px}}
 </style><style>
 /* Virtual demo trading */
-.demo-panel{margin-top:12px;padding:11px;border:1px solid #30445d;border-radius:11px;background:#0a1523}.demo-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.demo-balance{font-size:11px;color:#b8c9dc}.demo-balance strong{color:#fff;font-size:15px}.demo-actions{display:flex;gap:8px;margin-top:10px}.demo-actions .btn{flex:1;padding:11px 10px;font-size:12px}.demo-long{background:linear-gradient(180deg,#0e6045,#0b3c30);border-color:#18bd83;color:#eafff6}.demo-short{background:linear-gradient(180deg,#70283b,#401a29);border-color:#f05b78;color:#fff0f3}.demo-position{margin-top:10px;padding:14px 13px 12px;border-radius:13px;background:linear-gradient(155deg,#111315,#0c0e12);border:1px solid #30343b;font-size:11px;line-height:1.5;overflow:hidden}.pnl-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pnl-side{padding:5px 10px;border-radius:8px;font-size:11px;font-weight:850}.pnl-side.long{background:#10351f;color:#8ef0ad}.pnl-side.short{background:#3b151b;color:#ff8d98}.pnl-main{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:13px}.pnl-size{font-size:clamp(22px,5vw,31px);font-weight:850;letter-spacing:-.045em;color:#f5f7fb;line-height:1.1}.pnl-profit{text-align:right;font-size:clamp(22px,5vw,30px);font-weight:850;letter-spacing:-.04em;line-height:1.1;white-space:nowrap}.pnl-subrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;color:#a7aab1;font-size:11px}.pnl-percent{padding:4px 8px;border-radius:7px;font-weight:800;font-size:12px}.pnl-percent.negative{background:#42151c;color:#ff838c}.pnl-percent.positive{background:#103923;color:#6ee7a0}.pnl-track{position:relative;height:8px;margin:20px 8px 8px;background:#363a40;border-radius:99px}.pnl-track-fill{position:absolute;height:100%;border-radius:99px;top:0}.pnl-dot{position:absolute;width:13px;height:13px;border-radius:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #f5f5f5;background:#6c7078}.pnl-dot.mark{width:15px;height:15px;background:var(--pnl-color);border-color:var(--pnl-color);box-shadow:0 0 0 2px #ffffff20}.pnl-labels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:8px}.pnl-labels>div:nth-child(2){text-align:center}.pnl-labels>div:nth-child(3){text-align:right}.pnl-labels span{display:block;color:#a3a6ad;font-size:10px}.pnl-labels strong{display:block;margin-top:2px;color:#f4f5f7;font-size:clamp(11px,2.7vw,15px);white-space:nowrap}.pnl-close{margin-top:13px;width:100%;padding:9px!important}.demo-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:#02060dcc}.demo-modal.open{display:flex}.demo-dialog{width:min(440px,100%);padding:17px;border:1px solid #38516d;border-radius:15px;background:linear-gradient(155deg,#14253a,#08121f);box-shadow:0 20px 70px #0009}.demo-dialog h3{margin:0 0 7px;font-size:16px}.demo-dialog label{display:block;margin:12px 0 5px;color:#a9bdd3;font-size:11px}.demo-dialog textarea,.demo-dialog input{width:100%;padding:10px;border-radius:8px;border:1px solid #38516d;background:#07111d;color:#eff6ff;font:12px inherit}.demo-dialog textarea{min-height:95px;resize:vertical}.demo-dialog .actions{margin-top:13px}.demo-dialog .actions .btn{flex:1}.demo-journal{margin-top:9px;max-height:300px;overflow:auto}.demo-entry{padding:9px 0;border-bottom:1px solid #26384e;font-size:10px;line-height:1.55}.demo-entry .meta{color:#91a7c0}.demo-entry strong{font-size:11px}.demo-marker-note{font-size:9px;color:#93a8c0;margin-top:6px}
+.demo-panel{margin-top:12px;padding:11px;border:1px solid #30445d;border-radius:11px;background:#0a1523}.demo-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.demo-balance{font-size:11px;color:#b8c9dc}.demo-balance strong{color:#fff;font-size:15px}.demo-actions{display:flex;gap:8px;margin-top:10px}.demo-actions .btn{flex:1;padding:11px 10px;font-size:12px}.demo-long{background:linear-gradient(180deg,#0e6045,#0b3c30);border-color:#18bd83;color:#eafff6}.demo-short{background:linear-gradient(180deg,#70283b,#401a29);border-color:#f05b78;color:#fff0f3}.demo-position{margin-top:10px;padding:14px 13px 12px;border-radius:13px;background:linear-gradient(155deg,#111315,#0c0e12);border:1px solid #30343b;font-size:11px;line-height:1.5;overflow:hidden}.pnl-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pnl-side{padding:5px 10px;border-radius:8px;font-size:11px;font-weight:850}.pnl-side.long{background:#10351f;color:#8ef0ad}.pnl-side.short{background:#3b151b;color:#ff8d98}.pnl-main{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:13px}.pnl-size{font-size:clamp(22px,5vw,31px);font-weight:850;letter-spacing:-.045em;color:#f5f7fb;line-height:1.1}.pnl-profit{text-align:right;font-size:clamp(22px,5vw,30px);font-weight:850;letter-spacing:-.04em;line-height:1.1;white-space:nowrap}.pnl-subrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;color:#a7aab1;font-size:11px}.pnl-percent{padding:4px 8px;border-radius:7px;font-weight:800;font-size:12px}.pnl-percent.negative{background:#42151c;color:#ff838c}.pnl-percent.positive{background:#103923;color:#6ee7a0}.pnl-track{position:relative;height:8px;margin:20px 8px 8px;background:#363a40;border-radius:99px}.pnl-track-fill{position:absolute;height:100%;border-radius:99px;top:0}.pnl-dot{position:absolute;width:13px;height:13px;border-radius:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #f5f5f5;background:#6c7078}.pnl-dot.mark{width:15px;height:15px;background:var(--pnl-color);border-color:var(--pnl-color);box-shadow:0 0 0 2px #ffffff20}.pnl-labels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:8px}.pnl-labels>div:nth-child(2){text-align:center}.pnl-labels>div:nth-child(3){text-align:right}.pnl-labels span{display:block;color:#a3a6ad;font-size:10px}.pnl-labels strong{display:block;margin-top:2px;color:#f4f5f7;font-size:clamp(11px,2.7vw,15px);white-space:nowrap}.pnl-close{margin-top:13px;width:100%;padding:9px!important}.pnl-controls{display:flex;gap:8px;margin-top:9px}.pnl-controls .btn{flex:1;padding:9px 7px;font-size:11px}.pnl-risk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.pnl-risk>div{padding:7px 6px;border-radius:7px;background:#151b24;border:1px solid #2b3543;min-width:0}.pnl-risk span{display:block;font-size:9px;color:#9aaabd}.pnl-risk strong{display:block;margin-top:3px;font-size:11px;overflow-wrap:anywhere}.pnl-risk .sl strong{color:#ff8792}.pnl-risk .tp strong{color:#60e6a6}.pnl-risk .liq strong{color:#ffc46c}.demo-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px;background:#02060dcc}.demo-modal.open{display:flex}.demo-dialog{width:min(440px,100%);padding:17px;border:1px solid #38516d;border-radius:15px;background:linear-gradient(155deg,#14253a,#08121f);box-shadow:0 20px 70px #0009}.demo-dialog h3{margin:0 0 7px;font-size:16px}.demo-dialog label{display:block;margin:12px 0 5px;color:#a9bdd3;font-size:11px}.demo-dialog textarea,.demo-dialog input{width:100%;padding:10px;border-radius:8px;border:1px solid #38516d;background:#07111d;color:#eff6ff;font:12px inherit}.demo-dialog textarea{min-height:95px;resize:vertical}.demo-dialog .actions{margin-top:13px}.demo-dialog .actions .btn{flex:1}.demo-journal{margin-top:9px;max-height:300px;overflow:auto}.demo-entry{padding:9px 0;border-bottom:1px solid #26384e;font-size:10px;line-height:1.55}.demo-entry .meta{color:#91a7c0}.demo-entry strong{font-size:11px}.demo-marker-note{font-size:9px;color:#93a8c0;margin-top:6px}
 
 /* Mobile viewport repair: prevent desktop grid columns from shrinking the page */
 html,body{width:100%;min-width:0;overflow-x:hidden}
@@ -329,6 +329,12 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  <label for="demoReason">Alasan membuka posisi</label><textarea id="demoReason" placeholder="Tuliskan alasan LONG/SHORT berdasarkan analisis Anda…" required></textarea>
  <div class="actions"><button class="btn" id="demoCancel">Batal</button><button class="btn" id="demoConfirm">Konfirmasi posisi</button></div></div>
 </div>
+<div class="demo-modal" id="riskModal" role="dialog" aria-modal="true" aria-labelledby="riskModalTitle">
+ <div class="demo-dialog"><h3 id="riskModalTitle">Atur Stop Loss / Take Profit</h3><div class="small" id="riskModalInfo">Masukkan harga BTC dalam USD. Kosongkan level yang tidak ingin dipasang.</div>
+ <label for="demoSL">Stop Loss (USD)</label><input id="demoSL" type="number" min="0" step="0.01" placeholder="Contoh: 47000">
+ <label for="demoTP">Take Profit (USD)</label><input id="demoTP" type="number" min="0" step="0.01" placeholder="Contoh: 50000">
+ <div class="actions"><button class="btn" id="riskCancel">Batal</button><button class="btn" id="riskSave">Simpan SL / TP</button></div></div>
+</div>
 </section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">5 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
@@ -586,6 +592,14 @@ function renderDemoPosition(){
  if(!box)return;
  if(!demoOpen){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  const p=demoLivePrice||demoOpen.entryPrice,sgn=demoOpen.side==="LONG"?1:-1;
+ const lev=demoOpen.leverage||5,mmr=0.005;
+ const liq=demoOpen.side==="LONG"?demoOpen.entryPrice*(1-1/lev+mmr):demoOpen.entryPrice*(1+1/lev-mmr);
+ const hitLiq=demoOpen.side==="LONG"?p<=liq:p>=liq;
+ const hitSL=demoOpen.sl>0&&(demoOpen.side==="LONG"?p<=demoOpen.sl:p>=demoOpen.sl);
+ const hitTP=demoOpen.tp>0&&(demoOpen.side==="LONG"?p>=demoOpen.tp:p<=demoOpen.tp);
+ if(hitLiq){closeDemoAtPrice(liq,"LIKUIDASI (estimasi)");return}
+ if(hitSL){closeDemoAtPrice(demoOpen.sl,"STOP LOSS");return}
+ if(hitTP){closeDemoAtPrice(demoOpen.tp,"TAKE PROFIT");return}
  const pnl=(p-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
  const margin=demoOpen.margin??demoOpen.notional,leverage=demoOpen.leverage||1;
  const pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
@@ -599,8 +613,10 @@ function renderDemoPosition(){
  '<div class="pnl-subrow"><span>Leverage '+leverage+'x · tanpa likuidasi simulasi</span><span class="pnl-percent '+(good?"positive":"negative")+'">'+(good?"↑ ":"↓ ")+Math.abs(pct).toFixed(2)+'%</span></div>'+
  '<div class="pnl-track"><span class="pnl-track-fill" style="left:'+fillLeft+'%;width:'+fillWidth+'%;background:'+color+'"></span><i class="pnl-dot" style="left:'+entryX+'%"></i><i class="pnl-dot mark" style="left:'+markX+'%"></i></div>'+
  '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(margin)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entri rata-rata</span><strong>'+usd(demoOpen.entryPrice)+'</strong></div></div>'+
+ '<div class="pnl-risk"><div class="sl"><span>Stop Loss</span><strong>'+(demoOpen.sl?usd(demoOpen.sl):"Belum diatur")+'</strong></div><div class="tp"><span>Take Profit</span><strong>'+(demoOpen.tp?usd(demoOpen.tp):"Belum diatur")+'</strong></div><div class="liq"><span>Likuidasi ±</span><strong>'+usd(liq)+'</strong></div></div>'+
  '<div class="small" style="margin-top:10px">Dibuka '+new Date(demoOpen.entryTime).toLocaleString("id-ID")+' · Nilai posisi '+usd(demoOpen.notional)+'</div>'+
- '<button class="btn pnl-close" id="demoClose">Tutup posisi demo</button>';
+ '<div class="pnl-controls"><button class="btn" id="demoRisk">Atur SL / TP</button><button class="btn pnl-close" id="demoClose">Tutup posisi demo</button></div>';
+ $("demoRisk").onclick=openRiskModal;
  $("demoClose").onclick=closeDemoPosition;
 }
 function renderDemoJournal(){
@@ -623,17 +639,40 @@ function confirmDemoPosition(){
  const now=Date.now(),entry={id:"D"+now,side:demoPendingSide,entryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,status:"OPEN"};
  demoTrades.push(entry);demoOpen=entry;saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
-function closeDemoPosition(){
- if(!demoOpen||!demoLivePrice)return;
- const sgn=demoOpen.side==="LONG"?1:-1,pnl=(demoLivePrice-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
- demoOpen.status="CLOSED";demoOpen.exitPrice=demoLivePrice;demoOpen.exitTime=Date.now();demoOpen.pnl=pnl;demoBalance+=pnl;demoOpen=null;
+function closeDemoAtPrice(exitPrice,reason){
+ if(!demoOpen)return;
+ const sgn=demoOpen.side==="LONG"?1:-1;
+ let pnl=(exitPrice-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
+ if(reason.startsWith("LIKUIDASI"))pnl=-((demoOpen.margin??demoOpen.notional)*(1-1/(demoOpen.leverage||5)+0.005));
+ demoOpen.status="CLOSED";demoOpen.exitPrice=exitPrice;demoOpen.exitTime=Date.now();demoOpen.pnl=pnl;demoOpen.closeReason=reason;demoBalance+=pnl;demoOpen=null;
  saveDemo();renderDemoPosition();renderDemoJournal();
+}
+function closeDemoPosition(){if(!demoOpen||!demoLivePrice)return;closeDemoAtPrice(demoLivePrice,"Ditutup manual")}
+function openRiskModal(){
+ if(!demoOpen)return;
+ $("demoSL").value=demoOpen.sl||"";$("demoTP").value=demoOpen.tp||"";
+ const lev=demoOpen.leverage||5,liq=demoOpen.side==="LONG"?demoOpen.entryPrice*(1-1/lev+0.005):demoOpen.entryPrice*(1+1/lev-0.005);
+ $("riskModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice||demoOpen.entryPrice)+". Likuidasi estimasi: "+usd(liq)+". Kosongkan level yang tidak digunakan.";
+ $("riskModal").classList.add("open");
+}
+function closeRiskModal(){$("riskModal").classList.remove("open")}
+function saveRiskLevels(){
+ if(!demoOpen)return;
+ const sl=Number($("demoSL").value)||0,tp=Number($("demoTP").value)||0,p=demoLivePrice||demoOpen.entryPrice;
+ if(sl&&((demoOpen.side==="LONG"&&sl>=p)||(demoOpen.side==="SHORT"&&sl<=p))){alert("Stop Loss harus di bawah harga saat ini untuk LONG dan di atas harga saat ini untuk SHORT.");return}
+ if(tp&&((demoOpen.side==="LONG"&&tp<=p)||(demoOpen.side==="SHORT"&&tp>=p))){alert("Take Profit harus di atas harga saat ini untuk LONG dan di bawah harga saat ini untuk SHORT.");return}
+ const lev=demoOpen.leverage||5,liq=demoOpen.side==="LONG"?demoOpen.entryPrice*(1-1/lev+0.005):demoOpen.entryPrice*(1+1/lev-0.005);
+ if(sl&&(demoOpen.side==="LONG"?sl<=liq:sl>=liq)){alert("Stop Loss harus berada sebelum level likuidasi estimasi.");return}
+ demoOpen.sl=sl||null;demoOpen.tp=tp||null;saveDemo();closeRiskModal();renderDemoPosition();renderDemoJournal();
 }
 $("demoLong").addEventListener("click",()=>openDemoModal("LONG"));
 $("demoShort").addEventListener("click",()=>openDemoModal("SHORT"));
 $("demoCancel").addEventListener("click",closeDemoModal);
 $("demoConfirm").addEventListener("click",confirmDemoPosition);
 $("demoModal").addEventListener("click",e=>{if(e.target.id==="demoModal")closeDemoModal()});
+$("riskCancel").addEventListener("click",closeRiskModal);
+$("riskSave").addEventListener("click",saveRiskLevels);
+$("riskModal").addEventListener("click",e=>{if(e.target.id==="riskModal")closeRiskModal()});
 renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
