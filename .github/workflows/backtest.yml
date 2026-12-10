@@ -29,6 +29,6 @@ jobs:
           name: btc-backtest-results
           path: |
             backtest_summary.json
-            backtest_trades.csv
+            backtest_trades.csv\n            signal_journal.csv
           if-no-files-found: error
           retention-days: 30
