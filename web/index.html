@@ -17,8 +17,8 @@
 <div class="card"><div class="label">BTC / USDT · Binance Futures</div><div class="value" id="price">—</div><div class="small" id="priceMeta">Menunggu feed harga</div></div>
 <div class="card"><div class="label">Open Interest · Binance</div><div class="value" id="oi">—</div><div class="small" id="oiMeta">Kontrak BTC dan nilai USD</div></div>
 <div class="card"><div class="label">Funding Rate · Binance</div><div class="value" id="funding">—</div><div class="small" id="fundingMeta">Funding rate terakhir</div></div>
-<div class="card"><div class="label">Aggregate OI · All exchanges</div><div class="value pending">Belum tersedia</div><div class="small">Memerlukan provider agregat (mis. CoinGlass) dan kredensial API.</div></div>
-<div class="card"><div class="label">Top Trader Position Ratio · Binance snapshot</div><div class="value" id="topRatio">—</div><div class="small" id="topRatioMeta">Menunggu data posisi top trader (bukan account ratio)</div></div>
+<div class="card"><div class="label">Aggregate OI · All exchanges</div><div class="value pending">Belum tersedia</div><div class="small">Opsional untuk fase berikutnya; tidak menghambat analisis inti.</div></div>
+<div class="card"><div class="label">Top Trader Position Ratio · opsional / nonaktif</div><div class="value" id="topRatio">—</div><div class="small" id="topRatioMeta">Dinonaktifkan sementara · tidak memerlukan API key</div></div>
 <div class="card"><div class="label">Perubahan harga 24 jam</div><div class="value" id="change24">—</div><div class="small" id="changeMeta">Berdasarkan candle Binance Futures</div></div>
 <div class="card"><div class="label">OI historis Binance</div><div class="value" id="oiChange">—</div><div class="small" id="oiChangeMeta">Perubahan dari data historis 1 jam</div></div>
 <div class="card"><div class="label">Funding berikutnya</div><div class="value" id="nextFunding">—</div><div class="small" id="nextFundingMeta">Perkiraan waktu funding Binance</div></div>
@@ -38,7 +38,7 @@
 </section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">20 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
-<div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Funding change</td><td id="fundChange">—</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Belum aktif</td></tr></tbody></table><p class="small">Mesin sinyal belum mengeluarkan LONG/SHORT karena aturan funding dan rasio posisi agregat harus dipasok dengan definisi dan sumber yang tepat.</p></div>
+<div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Funding change</td><td id="fundChange">—</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Mode observasi</td></tr></tbody></table><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
 </section>
 <section class="section card"><div class="sectionhead"><h2>Technical confirmation overlay · 24H</h2><span class="tag">Konfirmasi, bukan pengganti aturan</span></div>
 <table><tbody><tr><td>Struktur candle 24H</td><td id="structure24">—</td></tr><tr><td>Support referensi 24H</td><td id="support24">—</td></tr><tr><td>Resistance referensi 24H</td><td id="resistance24">—</td></tr><tr><td>Volume 24H vs 24H sebelumnya</td><td id="volume24">—</td></tr><tr><td>Invalidasi skenario bullish</td><td id="bullInvalid">—</td></tr><tr><td>Konfirmasi bullish</td><td id="bullConfirm">—</td></tr><tr><td>Invalidasi skenario bearish</td><td id="bearInvalid">—</td></tr><tr><td>Konfirmasi bearish</td><td id="bearConfirm">—</td></tr></tbody></table>
@@ -46,10 +46,10 @@
 <section class="section card"><div class="sectionhead"><h2>Delapan kombinasi strategi</h2><span class="tag">Referensi · bukan sinyal aktif</span></div><p class="small">Peta kombinasi berikut mengikuti kerangka Price × OI × Funding yang tersimpan pada versi MVP. Status entry sengaja tidak diaktifkan dari feed satu bursa.</p><table><thead><tr><th>Rule</th><th>Harga</th><th>OI</th><th>Funding</th><th>Catatan awal</th><th>Konfirmasi chart 24H</th></tr></thead><tbody>
 <tr><td>1</td><td>Naik</td><td>Naik</td><td>Positif</td><td class="long">Cari LONG</td><td>Struktur bullish; cari close di atas resistance dengan volume menguat. Invalidasi di bawah support.</td></tr><tr><td>2</td><td>Naik</td><td>Naik</td><td>Negatif</td><td class="long">Cari LONG</td><td>Struktur bullish tetap wajib; breakout resistance perlu volume. Invalidasi di bawah support.</td></tr><tr><td>3</td><td>Naik</td><td>Turun</td><td>Positif</td><td>Hindari mengejar LONG</td><td>Tunggu pullback bertahan di support; volume jual melemah. Batal bullish jika close di bawah support.</td></tr><tr><td>4</td><td>Naik</td><td>Turun</td><td>Negatif</td><td>Tunggu konfirmasi</td><td>Butuh higher low dan reclaim resistance dengan volume; invalidasi di bawah support.</td></tr><tr><td>5</td><td>Turun</td><td>Turun</td><td>Negatif</td><td>Hindari mengejar SHORT</td><td>Jangan kejar penurunan; tunggu breakdown support bervolume atau retest gagal. Invalidasi di atas resistance.</td></tr><tr><td>6</td><td>Turun</td><td>Turun</td><td>Positif</td><td class="short">Cari SHORT setelah konfirmasi</td><td>Close di bawah support dan volume jual meningkat; invalidasi jika harga reclaim resistance.</td></tr><tr><td>7</td><td>Turun</td><td>Naik</td><td>Negatif</td><td>Evaluasi SHORT</td><td>Bearish structure dan rejection resistance; konfirmasi breakdown support dengan volume. Invalidasi di atas resistance.</td></tr><tr><td>8</td><td>Turun</td><td>Naik</td><td>Positif</td><td>Evaluasi SHORT</td><td>Bearish structure tetap utama; cari lower high/rejection resistance. Konfirmasi breakdown support; invalidasi di atas resistance.</td></tr></tbody></table><p class="small">Penting: funding positif/negatif adalah tanda funding, bukan perubahan funding bertambah/berkurang. Jangan menyamakan keduanya. Definisi final perlu dikunci sebelum backtest.</p></section>
 <section class="section two">
-<div class="card"><div class="sectionhead"><h2>Rasio LONG/SHORT</h2><span class="tag">Batas yang disepakati</span></div><table><thead><tr><th>Rasio posisi</th><th>Interpretasi</th></tr></thead><tbody><tr><td>&gt; 1,20</td><td class="long">LONG dominan kuat</td></tr><tr><td>1,01–1,20</td><td class="long">LONG dominan</td></tr><tr><td>1,00</td><td>Seimbang</td></tr><tr><td>0,80–0,99</td><td class="short">SHORT dominan</td></tr><tr><td>&lt; 0,80</td><td class="short">SHORT dominan kuat</td></tr></tbody></table><p class="small">Rasio harus berasal dari nilai posisi agregat lintas bursa, bukan jumlah akun. Rasio 1,50 misalnya menunjukkan long sangat dominan dan risiko crowded-long.</p></div>
+<div class="card"><div class="sectionhead"><h2>Rasio LONG/SHORT</h2><span class="tag">Batas yang disepakati</span></div><table><thead><tr><th>Rasio posisi</th><th>Interpretasi</th></tr></thead><tbody><tr><td>&gt; 1,20</td><td class="long">LONG dominan kuat</td></tr><tr><td>1,01–1,20</td><td class="long">LONG dominan</td></tr><tr><td>1,00</td><td>Seimbang</td></tr><tr><td>0,80–0,99</td><td class="short">SHORT dominan</td></tr><tr><td>&lt; 0,80</td><td class="short">SHORT dominan kuat</td></tr></tbody></table><p class="small">Panel rasio posisi dinonaktifkan sementara. Ambang ini hanya referensi historis dan tidak digunakan untuk menghasilkan sinyal selama feed tidak tersedia.</p></div>
 <div class="card"><div class="sectionhead"><h2>Jurnal observasi</h2><span class="tag">Lokal di perangkat</span></div><div class="empty" id="journal">Belum ada sinyal tersimpan. Jurnal akan aktif setelah definisi sinyal dan feed agregat tervalidasi.</div><div class="actions"><button class="btn" id="exportJournal">Ekspor jurnal JSON</button><button class="btn" id="clearJournal">Hapus jurnal lokal</button></div><p class="small">Belum ada auto-entry. Ekspor hanya mengambil data observasi yang tersimpan di browser ini.</p></div>
 </section>
-<footer>Sumber live saat ini: Binance USDⓈ-M Futures public market data. Harga, OI, dan funding berlabel Binance-only. OI historis Binance dibatasi ketersediaan API; rasio top trader position memerlukan API access. Data agregat seluruh bursa belum terhubung. Sistem ini hanya untuk observasi, bukan nasihat investasi dan bukan eksekusi transaksi.</footer>
+<footer>Sumber live saat ini: Binance USDⓈ-M Futures public market data. Harga, OI, dan funding berlabel Binance-only. OI historis Binance dibatasi ketersediaan API; rasio top trader position dinonaktifkan dan tidak diperlukan untuk feed inti. Data agregat seluruh bursa belum terhubung. Sistem ini hanya untuk observasi, bukan nasihat investasi dan bukan eksekusi transaksi.</footer>
 </main>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
@@ -119,40 +119,19 @@ function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data hi
 }
 async function refresh(){
  try{
-  const [ticker,premium,oi,klines,oiHist,topRatioRows]=await Promise.all([
+  const [ticker,premium,oi,klines,oiHist]=await Promise.all([
    get("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
    get("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
    get("/fapi/v1/openInterest?symbol=BTCUSDT"),
    get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=500"),
-   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=500"),
-   fetch("data/top_trader_position_ratio.json",{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[])
+   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=500")
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
   const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
-  if(Array.isArray(topRatioRows)&&topRatioRows.length){
-   const sorted=topRatioRows.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp));
-   const latest=sorted[sorted.length-1],ratio=Number(latest.longShortRatio);
-   const previous=sorted.length>24?Number(sorted[sorted.length-25].longShortRatio):null;
-   let band="Seimbang";
-   if(ratio>1.20)band="LONG dominan kuat";
-   else if(ratio>=1.01)band="LONG dominan";
-   else if(ratio===1.00)band="Seimbang";
-   else if(ratio>=0.80&&ratio<=0.99)band="SHORT dominan";
-   else if(ratio<0.80)band="SHORT dominan kuat";
-   else band="Di antara batas klasifikasi";
-   $("topRatio").textContent=fmt(ratio,3)+" : 1";
-   $("topRatio").className="value "+(ratio>1?"long":ratio<1?"short":"");
-   $("topRatioMeta").textContent=band+" · Binance top trader positions · "+new Date(Number(latest.timestamp)).toLocaleString("id-ID");
-   $("topRatioState").textContent=band+" ("+fmt(ratio,3)+")";
-   if(previous&&previous>0){
-    const delta=(ratio/previous-1)*100;
-    $("topRatioMeta").textContent+=" · perubahan ~24H "+(delta>=0?"+":"")+delta.toFixed(2)+"%";
-   }
-  }else{
-   $("topRatio").textContent="Tidak tersedia";
-   $("topRatioMeta").textContent="Endpoint posisi top trader tidak mengembalikan data; tidak memakai account ratio.";
-   $("topRatioState").textContent="Tidak tersedia";
-  }
+  $("topRatio").textContent="Nonaktif";
+  $("topRatio").className="value pending";
+  $("topRatioMeta").textContent="Tidak memakai API key Binance. Fitur opsional; tidak memengaruhi klasifikasi inti.";
+  $("topRatioState").textContent="Nonaktif · diabaikan";
   $("price").textContent=money(price);$("priceMeta").textContent="Mark "+money(mark)+" · Binance perpetual";
   $("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=money(oiUsd)+" estimasi nilai posisi terbuka";
   $("funding").textContent=(fund*100).toFixed(4)+"%";$("funding").className="value "+(fund>=0?"long":"short");
