@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#26344a;--muted:#91a2ba;--text:#edf3fb;--green:#22c58b;--red:#fb7185;--amber:#f5b942;--blue:#65a8ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142541 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,sans-serif}.wrap{max-width:1440px;margin:auto;padding:26px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.coin{width:42px;height:42px;border-radius:13px;background:#f5a623;color:#111;display:grid;place-items:center;font-size:25px;font-weight:900}.sub,.muted,.small{color:var(--muted)}.sub{font-size:12px;margin-top:4px}.pill,.tag{border:1px solid var(--line);padding:7px 11px;border-radius:99px;color:var(--amber);font-size:12px}.notice{background:#2a2112;border:1px solid #71551f;color:#f6d99a;padding:12px 15px;border-radius:12px;margin-bottom:15px;line-height:1.5}.statusline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:linear-gradient(145deg,#141f32,#0f1726);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.label{font-size:11px;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}.value{font-size:25px;font-weight:750;margin:10px 0 5px;overflow-wrap:anywhere}.small{font-size:12px;line-height:1.5}.section{margin-top:18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}.sectionhead h2{font-size:16px;margin:0}.tag{font-size:11px;padding:5px 8px;border-radius:7px;background:#1b2a40;color:#a9c7ed;white-space:nowrap}.two{display:grid;grid-template-columns:1.3fr .7fr;gap:14px}.chart{min-height:250px;display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(0deg,transparent 0 44px,#223149 45px),repeating-linear-gradient(90deg,transparent 0 75px,#223149 76px);border:1px dashed #34445d;border-radius:12px;color:var(--muted);padding:10px;overflow:hidden}.chart svg{width:100%;height:230px;display:block}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:8px 0}.legend i{display:inline-block;width:15px;height:3px;vertical-align:middle;margin-right:5px;background:var(--blue)}.legend i.oi{background:var(--green)}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;padding:18px;color:var(--muted);line-height:1.6}.long{color:var(--green)}.short{color:var(--red)}.pending{color:var(--amber)}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #34445d;background:#1b2a40;color:#dce8f7;border-radius:9px;padding:9px 12px;font-weight:600}.btn:active{opacity:.75}.journalrow{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}footer{padding:22px 0;color:var(--muted);font-size:11px;line-height:1.6}
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}@media(max-width:520px){.wrap{padding:16px}.top{align-items:flex-start}.grid{gap:9px}.card{padding:13px}.value{font-size:21px}}
+.candle-controls .btn.active{border-color:var(--blue);background:#203b60;color:#fff}.candle-controls{margin-bottom:6px}#btcCandleChart{min-height:280px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}@media(max-width:520px){.wrap{padding:16px}.top{align-items:flex-start}.grid{gap:9px}.card{padding:13px}.value{font-size:21px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -22,6 +22,19 @@
 <div class="card"><div class="label">Perubahan harga 24 jam</div><div class="value" id="change24">—</div><div class="small" id="changeMeta">Berdasarkan candle Binance Futures</div></div>
 <div class="card"><div class="label">OI historis Binance</div><div class="value" id="oiChange">—</div><div class="small" id="oiChangeMeta">Perubahan dari data historis 1 jam</div></div>
 <div class="card"><div class="label">Funding berikutnya</div><div class="value" id="nextFunding">—</div><div class="small" id="nextFundingMeta">Perkiraan waktu funding Binance</div></div>
+</section>
+<section class="section card">
+<div class="sectionhead"><h2>BTCUSDT · Live Candlestick Chart</h2><span class="tag" id="candleStatus">Binance Futures · live</span></div>
+<div class="actions candle-controls" id="candleIntervals">
+<button class="btn active" data-interval="5m">5m</button>
+<button class="btn" data-interval="15m">15m</button>
+<button class="btn" data-interval="1h">1H</button>
+<button class="btn" data-interval="4h">4H</button>
+<button class="btn" data-interval="1d">1D</button>
+</div>
+<div id="btcCandleChart" style="height:360px;width:100%;margin-top:12px"></div>
+<div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
+<p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 </section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">20 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
@@ -38,6 +51,7 @@
 </section>
 <footer>Sumber live saat ini: Binance USDⓈ-M Futures public market data. Harga, OI, dan funding berlabel Binance-only. OI historis Binance dibatasi ketersediaan API; rasio top trader position memerlukan API access. Data agregat seluruh bursa belum terhubung. Sistem ini hanya untuk observasi, bukan nasihat investasi dan bukan eksekusi transaksi.</footer>
 </main>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const API="https://fapi.binance.com";
 const $=id=>document.getElementById(id);
@@ -45,6 +59,55 @@ const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,max
 const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
 let previousFunding=null;
+let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false;
+function initCandleChart(){
+ const el=$("btcCandleChart");
+ if(!window.LightweightCharts){$("candleStatus").textContent="Library chart gagal dimuat";return}
+ candleChart=LightweightCharts.createChart(el,{
+  width:el.clientWidth,height:360,
+  layout:{background:{type:"solid",color:"#0f1726"},textColor:"#91a2ba"},
+  grid:{vertLines:{color:"#1c2a3e"},horzLines:{color:"#1c2a3e"}},
+  rightPriceScale:{borderColor:"#34445d"},
+  timeScale:{borderColor:"#34445d",timeVisible:true,secondsVisible:false},
+  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+  localization:{locale:"id-ID"}
+ });
+ candleSeries=candleChart.addCandlestickSeries({
+  upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",
+  borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"
+ });
+ candleVolumeSeries=candleChart.addHistogramSeries({
+  priceFormat:{type:"volume"},priceScaleId:"volume",
+  scaleMargins:{top:0.82,bottom:0}
+ });
+ candleChart.priceScale("volume").applyOptions({scaleMargins:{top:0.82,bottom:0},visible:false});
+ if(window.ResizeObserver){new ResizeObserver(entries=>{if(candleChart&&entries[0])candleChart.applyOptions({width:entries[0].contentRect.width})}).observe(el)}
+ loadCandles();
+}
+async function loadCandles(){
+ if(candleRefreshBusy)return;
+ candleRefreshBusy=true;
+ try{
+  const rows=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+candleInterval+"&limit=240");
+  const candles=rows.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
+  const volumes=rows.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
+  if(candleSeries&&candles.length){
+   candleSeries.setData(candles);candleVolumeSeries.setData(volumes);
+   const last=candles[candles.length-1];
+   $("candlePrice").textContent="Harga terakhir: "+money(last.close);
+   $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
+   $("candleStatus").textContent="Live · Binance Futures · "+candleInterval.toUpperCase();
+  }
+ }catch(e){$("candleStatus").textContent="Feed candle gagal: "+e.message}
+ finally{candleRefreshBusy=false}
+}
+function setCandleInterval(next){
+ candleInterval=next;
+ document.querySelectorAll("#candleIntervals [data-interval]").forEach(b=>b.classList.toggle("active",b.dataset.interval===next));
+ if(candleSeries){candleSeries.setData([]);candleVolumeSeries.setData([])}
+ loadCandles();
+}
+$("candleIntervals").addEventListener("click",e=>{const b=e.target.closest("[data-interval]");if(b)setCandleInterval(b.dataset.interval)});
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
 async function get(path){const r=await fetch(API+path,{cache:"no-store"});if(!r.ok)throw new Error("Binance API "+r.status+" pada "+path);return r.json()}
 function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data historis belum tersedia.";return}
@@ -140,5 +203,5 @@ async function refresh(){
 }
 $("exportJournal").addEventListener("click",()=>{const data=JSON.parse(localStorage.getItem("btc-ti-journal")||"[]");const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");$("journal").textContent="Jurnal lokal sudah kosong."}});
-refresh();setInterval(refresh,30000);
+if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";\nrefresh();setInterval(refresh,30000);setInterval(loadCandles,15000);
 </script></body></html>
