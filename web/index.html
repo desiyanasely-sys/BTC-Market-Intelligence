@@ -5,53 +5,22 @@
 <meta name="theme-color" content="#080d18">
 <title>BTC Trading Intelligence</title>
 <style>
-:root{color-scheme:dark;--bg:#070b14;--panel:#0e1726;--panel2:#111e30;--line:#24344a;--muted:#91a4bd;--text:#edf4ff;--green:#20d6a0;--red:#ff7188;--amber:#f6bd55;--blue:#68aaff;--cyan:#55d8ed}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(ellipse at 12% -10%,rgba(39,104,166,.22),transparent 34%),radial-gradient(ellipse at 92% 4%,rgba(20,184,166,.11),transparent 28%),linear-gradient(180deg,#080e19 0%,#070b14 58%,#090f1a 100%);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.005em}
-.wrap{max-width:1500px;margin:auto;padding:30px 32px 42px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:22px;padding:5px 0 20px;border-bottom:1px solid rgba(126,163,205,.14)}
-.brand{display:flex;align-items:center;gap:14px}
-.coin{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#ffd477,#e89b2a);color:#17120a;display:grid;place-items:center;font-size:28px;font-weight:900;box-shadow:0 8px 28px #f5a6232b}
-.brand strong{font-size:15px;letter-spacing:.13em;font-weight:800}
-.sub,.muted,.small{color:var(--muted)}
-.sub{font-size:12px;margin-top:5px;letter-spacing:.04em}
-.pill,.tag{border:1px solid rgba(32,214,160,.28);padding:8px 13px;border-radius:99px;color:#76e8c3;font-size:11px;letter-spacing:.1em;font-weight:750;background:rgba(32,214,160,.07)}
-.notice{background:linear-gradient(105deg,rgba(246,189,85,.12),rgba(246,189,85,.035));border:1px solid rgba(246,189,85,.24);color:#f6dda9;padding:14px 17px;border-radius:13px;margin-bottom:15px;line-height:1.65}
-.statusline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;color:var(--muted);font-size:11px;letter-spacing:.025em}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:7px;box-shadow:0 0 12px currentColor}.dot.ok{background:var(--green);color:var(--green)}.dot.bad{background:var(--red);color:var(--red)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.card{background:linear-gradient(145deg,rgba(19,32,51,.96),rgba(12,21,35,.98));border:1px solid rgba(111,145,184,.19);border-radius:17px;padding:19px;min-width:0;box-shadow:0 12px 34px rgba(0,0,0,.13);transition:border-color .2s,transform .2s,box-shadow .2s}
-.grid .card:hover{border-color:rgba(104,170,255,.42);transform:translateY(-2px);box-shadow:0 15px 34px rgba(0,0,0,.23)}
-.label{font-size:10px;letter-spacing:.13em;color:#9aadc5;text-transform:uppercase;font-weight:750}
-.value{font-size:clamp(21px,2vw,27px);font-weight:780;letter-spacing:-.035em;margin:13px 0 6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.small{font-size:11px;line-height:1.65}
-.section{margin-top:19px}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 15px}
-.sectionhead h2{font-size:14px;margin:0;font-weight:750;letter-spacing:.015em}
-.tag{font-size:9px;padding:6px 9px;border-radius:7px;background:rgba(104,170,255,.08);border-color:rgba(104,170,255,.19);color:#a9ceff;white-space:nowrap;letter-spacing:.07em}
-.two{display:grid;grid-template-columns:1.3fr .7fr;gap:15px}
-.chart{min-height:250px;display:grid;place-items:center;text-align:center;background:linear-gradient(180deg,rgba(8,15,26,.55),rgba(8,15,26,.15)),repeating-linear-gradient(0deg,transparent 0 44px,rgba(92,125,163,.13) 45px),repeating-linear-gradient(90deg,transparent 0 75px,rgba(92,125,163,.1) 76px);border:1px solid rgba(111,145,184,.15);border-radius:12px;color:var(--muted);padding:10px;overflow:hidden}
-.chart svg{width:100%;height:230px;display:block}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin:8px 0 12px}
-.legend i{display:inline-block;width:15px;height:3px;vertical-align:middle;margin-right:5px;background:var(--blue)}.legend i.oi{background:var(--green)}
-table{width:100%;border-collapse:collapse;font-size:11px}
-th,td{text-align:left;padding:11px 9px;border-bottom:1px solid rgba(111,145,184,.13);vertical-align:top;line-height:1.55}
-th{color:#9aadc5;font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
-tbody tr:hover{background:rgba(104,170,255,.035)}
-.empty{text-align:center;padding:22px 14px;color:var(--muted);line-height:1.7;border:1px dashed rgba(111,145,184,.22);border-radius:11px;margin-bottom:12px}
-.long{color:var(--green)}.short{color:var(--red)}.pending{color:var(--amber)}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:1px solid rgba(117,151,190,.26);background:linear-gradient(180deg,#1a2b43,#142238);color:#e2edfc;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:all .18s}
-.btn:hover{border-color:rgba(104,170,255,.65);background:#203958}
-.btn:active{transform:translateY(1px);opacity:.8}
-.journalrow{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-.candle-controls .btn.active{border-color:rgba(104,170,255,.75);background:linear-gradient(180deg,#254a73,#1b3656);color:#fff;box-shadow:0 0 0 2px rgba(104,170,255,.1)}
-.candle-controls{margin-bottom:8px}
-#btcCandleChart{min-height:280px;border:1px solid rgba(111,145,184,.14);border-radius:12px;overflow:hidden;background:rgba(7,13,23,.45)}
-footer{padding:24px 3px 0;color:#7489a5;font-size:10px;line-height:1.8}
-@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
-@media(max-width:600px){.wrap{padding:18px 14px 30px}.top{align-items:flex-start;flex-direction:column}.pill{align-self:flex-start}.grid{gap:9px}.card{padding:14px;border-radius:14px}.value{font-size:20px;margin:10px 0 5px}.sectionhead{align-items:flex-start}.tag{white-space:normal;text-align:right}table{font-size:10px}th,td{padding:9px 6px}.brand strong{font-size:12px;letter-spacing:.09em}.coin{width:43px;height:43px}}
+:root{color-scheme:dark;--bg:#060b13;--panel:#0d1725;--line:#26384e;--muted:#94a7bd;--text:#eef5ff;--green:#16d995;--red:#ff637b;--amber:#f4bd4e;--blue:#4ea8ff;--cyan:#26d7ee}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 55% -20%,#15304b 0,transparent 43%),linear-gradient(180deg,#07101b,#050a12);color:var(--text);font:13px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1680px;margin:auto;padding:17px 20px 30px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}.brand{display:flex;align-items:center;gap:11px}.coin{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#ffd56f,#ee9f20);color:#17120a;display:grid;place-items:center;font-size:25px;font-weight:900}.brand strong{font-size:14px;letter-spacing:.08em}.sub{font-size:10px;color:var(--muted);margin-top:3px}.pill,.tag{border:1px solid #71591e;background:#211d13;color:#f4c85d;border-radius:99px;padding:7px 11px;font-size:10px;font-weight:750;white-space:nowrap}
+.notice{padding:8px 12px;border:1px solid #5e4a20;border-radius:9px;background:#211c12;color:#e8d29b;font-size:10px;margin-bottom:9px}.statusline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin:0 0 10px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:6px}.dot.ok{background:var(--green);box-shadow:0 0 9px var(--green)}.dot.bad{background:var(--red)}
+.dashgrid{display:grid;grid-template-columns:220px minmax(420px,1fr) 280px;grid-template-areas:"left chart rules" "left journal journal" "left extra extra";gap:12px;align-items:start}.dash-left{grid-area:left;display:grid;gap:9px;min-width:0}.dash-chart{grid-area:chart;min-width:0}.dash-rules{grid-area:rules;min-width:0}.dash-journal{grid-area:journal;min-width:0}.dash-extra{grid-area:extra;min-width:0}
+.card{background:linear-gradient(150deg,rgba(16,30,48,.97),rgba(9,18,30,.98));border:1px solid rgba(100,145,190,.25);border-radius:14px;padding:13px;min-width:0;box-shadow:0 9px 26px #0003}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}.sectionhead h2{font-size:12px;margin:0;font-weight:750}.tag{font-size:9px;padding:5px 8px;border-radius:7px;background:#10243a;border-color:#274563;color:#a8cfff}
+.label{font-size:9px;letter-spacing:.1em;color:#9eb1c7;text-transform:uppercase;font-weight:750}.value{font-size:clamp(17px,1.8vw,24px);font-weight:800;letter-spacing:-.04em;margin:7px 0 3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.small{font-size:10px;color:var(--muted);line-height:1.55}.long{color:var(--green)}.short{color:var(--red)}.pending{color:var(--amber)}
+.dash-left .grid{display:grid;grid-template-columns:1fr;gap:7px}.dash-left .card{padding:10px 11px;border-radius:11px}.dash-left .value{font-size:16px;margin:4px 0}.dash-left .card:hover{border-color:#315a7c}.dash-chart .card{padding:12px}.dash-chart .sectionhead h2{font-size:13px}
+#btcCandleChart{height:390px;width:100%;margin-top:8px;border-radius:9px;overflow:hidden;background:#08121e}.chart-controls{display:flex;gap:5px;flex-wrap:wrap}.btn{border:1px solid #2a4059;background:linear-gradient(180deg,#182b42,#102036);color:#dceafa;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer}.candle-controls .btn.active{border-color:#1aabe7;background:#10436a;color:#fff;box-shadow:0 0 12px #16a9ed36}
+.dash-rules .section{margin:0}.dash-rules table{font-size:10px}.dash-rules th,.dash-rules td{padding:7px 5px}.dash-rules th{font-size:8px}
+table{width:100%;border-collapse:collapse;font-size:10px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(111,145,184,.14);white-space:nowrap}th{color:#9db2ca;text-transform:uppercase;letter-spacing:.07em;font-size:9px}tbody tr:hover{background:#13263b}
+.dash-journal .section{margin:0}.dash-journal .card{padding:12px}.dash-journal .sectionhead h2{font-size:13px}.dash-journal .two{display:grid;grid-template-columns:1fr;gap:0}.dash-journal .two>.card:first-child{display:none}.dash-journal .two>.card:last-child{border:0;padding:0;background:transparent;box-shadow:none}.dash-journal .empty{padding:14px}.dash-extra .section{margin:0}.dash-extra .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dash-extra .card{padding:11px}
+.chart{min-height:150px;display:grid;place-items:center;background:repeating-linear-gradient(0deg,transparent 0 34px,#22314955 35px),repeating-linear-gradient(90deg,transparent 0 55px,#22314944 56px);border:1px solid #293c52;border-radius:9px;overflow:hidden}.chart svg{width:100%;height:150px}.empty{text-align:center;padding:15px;color:var(--muted);border:1px dashed #34485d;border-radius:9px;line-height:1.6}.actions{display:flex;gap:6px;flex-wrap:wrap}.journalrow{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dash-extra .two>.card{min-width:0}footer{padding:16px 2px 0;color:#72869f;font-size:9px;line-height:1.7}
+@media(max-width:1050px){.dashgrid{grid-template-columns:190px minmax(0,1fr);grid-template-areas:"left chart" "rules chart" "journal journal" "extra extra"}}
+@media(max-width:700px){.wrap{padding:12px 10px 22px}.top{flex-wrap:wrap}.dashgrid{display:flex;flex-direction:column}.dash-left,.dash-chart,.dash-rules,.dash-journal,.dash-extra{width:100%}.dash-left{display:grid;grid-template-columns:1fr 1fr}.dash-left>.card:first-child,.dash-left>.grid,.dash-left>.card:last-child{grid-column:1/-1}.dash-left .grid{grid-template-columns:1fr 1fr}.dash-left .grid>.card{min-width:0}.dash-chart{order:2}.dash-rules{order:3}.dash-journal{order:4}.dash-extra{order:5}#btcCandleChart{height:320px}.dash-extra .two{grid-template-columns:1fr}.pill{font-size:9px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -95,7 +64,38 @@ footer{padding:24px 3px 0;color:#7489a5;font-size:10px;line-height:1.8}
 </section>
 <footer>Sumber live saat ini: Binance USDⓈ-M Futures public market data. Harga, OI, dan funding berlabel Binance-only. OI historis Binance dibatasi ketersediaan API; rasio top trader position dinonaktifkan dan tidak diperlukan untuk feed inti. Data agregat seluruh bursa belum terhubung. Sistem ini hanya untuk observasi, bukan nasihat investasi dan bukan eksekusi transaksi.</footer>
 </main>
-<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(function(){
+ const main=document.querySelector("main.wrap");if(!main)return;
+ const header=main.querySelector(".top"),notice=main.querySelector(".notice"),status=main.querySelector(".statusline");
+ const sections=[...main.querySelectorAll(":scope > section")];
+ const metrics=sections.find(x=>x.classList.contains("grid"));
+ const chart=sections.find(x=>x.querySelector("#btcCandleChart"));
+ const rule=sections.find(x=>x.querySelector("h2")&&x.querySelector("h2").textContent.includes("Delapan kombinasi"));
+ const tech=sections.find(x=>x.querySelector("#structure24"));
+ const history=sections.find(x=>x.querySelector("#historyChart"));
+ const journal=sections.find(x=>x.querySelector("#journal"));
+ if(!metrics||!chart||!rule||!journal)return;
+ const layout=document.createElement("div");layout.className="dashgrid";
+ const left=document.createElement("aside");left.className="dash-left";
+ const center=document.createElement("div");center.className="dash-chart";
+ const right=document.createElement("aside");right.className="dash-rules";
+ const bottom=document.createElement("div");bottom.className="dash-journal";
+ const extra=document.createElement("div");extra.className="dash-extra";
+ const price=metrics.querySelector(".card");
+ left.append(price,metrics);
+ center.append(chart);
+ right.append(rule);
+ bottom.append(journal);
+ if(tech){extra.append(tech)}
+ if(history){extra.append(history)}
+ layout.append(left,center,right,bottom,extra);
+ main.insertBefore(layout,main.querySelector("footer"));
+ const cards=[...metrics.querySelectorAll(".card")];
+ cards.slice(0,3).forEach(x=>x.classList.add("compact-metric"));
+ const h=chart.querySelector("h2");if(h)h.textContent="BTCUSDT · Live Candlestick Chart";
+})();
+</script>\n<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const API="https://fapi.binance.com";
 const $=id=>document.getElementById(id);
