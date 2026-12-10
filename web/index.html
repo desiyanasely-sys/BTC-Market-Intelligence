@@ -587,7 +587,8 @@ function renderDemoPosition(){
  if(!demoOpen){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  const p=demoLivePrice||demoOpen.entryPrice,sgn=demoOpen.side==="LONG"?1:-1;
  const pnl=(p-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
- const margin=demoOpen.margin??demoOpen.notional,leverage=demoOpen.leverage||1;\n const pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
+ const margin=demoOpen.margin??demoOpen.notional,leverage=demoOpen.leverage||1;
+ const pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
  const distance=(p-demoOpen.entryPrice)/demoOpen.entryPrice;
  const markX=Math.max(5,Math.min(95,50+distance*900));
  const entryX=50,fillLeft=Math.min(entryX,markX),fillWidth=Math.max(1,Math.abs(markX-entryX));
