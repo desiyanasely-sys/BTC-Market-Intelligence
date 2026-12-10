@@ -3,8 +3,6 @@ on:
   push:
     branches: [mvp/btc-trading-intelligence-v1]
     paths: ["web/**", ".github/workflows/pages.yml"]
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
