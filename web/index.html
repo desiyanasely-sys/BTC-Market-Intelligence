@@ -584,11 +584,15 @@ function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));lo
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function renderDemoMarkers(){
  if(!candleSeries||typeof candleSeries.setMarkers!=="function")return;
- const available=new Set((candleSeries.data?candleSeries.data():[]).map(x=>x.time));
+ const bars=candleSeries.data?candleSeries.data():[];
+ const available=new Set(bars.map(x=>x.time));
+ const intervalSeconds=({"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400}[candleInterval]||300);
+ const first=bars.length?bars[0].time:0,last=bars.length?bars[bars.length-1].time:0;
  const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{
-  const time=t.chartTime||Math.floor(t.entryTime/1000);
+  const entrySeconds=Math.floor(t.entryTime/1000);
+  const time=Math.floor(entrySeconds/intervalSeconds)*intervalSeconds;
   return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:1};
- }).filter(m=>available.size===0||available.has(m.time));
+ }).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
