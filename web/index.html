@@ -132,6 +132,34 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .market-ratio-bar{height:8px;border-radius:99px;background:#27364b;overflow:hidden;display:flex}
 .market-ratio-bar span{display:block;width:100%;background:repeating-linear-gradient(135deg,#526174,#526174 5px,#344458 5px,#344458 10px);opacity:.75}
 .market-ratio-note{font-size:9px;color:#91a4bd;line-height:1.4;margin-top:5px}
+</style><style id="rule-terminal-style">
+.rule-terminal{padding:13px!important;background:linear-gradient(160deg,#101b2b,#080f1a)!important;border:1px solid #34465c!important;border-radius:15px!important}
+.rule-terminal .sectionhead{margin-bottom:11px!important}
+.rule-terminal .sectionhead h2{font-size:13px!important;white-space:normal}
+.rule-subtitle{font-weight:500;color:#c4d0df}
+.rule-info{width:19px;height:19px;display:grid;place-items:center;border:1px solid #62748a;border-radius:50%;color:#c6d4e5;font-size:10px;font-weight:800}
+.rule-rows{display:grid;gap:7px}
+.rule-line{min-height:39px;display:grid;grid-template-columns:39px minmax(95px,1fr) 15px 65px minmax(68px,.8fr);align-items:center;gap:5px;padding:5px 8px;border:1px solid #334258;border-radius:999px;background:linear-gradient(90deg,#121d2b,#0b131e);font-size:11px}
+.rule-num{width:33px;height:27px;border-radius:99px;display:grid;place-items:center;border:1px solid #8293a6;background:linear-gradient(180deg,#334255,#172434);color:#fff;font-size:12px;font-weight:850;box-shadow:inset 0 1px 3px #ffffff26}
+.rule-factors{display:flex;justify-content:space-around;gap:5px;color:#dbe6f2;font-size:11px;font-weight:750;white-space:nowrap}
+.rule-factors i{font-style:normal;color:#24df86;font-size:13px}
+.rule-line.rule-neutral .rule-factors i{color:#f4bd4e}
+.rule-line .rule-arrow{color:#b3c4d6;text-align:center;font-size:15px}
+.rule-side{justify-self:center;padding:4px 9px;border-radius:99px;border:1px solid #66768a;background:#1a2636;color:#e3ebf5;font-size:11px;font-weight:850}
+.rule-side.long{color:#51efaa;border-color:#159d68;background:#0b3025}
+.rule-side.short{color:#ff8798;border-color:#b84457;background:#351923}
+.rule-state{justify-self:end;text-align:right;color:#c9d5e2;font-size:10px;white-space:nowrap}
+.rule-state b{margin-left:3px;color:#20e28d;font-size:13px}
+.rule-long.rule-active{border-color:#117e56;background:linear-gradient(90deg,#0b2c23,#0b191b)}
+.rule-short.rule-active{border-color:#813342;background:linear-gradient(90deg,#30151f,#19131d)}
+.rule-wait{border-color:#806020;background:linear-gradient(90deg,#2b2413,#151a20)}
+.rule-wait .rule-state{color:#f3c75c}
+.rule-wait .rule-state b{color:#f3b93e}
+.rule-confirm{border-color:#a13d4b;background:linear-gradient(90deg,#321820,#17151d)}
+.rule-confirm .rule-state{color:#f1c1c7}
+.rule-foot{margin:10px 2px 0!important;font-size:9px!important;line-height:1.5}
+@media(max-width:760px){.rule-terminal{padding:10px!important}.rule-line{grid-template-columns:35px minmax(84px,1fr) 12px 59px minmax(60px,.7fr);gap:3px;padding:5px 6px;min-height:36px}.rule-num{width:29px;height:25px;font-size:11px}.rule-factors{font-size:10px;gap:3px}.rule-side{font-size:10px;padding:4px 7px}.rule-state{font-size:9px}.rule-terminal .sectionhead h2{font-size:11px!important}}
+@media(max-width:370px){.rule-line{grid-template-columns:31px minmax(75px,1fr) 10px 53px 54px;padding:4px}.rule-factors{font-size:9px}.rule-state{font-size:8px}.rule-num{width:27px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -167,8 +195,20 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <section class="section card"><div class="sectionhead"><h2>Technical confirmation overlay · 24H</h2><span class="tag">Konfirmasi, bukan pengganti aturan</span></div>
 <table><tbody><tr><td>Struktur candle 24H</td><td id="structure24">—</td></tr><tr><td>Support referensi 24H</td><td id="support24">—</td></tr><tr><td>Resistance referensi 24H</td><td id="resistance24">—</td></tr><tr><td>Volume 24H vs 24H sebelumnya</td><td id="volume24">—</td></tr><tr><td>Invalidasi skenario bullish</td><td id="bullInvalid">—</td></tr><tr><td>Konfirmasi bullish</td><td id="bullConfirm">—</td></tr><tr><td>Invalidasi skenario bearish</td><td id="bearInvalid">—</td></tr><tr><td>Konfirmasi bearish</td><td id="bearConfirm">—</td></tr></tbody></table>
 <p class="small">Level diambil dari high/low candle 1 jam yang sudah selesai selama 24 jam terakhir. Ini batas referensi struktur, bukan stop loss atau instruksi entry otomatis. Layer teknikal tidak mengubah klasifikasi 8 kombinasi Price–OI–Funding.</p></section>
-<section class="section card"><div class="sectionhead"><h2>Delapan kombinasi strategi</h2><span class="tag">Referensi · bukan sinyal aktif</span></div><p class="small">Peta kombinasi berikut mengikuti kerangka Price × OI × Funding yang tersimpan pada versi MVP. Status entry sengaja tidak diaktifkan dari feed satu bursa.</p><table><thead><tr><th>Rule</th><th>Harga</th><th>OI</th><th>Funding</th><th>Catatan awal</th><th>Konfirmasi chart 24H</th></tr></thead><tbody>
-<tr><td>1</td><td>Naik</td><td>Naik</td><td>Positif</td><td class="long">Cari LONG</td><td>Struktur bullish; cari close di atas resistance dengan volume menguat. Invalidasi di bawah support.</td></tr><tr><td>2</td><td>Naik</td><td>Naik</td><td>Negatif</td><td class="long">Cari LONG</td><td>Struktur bullish tetap wajib; breakout resistance perlu volume. Invalidasi di bawah support.</td></tr><tr><td>3</td><td>Naik</td><td>Turun</td><td>Positif</td><td>Hindari mengejar LONG</td><td>Tunggu pullback bertahan di support; volume jual melemah. Batal bullish jika close di bawah support.</td></tr><tr><td>4</td><td>Naik</td><td>Turun</td><td>Negatif</td><td>Tunggu konfirmasi</td><td>Butuh higher low dan reclaim resistance dengan volume; invalidasi di bawah support.</td></tr><tr><td>5</td><td>Turun</td><td>Turun</td><td>Negatif</td><td>Hindari mengejar SHORT</td><td>Jangan kejar penurunan; tunggu breakdown support bervolume atau retest gagal. Invalidasi di atas resistance.</td></tr><tr><td>6</td><td>Turun</td><td>Turun</td><td>Positif</td><td class="short">Cari SHORT setelah konfirmasi</td><td>Close di bawah support dan volume jual meningkat; invalidasi jika harga reclaim resistance.</td></tr><tr><td>7</td><td>Turun</td><td>Naik</td><td>Negatif</td><td>Evaluasi SHORT</td><td>Bearish structure dan rejection resistance; konfirmasi breakdown support dengan volume. Invalidasi di atas resistance.</td></tr><tr><td>8</td><td>Turun</td><td>Naik</td><td>Positif</td><td>Evaluasi SHORT</td><td>Bearish structure tetap utama; cari lower high/rejection resistance. Konfirmasi breakdown support; invalidasi di atas resistance.</td></tr></tbody></table><p class="small">Penting: funding positif/negatif adalah tanda funding, bukan perubahan funding bertambah/berkurang. Jangan menyamakan keduanya. Definisi final perlu dikunci sebelum backtest.</p></section>
+<section class="section card rule-terminal" id="ruleTerminal">
+<div class="sectionhead"><h2>Status Rule <span class="rule-subtitle">(Harga – OI – Funding)</span></h2><span class="rule-info" title="Status klasifikasi strategi, bukan sinyal entry live">i</span></div>
+<div class="rule-rows">
+<div class="rule-line rule-long rule-active"><span class="rule-num">#1</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▲</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side long">LONG</span><span class="rule-state">Aktif <b>✓</b></span></div>
+<div class="rule-line rule-long rule-wait"><span class="rule-num">#2</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▼</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side long">LONG</span><span class="rule-state">Siaga <b>●</b></span></div>
+<div class="rule-line rule-neutral"><span class="rule-num">#3</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▼</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
+<div class="rule-line rule-neutral"><span class="rule-num">#4</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▼</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
+<div class="rule-line rule-neutral"><span class="rule-num">#5</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▼</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
+<div class="rule-line rule-short rule-confirm"><span class="rule-num">#6</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▼</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Konfirmasi</span></div>
+<div class="rule-line rule-short rule-wait"><span class="rule-num">#7</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▲</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Siaga <b>●</b></span></div>
+<div class="rule-line rule-short rule-active"><span class="rule-num">#8</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▲</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Aktif <b>✓</b></span></div>
+</div>
+<p class="small rule-foot">Status menunjukkan pemetaan rule strategi. Rule #6 tetap menunggu konfirmasi teknikal; belum menjadi entry otomatis. Sinyal live dan jurnal entry tetap terpisah.</p>
+</section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>Rasio LONG/SHORT</h2><span class="tag">Batas yang disepakati</span></div><table><thead><tr><th>Rasio posisi</th><th>Interpretasi</th></tr></thead><tbody><tr><td>&gt; 1,20</td><td class="long">LONG dominan kuat</td></tr><tr><td>1,01–1,20</td><td class="long">LONG dominan</td></tr><tr><td>1,00</td><td>Seimbang</td></tr><tr><td>0,80–0,99</td><td class="short">SHORT dominan</td></tr><tr><td>&lt; 0,80</td><td class="short">SHORT dominan kuat</td></tr></tbody></table><p class="small">Panel rasio posisi dinonaktifkan sementara. Ambang ini hanya referensi historis dan tidak digunakan untuk menghasilkan sinyal selama feed tidak tersedia.</p></div>
 <div class="card"><div class="sectionhead"><h2>Jurnal observasi</h2><span class="tag">Lokal di perangkat</span></div><div class="empty" id="journal">Belum ada sinyal tersimpan. Jurnal akan aktif setelah definisi sinyal dan feed agregat tervalidasi.</div><div class="actions"><button class="btn" id="exportJournal">Ekspor jurnal JSON</button><button class="btn" id="clearJournal">Hapus jurnal lokal</button></div><p class="small">Belum ada auto-entry. Ekspor hanya mengambil data observasi yang tersimpan di browser ini.</p></div>
