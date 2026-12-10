@@ -117,6 +117,21 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  .dash-extra .two{gap:6px!important}
  footer{font-size:7.5px!important}
 }
+</style><style id="market-summary-card">
+.market-summary{padding:11px 12px!important;border-radius:12px!important;background:linear-gradient(150deg,#0c1c2a,#08131f)!important}
+.market-summary .sectionhead{margin-bottom:8px}
+.market-summary .sectionhead h2{font-size:11px!important}
+.market-bias{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid #176348;background:#0b241f;border-radius:9px;color:#42e7a7;font-size:13px;font-weight:800}
+.market-animal{font-size:22px;line-height:1}
+.market-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+.market-chip{padding:6px 5px;text-align:center;border-radius:99px;border:1px solid #276b58;background:#0b2924;color:#8debc6;font-size:9px;font-weight:750;white-space:nowrap}
+.market-chip.down{border-color:#713344;background:#2a1420;color:#ff9bab}
+.market-chip.neutral{border-color:#45566b;background:#152131;color:#c3d0df}
+.market-ratio-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#c5d2e1;margin-bottom:5px}
+.market-ratio-values{display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:5px}
+.market-ratio-bar{height:8px;border-radius:99px;background:#27364b;overflow:hidden;display:flex}
+.market-ratio-bar span{display:block;width:100%;background:repeating-linear-gradient(135deg,#526174,#526174 5px,#344458 5px,#344458 10px);opacity:.75}
+.market-ratio-note{font-size:9px;color:#91a4bd;line-height:1.4;margin-top:5px}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -179,7 +194,9 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  const bottom=document.createElement("div");bottom.className="dash-journal";
  const extra=document.createElement("div");extra.className="dash-extra";
  const price=metrics.querySelector(".card");
- left.append(price,metrics);
+ const market=document.createElement("section");market.className="card market-summary";
+ market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short (All)</span><span id="marketRatioLabel">Belum tersedia</span></div><div class="market-ratio-values"><span class="pending">LONG —</span><span class="pending">SHORT —</span></div><div class="market-ratio-bar"><span></span></div><div class="market-ratio-note">Data rasio agregat belum tersedia dari feed yang terhubung. Tidak menampilkan persentase perkiraan.</div>';
+ left.append(price,metrics,market);
  center.append(chart);
  right.append(rule);
  bottom.append(journal);
@@ -248,6 +265,23 @@ function setCandleInterval(next){
  loadCandles();
 }
 $("candleIntervals").addEventListener("click",e=>{const b=e.target.closest("[data-interval]");if(b)setCandleInterval(b.dataset.interval)});
+function updateMarketSummary(change,oiChange,fund){
+ const p=change>0?"Naik":change<0?"Turun":"Datar";
+ const o=oiChange===null?"Belum ada":oiChange>0?"Naik":oiChange<0?"Turun":"Datar";
+ const f=fund>0?"Positif":fund<0?"Negatif":"Netral";
+ const setChip=(id,label,dir)=>{const el=$(id);if(!el)return;el.textContent=label;el.className="market-chip "+(dir==="Turun"||dir==="Negatif"?"down":dir==="Datar"||dir==="Netral"||dir==="Belum ada"?"neutral":"")};
+ setChip("marketPriceChip","Harga "+(p==="Naik"?"▲":p==="Turun"?"▼":"•")+" "+p,p);
+ setChip("marketOiChip","OI "+(o==="Naik"?"▲":o==="Turun"?"▼":"•")+" "+o,o);
+ setChip("marketFundingChip","Funding "+(f==="Positif"?"+":f==="Negatif"?"−":"•")+" "+f,f);
+ let bias="Netral · menunggu konfirmasi",animal="◈",color="neutral";
+ if(p==="Naik"&&o==="Naik"){bias="Bias: Bullish";animal="🐂";color="bull"}
+ else if(p==="Naik"&&o==="Turun"){bias="Bullish ringan";animal="🐂";color="bull"}
+ else if(p==="Turun"&&o==="Naik"){bias="Bias: Bearish";animal="🐻";color="bear"}
+ else if(p==="Turun"&&o==="Turun"){bias="Bearish ringan";animal="🐻";color="bear"}
+ const box=$("marketBias");if(box){box.style.borderColor=color==="bull"?"#176348":color==="bear"?"#713344":"#45566b";box.style.background=color==="bull"?"#0b241f":color==="bear"?"#2a1420":"#152131";box.style.color=color==="bull"?"#42e7a7":color==="bear"?"#ff9bab":"#c3d0df"}
+ if($("marketBiasText"))$("marketBiasText").textContent=bias;
+ if($("marketAnimal"))$("marketAnimal").textContent=animal;
+}
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
 async function get(path){const r=await fetch(API+path,{cache:"no-store"});if(!r.ok)throw new Error("Binance API "+r.status+" pada "+path);return r.json()}
 function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data historis belum tersedia.";return}
@@ -313,6 +347,7 @@ async function refresh(){
    $("bearInvalid").textContent="Penutupan 1H di atas "+money(high);
    $("bearConfirm").textContent="Penutupan 1H di bawah "+money(low);
   }
+  updateMarketSummary(change,oiPct24,fund);
   const pDir=change>0?"up":change<0?"down":"flat";
   const oDir=oiPct24===null?"unknown":oiPct24>0?"up":oiPct24<0?"down":"flat";
   const fDir=fund>0?"positive":fund<0?"negative":"neutral";
