@@ -478,10 +478,9 @@ async function loadBTCNews(){
  }
  updated.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB";
 }
-$("btcNewsRefresh").addEventListener("click",loadBTCNews);
-
 const API="https://fapi.binance.com";
 const $=id=>document.getElementById(id);
+$("btcNewsRefresh").addEventListener("click",loadBTCNews);
 const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
