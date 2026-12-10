@@ -315,6 +315,10 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 #btcNews .sectionhead{align-items:center}
 #btcNews .sectionhead .actions{align-items:center}
 #btcNews .btn{padding:6px 9px;font-size:9px}
+#btcNews .btc-news-list{max-height:520px;overflow-y:auto;overscroll-behavior:contain;padding-right:5px;scrollbar-width:thin}
+#btcNews .btc-news-item{min-height:0}
+#btcNews{margin-top:14px}
+#btcNews .sectionhead h2{font-size:16px}
 @media(max-width:760px){.btc-news-item{padding:10px 1px}.btc-news-item a{font-size:11px}.btc-news-item .btc-news-summary{font-size:9px}}
 </style></head>
 <body><main class="wrap">
@@ -364,7 +368,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 </div>
 </section>
 <section class="section card" id="btcNews">
-<div class="sectionhead"><h2>BTC News · Berita Bitcoin</h2><div class="actions"><span class="tag" id="btcNewsUpdated">Memuat feed…</span><button class="btn" id="btcNewsRefresh" type="button">Refresh</button></div></div>
+<div class="sectionhead"><h2>Berita BTC</h2><div class="actions"><span class="tag" id="btcNewsUpdated">Memuat feed…</span><button class="btn" id="btcNewsRefresh" type="button">Perbarui</button></div></div>
 <p class="small">Khusus berita Bitcoin/BTC dari CoinDesk, Cointelegraph Bitcoin, Bitcoin Magazine, dan The Block. Judul membuka artikel asli penerbit.</p>
 <div id="btcNewsStatus" class="small">Mengambil berita dari sumber publik…</div>
 <div id="btcNewsList" class="btc-news-list"><div class="empty">Memuat berita BTC…</div></div>
@@ -424,12 +428,13 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short · Binance Global</span><span id="marketRatioLabel">Memuat…</span></div><div class="market-ratio-values"><span class="long" id="marketLongPct">LONG —</span><span class="short" id="marketShortPct">SHORT —</span></div><div class="market-ratio-bar"><span id="marketLongBar" style="width:50%;background:#16d995"></span><span id="marketShortBar" style="width:50%;background:#ff637b"></span></div><div class="market-ratio-note" id="marketRatioNote">Akun Binance USDⓈ-M Futures · interval 1 jam.</div>';
  left.append(price,metricStack,secondary);
  metrics.remove();
- center.append(chart);if(news)center.append(news);
+ center.append(chart);
  right.append(market,rule);
  bottom.append(journal);
  if(history){extra.append(history)}
  layout.append(left,center,right,bottom,extra);
  main.insertBefore(layout,main.querySelector("footer"));
+ if(news)main.insertBefore(news,main.querySelector("footer"));
  // Metric cards were already compacted and moved into the sidebar above.
  const h=chart.querySelector("h2");if(h)h.textContent="BTCUSDT · Live Candlestick Chart";
 })();
@@ -443,6 +448,7 @@ const BTC_NEWS_FEEDS=[
 ];
 const BTC_NEWS_MATCH=new RegExp("\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b","i");
 function btcNewsText(html){const d=new DOMParser().parseFromString(String(html||""),"text/html");return(d.body.textContent||"").replace(new RegExp("\\s+","g")," ").trim()}
+async function btcNewsTranslate(text){if(!text)return "";try{const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q="+encodeURIComponent(text);const response=await fetch(endpoint,{cache:"no-store"});if(!response.ok)throw new Error("translation HTTP "+response.status);const data=await response.json();return Array.isArray(data[0])?data[0].map(part=>part[0]||"").join(""):text}catch(e){return text}}
 function btcNewsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?"Waktu tidak tersedia":d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
 async function loadBTCNews(){
  const list=$("btcNewsList"),status=$("btcNewsStatus"),updated=$("btcNewsUpdated");
@@ -461,17 +467,18 @@ async function loadBTCNews(){
  const unique=[...new Map(items.map(item=>[item.url,item])).values()].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);
  list.replaceChildren();
  if(unique.length){
-  unique.forEach(item=>{
+  for(const item of unique){
+   const translated=await btcNewsTranslate(item.title+"\\n"+item.summary);const split=translated.split("\\n");const translatedTitle=split.shift()||item.title;const translatedSummary=split.join(" ").trim()||item.summary;
    const row=document.createElement("article");row.className="btc-news-item";
    const body=document.createElement("div"),title=document.createElement("a"),meta=document.createElement("div"),summary=document.createElement("div");
-   title.href=item.url;title.target="_blank";title.rel="noopener noreferrer";title.textContent=item.title;
+   title.href=item.url;title.target="_blank";title.rel="noopener noreferrer";title.textContent=translatedTitle;
    meta.className="btc-news-meta";meta.textContent=item.source+" · "+btcNewsDate(item.date);
    body.append(title,meta);
-   if(item.summary){summary.className="btc-news-summary";summary.textContent=item.summary;body.append(summary)}
+   if(item.summary){summary.className="btc-news-summary";summary.textContent=translatedSummary;body.append(summary)}
    const source=document.createElement("span");source.className="btc-news-source";source.textContent="ARTIKEL ↗";
    row.append(body,source);list.append(row);
-  });
-  status.textContent=unique.length+" berita BTC dari "+results.filter(r=>r.status==="fulfilled").length+" sumber berhasil dimuat. Hanya berita yang cocok dengan kata kunci Bitcoin/BTC ditampilkan.";
+  }
+  status.textContent=unique.length+" berita BTC tersedia. Tiga berita pertama terlihat; gulir panel untuk membaca sisanya. Judul dan ringkasan diterjemahkan ke Bahasa Indonesia.";
  }else{
   list.innerHTML='<div class="empty">Belum ada berita BTC yang berhasil dimuat. Coba refresh beberapa saat lagi.</div>';
   status.textContent="Feed tidak mengembalikan artikel BTC. "+results.filter(r=>r.status==="rejected").length+" sumber gagal diakses; tidak ada berita rekaan yang ditampilkan.";
