@@ -65,7 +65,7 @@ def fetch_klines(start_ms, end_ms):
         oldest = min(int(r[0]) for r in batch)
         if oldest <= start_ms:
             break
-        if oldest >= cursor_end:
+        if cursor_end is not None and oldest >= cursor_end:
             raise RuntimeError("OKX candle pagination did not move backwards")
         cursor_end = oldest
         time.sleep(0.13)
