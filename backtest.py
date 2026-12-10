@@ -13,7 +13,7 @@ BINANCE_ARCHIVE = "https://data.binance.vision/data/futures/um"
 SYMBOL = "BTCUSDT"
 OKX_INST = "BTC-USDT-SWAP"
 DAYS = 360
-BAR_MS = 6 * 60 * 60 * 1000
+BAR_MS = 24 * 60 * 60 * 1000
 LEVERAGE = 5.0
 TP_MARGIN_PCT = 100.0
 SL_MARGIN_PCT = -50.0
@@ -50,7 +50,7 @@ def fetch_klines(start_ms, end_ms):
     cursor_end = end_ms
     for _ in range(20):
         batch = get_json(OKX, "/api/v5/market/history-candles", {
-            "instId": OKX_INST, "bar": "6Hutc", "after": cursor_end, "limit": 300,
+            "instId": OKX_INST, "bar": "1Dutc", "after": cursor_end, "limit": 300,
         }).get("data", [])
         if not batch:
             break
@@ -75,7 +75,7 @@ def fetch_oi(start_ms, end_ms):
     cursor_end = end_ms
     for _ in range(20):
         batch = get_json(OKX, "/api/v5/rubik/stat/contracts/open-interest-history", {
-            "instId": OKX_INST, "period": "6Hutc", "end": cursor_end, "limit": 100,
+            "instId": OKX_INST, "period": "1D", "end": cursor_end, "limit": 100,
         }).get("data", [])
         if not batch:
             break
@@ -165,11 +165,11 @@ def load_data(start_ms, end_ms):
     oi_map = {x["ts"]: x for x in oi}
     bars = [{**p, **oi_map[p["ts"]]} for p in prices if p["ts"] in oi_map]
     if not bars:
-        raise RuntimeError("No matching Binance 6H candles and OKX 6H OI observations")
+        raise RuntimeError("No matching OKX 1D candles and OKX 1D OI observations")
     if len(funding) < 900 or funding[0]["ts"] > bars[0]["ts"] + 2 * BAR_MS:
         raise RuntimeError(f"Funding history does not sufficiently cover the OI/price series ({len(funding)} records)")
 
-    # Use only fully closed 6H candles whose complete lifetime is covered by funding data.
+    # Use only fully closed 1D candles whose complete lifetime is covered by funding data.
     funding_data_end = funding[-1]["ts"]
     bars = [b for b in bars if b["ts"] + BAR_MS <= funding_data_end]
     if not bars:
@@ -180,10 +180,10 @@ def load_data(start_ms, end_ms):
     if coverage < MIN_COVERAGE_DAYS:
         raise RuntimeError(f"Common price/OI/funding coverage only {coverage:.1f} days; need {MIN_COVERAGE_DAYS}")
     meta = {
-        "price_source": "OKX BTC-USDT-SWAP 6Hutc historical candles",
-        "open_interest_source": "OKX BTC-USDT-SWAP 6Hutc historical OI",
+        "price_source": "OKX BTC-USDT-SWAP 1Dutc historical candles",
+        "open_interest_source": "OKX BTC-USDT-SWAP 1D historical OI",
         "funding_source": "Binance Vision official USDⓈ-M BTCUSDT monthly fundingRate archives",
-        "aligned_6h_bars": len(bars),
+        "aligned_1d_bars": len(bars),
         "price_oi_start_utc": utc(bars[0]["ts"]),
         "price_oi_last_candle_open_utc": utc(bars[-1]["ts"]),
         "price_oi_end_utc": utc(data_end),
@@ -199,25 +199,24 @@ def load_data(start_ms, end_ms):
 
 
 def get_signal(i, bars, funding):
-    if i < 4:
+    # Daily-only signal: compare the completed 24H candle with the prior 24H candle.
+    if i < 1:
         return None
-    cur, prev, b12, b24 = bars[i], bars[i - 1], bars[i - 2], bars[i - 4]
-    p_up = [cur["close"] > cur["open"],
-            cur["close"] > b12["close"],
-            cur["close"] > b24["close"]]
-    oi_up = [cur["oi_contracts"] > prev["oi_contracts"],
-             cur["oi_contracts"] > b12["oi_contracts"],
-             cur["oi_contracts"] > b24["oi_contracts"]]
+    cur, prev = bars[i], bars[i - 1]
+    price_up = cur["close"] > cur["open"] and cur["close"] > prev["close"]
+    price_down = cur["close"] < cur["open"] and cur["close"] < prev["close"]
+    oi_up = cur["oi_contracts"] > prev["oi_contracts"]
     signal_close_ts = cur["ts"] + BAR_MS
     fidx = latest_index(funding, signal_close_ts)
-    if fidx < 0 or funding[fidx]["rate"] <= 0:
+    if fidx < 0 or signal_close_ts - funding[fidx]["ts"] > 12 * 3600000:
         return None
-    if signal_close_ts - funding[fidx]["ts"] > 12 * 3600000:
-        return None
-    if all(p_up) and all(oi_up):
-        return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding[fidx]["rate"]}
-    if cur["close"] < cur["open"] and cur["close"] < b12["close"] and cur["close"] < b24["close"] and all(oi_up):
-        return {"side": "SHORT", "direction": -1, "funding_rate_at_signal": funding[fidx]["rate"]}
+    funding_rate = funding[fidx]["rate"]
+    # Provisional mapping: positive funding + rising OI, with price direction
+    # determining LONG versus SHORT. Replace if the original formula differs.
+    if price_up and oi_up and funding_rate > 0:
+        return {"side": "LONG", "direction": 1, "funding_rate_at_signal": funding_rate}
+    if price_down and oi_up and funding_rate > 0:
+        return {"side": "SHORT", "direction": -1, "funding_rate_at_signal": funding_rate}
     return None
 
 
@@ -228,7 +227,7 @@ def funding_return(direction, funding, entry_ts, exit_ts):
 
 def simulate(bars, funding):
     trades = []
-    i = 4
+    i = 1
     open_position = None
     while i < len(bars) - 1:
         signal = get_signal(i, bars, funding)
@@ -316,9 +315,9 @@ def summarize(trades, coverage):
         "instrument": "BTCUSDT perpetual",
         "data_coverage": coverage,
         "strategy": {
-            "LONG": "Setup #1: price up, OI up, funding positive; price and OI up on 6H, 12H and 24H.",
-            "SHORT": "Setup #8: price down, OI up, funding positive; price down and OI up on 6H, 12H and 24H.",
-            "entry": "Next 6H candle open after signal confirmation.",
+            "LONG": "Provisional setup #1: completed 24H price up, 24H OI up, funding positive.",
+            "SHORT": "Provisional setup #2: completed 24H price down, 24H OI up, funding positive.",
+            "entry": "Next 24H candle open after signal confirmation.",
             "leverage": LEVERAGE, "TP_margin_return_pct": TP_MARGIN_PCT,
             "SL_margin_return_pct": SL_MARGIN_PCT,
             "TP_underlying_move_pct": 20, "SL_underlying_move_pct": 10,
