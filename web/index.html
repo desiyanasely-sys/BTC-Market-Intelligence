@@ -317,15 +317,15 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
- <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong></div><span class="tag">PAPER TRADING · 1x</span></div>
+ <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong></div><span class="tag">PAPER TRADING · 5x</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
  <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
- <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 1x.</div>
+ <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 5x.</div>
  <div class="demo-journal" id="demoJournal"></div>
 </div>
 <div class="demo-modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
  <div class="demo-dialog"><h3 id="demoModalTitle">Buka posisi demo</h3><div class="small" id="demoModalInfo">Harga entry mengikuti harga BTC live saat konfirmasi.</div>
- <label for="demoSize">Nominal posisi (USD)</label><input id="demoSize" type="number" min="10" max="10000" step="10" value="1000">
+ <label for="demoSize">Margin yang digunakan (USD) · leverage 5x</label><input id="demoSize" type="number" min="10" max="10000" step="10" value="1000">
  <label for="demoReason">Alasan membuka posisi</label><textarea id="demoReason" placeholder="Tuliskan alasan LONG/SHORT berdasarkan analisis Anda…" required></textarea>
  <div class="actions"><button class="btn" id="demoCancel">Batal</button><button class="btn" id="demoConfirm">Konfirmasi posisi</button></div></div>
 </div>
@@ -587,39 +587,39 @@ function renderDemoPosition(){
  if(!demoOpen){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  const p=demoLivePrice||demoOpen.entryPrice,sgn=demoOpen.side==="LONG"?1:-1;
  const pnl=(p-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
- const pct=pnl/demoOpen.notional*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
+ const margin=demoOpen.margin??demoOpen.notional,leverage=demoOpen.leverage||1;\n const pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
  const distance=(p-demoOpen.entryPrice)/demoOpen.entryPrice;
  const markX=Math.max(5,Math.min(95,50+distance*900));
  const entryX=50,fillLeft=Math.min(entryX,markX),fillWidth=Math.max(1,Math.abs(markX-entryX));
  box.style.setProperty("--pnl-color",color);
- box.innerHTML='<div class="pnl-head"><span class="pnl-side '+(demoOpen.side==="LONG"?"long":"short")+'">1x '+(demoOpen.side==="LONG"?"Long":"Short")+'</span><span class="tag">DEMO · VIRTUAL</span></div>'+
- '<div class="pnl-main"><div><div class="pnl-size">'+usd(demoOpen.notional)+'</div><div class="pnl-subrow" style="justify-content:flex-start">Margin: '+usd(demoOpen.notional)+' <span>⇄</span></div></div>'+
+ box.innerHTML='<div class="pnl-head"><span class="pnl-side '+(demoOpen.side==="LONG"?"long":"short")+'">'+leverage+'x '+(demoOpen.side==="LONG"?"Long":"Short")+'</span><span class="tag">DEMO · VIRTUAL</span></div>'+
+ '<div class="pnl-main"><div><div class="pnl-size">'+usd(demoOpen.notional)+'</div><div class="pnl-subrow" style="justify-content:flex-start">Margin: '+usd(margin)+' <span>⇄</span></div></div>'+
  '<div class="pnl-profit" style="color:'+color+'">'+(good?"+":"−")+usd(Math.abs(pnl))+'</div></div>'+
- '<div class="pnl-subrow"><span>Leverage 1x · tanpa likuidasi simulasi</span><span class="pnl-percent '+(good?"positive":"negative")+'">'+(good?"↑ ":"↓ ")+Math.abs(pct).toFixed(2)+'%</span></div>'+
+ '<div class="pnl-subrow"><span>Leverage '+leverage+'x · tanpa likuidasi simulasi</span><span class="pnl-percent '+(good?"positive":"negative")+'">'+(good?"↑ ":"↓ ")+Math.abs(pct).toFixed(2)+'%</span></div>'+
  '<div class="pnl-track"><span class="pnl-track-fill" style="left:'+fillLeft+'%;width:'+fillWidth+'%;background:'+color+'"></span><i class="pnl-dot" style="left:'+entryX+'%"></i><i class="pnl-dot mark" style="left:'+markX+'%"></i></div>'+
- '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(demoOpen.notional)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entri rata-rata</span><strong>'+usd(demoOpen.entryPrice)+'</strong></div></div>'+
- '<div class="small" style="margin-top:10px">Dibuka '+new Date(demoOpen.entryTime).toLocaleString("id-ID")+' · Nominal posisi '+usd(demoOpen.notional)+'</div>'+
+ '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(margin)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entri rata-rata</span><strong>'+usd(demoOpen.entryPrice)+'</strong></div></div>'+
+ '<div class="small" style="margin-top:10px">Dibuka '+new Date(demoOpen.entryTime).toLocaleString("id-ID")+' · Nilai posisi '+usd(demoOpen.notional)+'</div>'+
  '<button class="btn pnl-close" id="demoClose">Tutup posisi demo</button>';
  $("demoClose").onclick=closeDemoPosition;
 }
 function renderDemoJournal(){
  const el=$("demoJournal");if(!el)return;
  const rows=demoTrades.slice().reverse().slice(0,15);
- el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?"<span class=\"pending\">Terbuka</span>":"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">Nominal '+usd(t.notional)+' · Alasan: '+escapeDemo(t.reason)+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
+ el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?"<span class=\"pending\">Terbuka</span>":"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">Margin '+usd(t.margin??t.notional)+' · Posisi '+usd(t.notional)+' · Alasan: '+escapeDemo(t.reason)+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
 }
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function openDemoModal(side){
  if(demoOpen){alert("Tutup posisi demo yang sedang terbuka sebelum membuka posisi baru.");return}
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
- demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Saldo virtual: "+usd(demoBalance)+".";
+ demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Saldo virtual: "+usd(demoBalance)+". Nominal yang diisi adalah margin; nilai posisi = margin × 5.";
  $("demoReason").value="";$("demoSize").value=Math.min(1000,demoBalance).toFixed(2);$("demoModal").classList.add("open");
 }
 function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
 function confirmDemoPosition(){
- const reason=$("demoReason").value.trim(),notional=Number($("demoSize").value);
+ const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
- if(!Number.isFinite(notional)||notional<10||notional>demoBalance){alert("Nominal harus minimal $10 dan tidak boleh melebihi saldo virtual tersedia.");return}
- const now=Date.now(),entry={id:"D"+now,side:demoPendingSide,entryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),notional,reason,status:"OPEN"};
+ if(!Number.isFinite(margin)||margin<10||margin>demoBalance){alert("Margin minimal $10 dan tidak boleh melebihi saldo virtual tersedia.");return}
+ const now=Date.now(),entry={id:"D"+now,side:demoPendingSide,entryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,status:"OPEN"};
  demoTrades.push(entry);demoOpen=entry;saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function closeDemoPosition(){
