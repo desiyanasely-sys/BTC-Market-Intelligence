@@ -212,6 +212,37 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  .metric-stack .small{font-size:7px!important}
  .metric-secondary{gap:5px}
 }
+</style><style id="metric-card-layout-override">
+/* Hard fallback: compact the original metric grid even if dashboard rearrangement is skipped */
+.dash-left>.grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;margin:0!important}
+.dash-left>.grid>.card:first-child{padding:11px 13px!important;min-height:0!important}
+.dash-left>.grid>.card:not(:first-child){display:grid!important;grid-template-columns:30px minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;column-gap:9px!important;row-gap:1px!important;padding:6px 10px!important;min-height:48px!important;height:auto!important;border-radius:12px!important;background:linear-gradient(100deg,#111e2e,#0b1522)!important}
+.dash-left>.grid>.card:not(:first-child)::before{grid-column:1;grid-row:1/3;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#26384e,#111d2d);border:1px solid #34485f;color:#e5f0fb;font-size:14px}
+.dash-left>.grid>.card:nth-child(2)::before{content:"♧"}
+.dash-left>.grid>.card:nth-child(3)::before{content:"％"}
+.dash-left>.grid>.card:nth-child(4)::before{content:"◎"}
+.dash-left>.grid>.card:nth-child(5)::before{content:"◉"}
+.dash-left>.grid>.card:nth-child(6)::before{content:"▥"}
+.dash-left>.grid>.card:nth-child(7)::before{content:"↗"}
+.dash-left>.grid>.card:nth-child(8)::before{content:"◷"}
+.dash-left>.grid>.card:not(:first-child)>.label{grid-column:2;grid-row:1;font-size:9px!important;letter-spacing:.02em!important;text-transform:none!important;color:#d5e0ec!important;line-height:1.15!important}
+.dash-left>.grid>.card:not(:first-child)>.value{grid-column:2;grid-row:2;font-size:14px!important;margin:1px 0 0!important;line-height:1.15!important;white-space:nowrap}
+.dash-left>.grid>.card:not(:first-child)>.small{grid-column:3;grid-row:1/3;max-width:120px;text-align:right;font-size:8px!important;line-height:1.2!important}
+.dash-left>.grid>.card:nth-child(n+4){display:block!important;min-height:0!important;padding:8px 9px!important;border-radius:10px!important}
+.dash-left>.grid>.card:nth-child(n+4)::before{display:none}
+.dash-left>.grid>.card:nth-child(n+4)>.label{font-size:8px!important;line-height:1.25!important}
+.dash-left>.grid>.card:nth-child(n+4)>.value{font-size:12px!important;margin:4px 0 2px!important;white-space:normal}
+.dash-left>.grid>.card:nth-child(n+4)>.small{display:block!important;max-width:none;text-align:left;font-size:8px!important;line-height:1.35!important}
+.dash-left>.grid>.card:nth-child(4),.dash-left>.grid>.card:nth-child(5),.dash-left>.grid>.card:nth-child(7),.dash-left>.grid>.card:nth-child(8){display:block!important}
+@media(max-width:760px){
+ .dash-left>.grid{grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
+ .dash-left>.grid>.card:not(:first-child){min-height:45px!important;padding:5px 8px!important;grid-template-columns:27px minmax(0,1fr) auto!important;column-gap:7px!important}
+ .dash-left>.grid>.card:not(:first-child)::before{width:25px;height:25px;font-size:12px}
+ .dash-left>.grid>.card:not(:first-child)>.label{font-size:8px!important}
+ .dash-left>.grid>.card:not(:first-child)>.value{font-size:13px!important}
+ .dash-left>.grid>.card:not(:first-child)>.small{font-size:7px!important;max-width:105px}
+ .dash-left>.grid>.card:nth-child(n+4){padding:7px!important}
+}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
