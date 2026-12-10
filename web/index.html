@@ -441,8 +441,8 @@ const BTC_NEWS_FEEDS=[
  {name:"Bitcoin Magazine",url:"https://bitcoinmagazine.com/feed"},
  {name:"The Block",url:"https://www.theblock.co/rss.xml"}
 ];
-const BTC_NEWS_MATCH=/\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b/i;
-function btcNewsText(html){const d=new DOMParser().parseFromString(String(html||""),"text/html");return(d.body.textContent||"").replace(/\\s+/g," ").trim()}
+const BTC_NEWS_MATCH=new RegExp("\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b","i");
+function btcNewsText(html){const d=new DOMParser().parseFromString(String(html||""),"text/html");return(d.body.textContent||"").replace(new RegExp("\\s+","g")," ").trim()}
 function btcNewsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?"Waktu tidak tersedia":d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
 async function loadBTCNews(){
  const list=$("btcNewsList"),status=$("btcNewsStatus"),updated=$("btcNewsUpdated");
