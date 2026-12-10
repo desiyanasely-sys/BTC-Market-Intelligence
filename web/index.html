@@ -370,10 +370,10 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  [aggregateCard,topCard,oiHistCard,nextFundCard].forEach(card=>{if(card)secondary.append(card)});
  const market=document.createElement("section");market.className="card market-summary";
  market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short · Binance Global</span><span id="marketRatioLabel">Memuat…</span></div><div class="market-ratio-values"><span class="long" id="marketLongPct">LONG —</span><span class="short" id="marketShortPct">SHORT —</span></div><div class="market-ratio-bar"><span id="marketLongBar" style="width:50%;background:#16d995"></span><span id="marketShortBar" style="width:50%;background:#ff637b"></span></div><div class="market-ratio-note" id="marketRatioNote">Akun Binance USDⓈ-M Futures · interval 1 jam.</div>';
- left.append(price,metricStack,market,secondary);
+ left.append(price,metricStack,secondary);
  metrics.remove();
  center.append(chart);
- right.append(rule);
+ right.append(market,rule);
  bottom.append(journal);
  if(tech){extra.append(tech)}
  if(history){extra.append(history)}
