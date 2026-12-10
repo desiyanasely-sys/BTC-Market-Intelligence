@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC Trading Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#26344a;--muted:#91a2ba;--text:#edf3fb;--green:#22c58b;--red:#fb7185;--amber:#f5b942;--blue:#65a8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142541 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,sans-serif}
+.wrap{max-width:1440px;margin:auto;padding:26px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.coin{width:42px;height:42px;border-radius:13px;background:#f5a623;color:#111;display:grid;place-items:center;font-size:25px;font-weight:900}.sub,.muted{color:var(--muted)}.sub{font-size:12px;margin-top:4px}.pill{border:1px solid var(--line);padding:7px 11px;border-radius:99px;color:var(--amber);font-size:12px}.notice{background:#2a2112;border:1px solid #71551f;color:#f6d99a;padding:12px 15px;border-radius:12px;margin-bottom:18px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:linear-gradient(145deg,#141f32,#0f1726);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.label{font-size:11px;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}.value{font-size:25px;font-weight:750;margin:10px 0 5px}.small{font-size:12px;color:var(--muted)}.section{margin-top:18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.sectionhead h2{font-size:16px;margin:0}.tag{font-size:11px;padding:5px 8px;border-radius:7px;background:#1b2a40;color:#a9c7ed}.chart{height:230px;display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(0deg,transparent 0 44px,#223149 45px),repeating-linear-gradient(90deg,transparent 0 75px,#223149 76px);border:1px dashed #34445d;border-radius:12px;color:var(--muted);padding:20px}.chart strong{display:block;color:#dce8f7;margin-bottom:7px}.two{display:grid;grid-template-columns:1.3fr .7fr;gap:14px}.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.rule{border:1px solid var(--line);background:#101a2a;border-radius:12px;padding:12px}.rule b{display:block;margin-bottom:7px}.rule span{display:block;color:var(--muted);font-size:11px;line-height:1.6}.long{color:var(--green)}.short{color:var(--red)}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;padding:24px;color:var(--muted)}footer{padding:22px 0;color:var(--muted);font-size:11px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.rules{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.wrap{padding:16px}.top{align-items:flex-start}.grid{gap:9px}.card{padding:13px}.value{font-size:21px}.rules{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">MVP · DATA MODE</span></header>
+<div class="notice"><strong>Mode observasi.</strong> Belum terhubung ke market-data provider dan tidak melakukan transaksi. Jangan menganggap tanda “—” sebagai nilai pasar.</div>
+<section class="grid">
+<div class="card"><div class="label">BTC / USDT</div><div class="value">—</div><div class="small">Live price · menunggu feed</div></div>
+<div class="card"><div class="label">Aggregate Open Interest</div><div class="value">—</div><div class="small">USD · lintas bursa</div></div>
+<div class="card"><div class="label">Funding Rate</div><div class="value">—</div><div class="small">BTC perpetual · agregat</div></div>
+<div class="card"><div class="label">Top Trader Position Ratio</div><div class="value">—</div><div class="small">OI-weighted · bukan account ratio</div></div>
+</section>
+<section class="section two">
+<div class="card"><div class="sectionhead"><h2>BTC Price vs Open Interest</h2><span class="tag">Dual axis · 1Y / 24H</span></div><div class="chart"><div><strong>Chart menunggu data historis yang sepadan</strong>Harga BTC dan OI harus memakai timestamp serta cakupan bursa yang sama.</div></div></div>
+<div class="card"><div class="sectionhead"><h2>Market state</h2><span class="tag">24H focus</span></div><table><tbody><tr><td>Price direction</td><td>—</td></tr><tr><td>OI direction</td><td>—</td></tr><tr><td>Funding direction</td><td>—</td></tr><tr><td>Active rule</td><td>—</td></tr><tr><td>Ratio classification</td><td>—</td></tr><tr><td>Signal status</td><td>Waiting for feed</td></tr></tbody></table></div>
+</section>
+<section class="section card"><div class="sectionhead"><h2>Eight-rule strategy engine</h2><span class="tag">Raw signal + ratio filter</span></div><div class="rules">
+<div class="rule"><b class="long">Rule 1 · LONG</b><span>Harga naik · OI naik<br>Funding positif</span></div>
+<div class="rule"><b class="long">Rule 2 · LONG</b><span>Harga naik · OI naik<br>Funding negatif</span></div>
+<div class="rule"><b>Rule 3 · Caution</b><span>Harga naik · OI turun<br>Funding positif</span></div>
+<div class="rule"><b>Rule 4 · Wait</b><span>Harga naik · OI turun<br>Funding negatif</span></div>
+<div class="rule"><b>Rule 5 · Caution</b><span>Harga turun · OI turun<br>Funding negatif</span></div>
+<div class="rule"><b class="short">Rule 6 · SHORT*</b><span>Harga turun · OI turun<br>Funding positif</span></div>
+<div class="rule"><b class="short">Rule 7 · SHORT review</b><span>Harga turun · OI naik<br>Funding negatif</span></div>
+<div class="rule"><b class="short">Rule 8 · SHORT review</b><span>Harga turun · OI naik<br>Funding positif</span></div>
+</div><p class="small">*Rule 6 memerlukan konfirmasi. Rule 7–8 dievaluasi, bukan entry otomatis. Semua raw signal tetap masuk jurnal.</p></section>
+<section class="section two">
+<div class="card"><div class="sectionhead"><h2>Top Trader ratio bands</h2><span class="tag">Agreed thresholds</span></div><table><thead><tr><th>Rasio LONG/SHORT</th><th>Interpretasi</th></tr></thead><tbody><tr><td>&gt; 1,20</td><td class="long">LONG dominan kuat</td></tr><tr><td>1,01–1,20</td><td class="long">LONG dominan</td></tr><tr><td>1,00</td><td>Seimbang</td></tr><tr><td>0,80–0,99</td><td class="short">SHORT dominan</td></tr><tr><td>&lt; 0,80</td><td class="short">SHORT dominan kuat</td></tr></tbody></table><p class="small">Rasio hanya filter kepadatan posisi, bukan pemicu entry mandiri.</p></div>
+<div class="card"><div class="sectionhead"><h2>Signal journal</h2><span class="tag">Append-only</span></div><div class="empty">Belum ada sinyal tersimpan.<br>Jurnal aktif setelah feed tervalidasi.</div></div>
+</section>
+<footer>BTC Trading Intelligence MVP · Simulation only · No exchange execution · Data source integration pending</footer>
+</main></body></html>
