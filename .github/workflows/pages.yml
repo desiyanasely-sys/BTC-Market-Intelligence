@@ -16,18 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch Top Trader Position Ratio (server-side)
-        env:
-          BINANCE_API_KEY: ${{ secrets.BINANCE_API_KEY }}
+      - name: Confirm optional Top Trader feed is disabled
         run: |
-          mkdir -p web/data
-          if [ -z "$BINANCE_API_KEY" ]; then
-            echo "[]" > web/data/top_trader_position_ratio.json
-            echo "::warning::BINANCE_API_KEY is not configured; Top Trader Position Ratio will remain unavailable."
-          elif ! curl --fail --silent --show-error -H "X-MBX-APIKEY: $BINANCE_API_KEY" "https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=BTCUSDT&period=1h&limit=30" -o web/data/top_trader_position_ratio.json; then
-            echo "[]" > web/data/top_trader_position_ratio.json
-            echo "::warning::Binance top trader position ratio request failed."
-          fi
+          echo "Top Trader Position Ratio is optional and disabled."
+          echo "Dashboard uses public market data only; no Binance API key is required."
       - uses: actions/configure-pages@v5
         with:
           enablement: true
