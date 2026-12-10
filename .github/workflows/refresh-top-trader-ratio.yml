@@ -1,0 +1,44 @@
+name: Refresh BTC Top Trader Position Ratio
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-top-trader-ratio
+  cancel-in-progress: true
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dashboard branch
+        uses: actions/checkout@v4
+        with:
+          ref: mvp/btc-trading-intelligence-v1
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fetch Binance top trader position ratio
+        env:
+          BINANCE_API_KEY: ${{ secrets.BINANCE_API_KEY }}
+        run: |
+          if [ -z "$BINANCE_API_KEY" ]; then
+            echo "::warning::Add BINANCE_API_KEY in repository Actions secrets to enable this data feed."
+            exit 0
+          fi
+          mkdir -p web/data
+          curl --fail --silent --show-error \
+            -H "X-MBX-APIKEY: $BINANCE_API_KEY" \
+            "https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=BTCUSDT&period=1h&limit=30" \
+            -o web/data/top_trader_position_ratio.json
+          python -m json.tool web/data/top_trader_position_ratio.json > /dev/null
+      - name: Commit refreshed snapshot
+        run: |
+          if git diff --quiet -- web/data/top_trader_position_ratio.json; then
+            echo "No data change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/top_trader_position_ratio.json
+          git commit -m "Refresh Binance top trader position ratio snapshot"
+          git push origin HEAD:mvp/btc-trading-intelligence-v1
