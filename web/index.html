@@ -520,7 +520,7 @@ async function refresh(){
   $("topRatio").className="value pending";
   $("topRatioMeta").textContent="Tidak memakai API key Binance. Fitur opsional; tidak memengaruhi klasifikasi inti.";
   $("topRatioState").textContent="Nonaktif · diabaikan";
-  $("price").textContent=money(price);$("priceMeta").textContent="Mark "+money(mark)+" · Binance perpetual";
+  $("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");$("priceMeta").textContent="Mark "+money(mark)+" · Binance perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
   $("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=money(oiUsd)+" estimasi nilai posisi terbuka";
   $("funding").textContent=(fund*100).toFixed(4)+"%";$("funding").className="value "+(fund>=0?"long":"short");
   $("fundingMeta").textContent=fund>=0?"Positif · long membayar short":"Negatif · short membayar long";
