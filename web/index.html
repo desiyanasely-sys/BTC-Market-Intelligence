@@ -182,6 +182,36 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  .dash-left>.card:first-child .small{font-size:9px!important}
  .market-summary{margin-top:1px!important;padding:10px!important}
 }
+</style><style id="compact-btc-metrics">
+.btc-price-card{padding:12px!important;border-radius:13px!important;background:linear-gradient(145deg,#101f31,#0a1421)!important}
+.btc-price-card .label{font-size:9px;letter-spacing:.11em}
+.btc-price-card #price{font-size:clamp(25px,3vw,32px)!important;margin:7px 0 2px!important}
+.btc-price-card #priceMeta{font-size:11px!important}
+.metric-stack{display:grid;grid-template-columns:1fr;gap:6px;margin:0}
+.metric-stack .card{display:grid;grid-template-columns:31px minmax(0,1fr) auto;align-items:center;gap:9px;padding:7px 10px!important;min-height:49px;border-radius:12px!important;background:linear-gradient(100deg,#111e2e,#0b1522)!important}
+.metric-icon{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#26384e,#111d2d);color:#d9e8f8;font-size:15px;border:1px solid #34485f}
+.metric-stack .label{font-size:9px!important;letter-spacing:.02em;text-transform:none;color:#d6e0eb;font-weight:550;line-height:1.25}
+.metric-stack .value{font-size:14px!important;margin:2px 0 0!important;line-height:1.15}
+.metric-stack .small{font-size:8px!important;line-height:1.2;max-width:125px;text-align:right}
+.metric-stack .metric-copy{min-width:0}
+.metric-stack .metric-value{justify-self:end;text-align:right;min-width:0}
+.metric-stack .card[data-metric="oi"] .value,.metric-stack .card[data-metric="funding"] .value,.metric-stack .card[data-metric="change"] .value,.metric-stack .card[data-metric="volume"] .value{white-space:nowrap}
+.metric-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:1px}
+.metric-secondary .card{padding:8px!important;border-radius:10px!important;min-width:0}
+.metric-secondary .label{font-size:8px!important;line-height:1.3}
+.metric-secondary .value{font-size:12px!important;margin:4px 0 2px!important}
+.metric-secondary .small{font-size:8px!important;line-height:1.35}
+@media(max-width:760px){
+ .btc-price-card{padding:10px 11px!important}
+ .btc-price-card #price{font-size:25px!important}
+ .metric-stack{gap:5px}
+ .metric-stack .card{min-height:45px;padding:6px 8px!important;grid-template-columns:28px minmax(0,1fr) auto;gap:7px}
+ .metric-icon{width:26px;height:26px;font-size:13px}
+ .metric-stack .label{font-size:8px!important}
+ .metric-stack .value{font-size:13px!important}
+ .metric-stack .small{font-size:7px!important}
+ .metric-secondary{gap:5px}
+}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -255,10 +285,18 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  const right=document.createElement("aside");right.className="dash-rules";
  const bottom=document.createElement("div");bottom.className="dash-journal";
  const extra=document.createElement("div");extra.className="dash-extra";
- const price=metrics.querySelector(".card");
+ const cards=[...metrics.querySelectorAll(":scope > .card")];
+ const price=cards[0],oiCard=cards[1],fundCard=cards[2],aggregateCard=cards[3],topCard=cards[4],changeCard=cards[5],oiHistCard=cards[6],nextFundCard=cards[7];
+ price.classList.add("btc-price-card");
+ const metricStack=document.createElement("div");metricStack.className="metric-stack";
+ const decorateMetric=(card,key,icon)=>{if(!card)return;card.dataset.metric=key;const label=card.querySelector(".label"),value=card.querySelector(".value"),small=card.querySelector(".small");const copy=document.createElement("div");copy.className="metric-copy";if(label)copy.append(label);if(value)copy.append(value);const val=document.createElement("div");val.className="metric-value";if(small)val.append(small);card.innerHTML='<span class="metric-icon">'+icon+'</span>';card.append(copy,val);metricStack.append(card)};
+ decorateMetric(oiCard,"oi","♧");decorateMetric(fundCard,"funding","％");decorateMetric(changeCard,"change","▥");
+ const volumeCard=document.createElement("div");volumeCard.className="card";volumeCard.dataset.metric="volume";volumeCard.innerHTML='<span class="metric-icon">▥</span><div class="metric-copy"><div class="label">Volume 24J</div><div class="value" id="volume24">—</div></div><div class="metric-value"><div class="small" id="volume24Meta">Binance Futures</div></div>';metricStack.append(volumeCard);
+ const secondary=document.createElement("div");secondary.className="metric-secondary";
+ [aggregateCard,topCard,oiHistCard,nextFundCard].forEach(card=>{if(card)secondary.append(card)});
  const market=document.createElement("section");market.className="card market-summary";
  market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short · Binance Global</span><span id="marketRatioLabel">Memuat…</span></div><div class="market-ratio-values"><span class="long" id="marketLongPct">LONG —</span><span class="short" id="marketShortPct">SHORT —</span></div><div class="market-ratio-bar"><span id="marketLongBar" style="width:50%;background:#16d995"></span><span id="marketShortBar" style="width:50%;background:#ff637b"></span></div><div class="market-ratio-note" id="marketRatioNote">Akun Binance USDⓈ-M Futures · interval 1 jam.</div>';
- left.append(price,metrics,market);
+ left.append(price,metricStack,market,secondary);
  center.append(chart);
  right.append(rule);
  bottom.append(journal);
@@ -393,6 +431,8 @@ async function refresh(){
   $("fundingMeta").textContent=fund>=0?"Positif · long membayar short":"Negatif · short membayar long";
   $("change24").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("change24").className="value "+(change>=0?"long":"short");
   $("changeMeta").textContent="24 jam · "+signDir(change);
+  if($("volume24"))$("volume24").textContent=money(Number(ticker.quoteVolume));
+  if($("volume24Meta"))$("volume24Meta").textContent="Quote volume · 24 jam";
   $("priceDir").textContent=signDir(change);
   $("fundDir").textContent=fund>0?"Positif":fund<0?"Negatif":"Netral";
   $("nextFunding").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
