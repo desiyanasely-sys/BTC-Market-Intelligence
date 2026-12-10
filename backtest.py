@@ -428,6 +428,30 @@ def main():
     end_ms = int((time.time() * 1000) // BAR_MS * BAR_MS)
     start_ms = end_ms - DAYS * 86400000
     bars, funding, coverage = load_data(start_ms, end_ms)
+    # Journal every classified 24H observation, including WAIT and pending Rule 6.
+    signal_journal = []
+    for i in range(1, len(bars) - 1):
+        item = classify_rule(i, bars, funding)
+        if item is not None:
+            signal_journal.append({
+                "signal_time_utc": item["signal_time_utc"],
+                "rule": item["rule"],
+                "price_direction": item["price_direction"],
+                "oi_direction": item["oi_direction"],
+                "funding_sign": item["funding_sign"],
+                "funding_rate": item["funding_rate_at_signal"],
+                "classification": item["side"],
+                "eligibility": item["status"],
+                "reference_close": bars[i]["close"],
+                "oi_contracts": bars[i]["oi_contracts"],
+            })
+    rule_counts = {str(rule): sum(row["rule"] == rule for row in signal_journal) for rule in range(1, 9)}
+    with open("signal_journal.csv", "w", newline="", encoding="utf-8") as f:
+        fields = ["signal_time_utc", "rule", "price_direction", "oi_direction", "funding_sign", "funding_rate", "classification", "eligibility", "reference_close", "oi_contracts"]
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(signal_journal)
+
     scenarios = {"LONG_ONLY": {"LONG"}, "SHORT_ONLY": {"SHORT"}, "COMBINED": {"LONG", "SHORT"}}
     scenario_results = {}
     scenario_trades = {}
@@ -437,7 +461,7 @@ def main():
         scenario_results[name] = summarize(trades, coverage)
     result = scenario_results["COMBINED"]
     result["scenario_comparison"] = {name: {key: value for key, value in r.items() if key != "scenario_comparison"} for name, r in scenario_results.items()}
-    result["requested_history_days"] = DAYS
+    result["rule_signal_counts"] = rule_counts\n    result["total_classified_observations"] = len(signal_journal)\n    result["requested_history_days"] = DAYS
     result["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
     with open("backtest_summary.json", "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
@@ -448,7 +472,7 @@ def main():
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()
             writer.writerows(trades)
-    print(json.dumps({"data_coverage": coverage, "scenario_comparison": {name: {"closed_trades": r["closed_trades"], "open_unresolved_positions": r["open_unresolved_positions"], "wins": r["wins"], "losses": r["losses"], "win_rate_pct": r["win_rate_pct"], "profit_factor": r["profit_factor"], "total_net_margin_return_pct_fixed_margin_per_trade": r["total_net_margin_return_pct_fixed_margin_per_trade"], "max_drawdown_pct_fixed_margin_equity": r["max_drawdown_pct_fixed_margin_equity"], "take_profits": r["take_profits"], "stop_losses": r["stop_losses"]} for name, r in scenario_results.items()}}, indent=2))
+    print(json.dumps({"data_coverage": coverage, "rule_signal_counts": rule_counts, "total_classified_observations": len(signal_journal), "scenario_comparison": {name: {"closed_trades": r["closed_trades"], "open_unresolved_positions": r["open_unresolved_positions"], "wins": r["wins"], "losses": r["losses"], "win_rate_pct": r["win_rate_pct"], "profit_factor": r["profit_factor"], "total_net_margin_return_pct_fixed_margin_per_trade": r["total_net_margin_return_pct_fixed_margin_per_trade"], "max_drawdown_pct_fixed_margin_equity": r["max_drawdown_pct_fixed_margin_equity"], "take_profits": r["take_profits"], "stop_losses": r["stop_losses"]} for name, r in scenario_results.items()}}, indent=2))
 
 
 if __name__ == "__main__":
