@@ -303,6 +303,19 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  .dash-left .metric-secondary>.card .value{font-size:13px!important}
  .dash-left .metric-secondary>.card .small{font-size:7px!important;max-width:120px!important}
 }
+</style><style id="btc-news-styles">
+.btc-news-list{display:grid;grid-template-columns:1fr;gap:0;margin-top:8px}
+.btc-news-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line);align-items:start}
+.btc-news-item:last-child{border-bottom:0}
+.btc-news-item a{color:var(--text);font-size:12px;font-weight:700;line-height:1.45;text-decoration:none}
+.btc-news-item a:hover{color:var(--cyan)}
+.btc-news-item .btc-news-meta{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.4}
+.btc-news-item .btc-news-summary{font-size:10px;color:#b4c3d5;line-height:1.45;margin-top:4px}
+.btc-news-item .btc-news-source{font-size:9px;color:#8fbef0;white-space:nowrap}
+#btcNews .sectionhead{align-items:center}
+#btcNews .sectionhead .actions{align-items:center}
+#btcNews .btn{padding:6px 9px;font-size:9px}
+@media(max-width:760px){.btc-news-item{padding:10px 1px}.btc-news-item a{font-size:11px}.btc-news-item .btc-news-summary{font-size:9px}}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -350,6 +363,12 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  <div class="actions"><button class="btn" id="riskCancel">Batal</button><button class="btn" id="riskSave">Simpan SL / TP</button></div></div>
 </div>
 </section>
+<section class="section card" id="btcNews">
+<div class="sectionhead"><h2>BTC News · Berita Bitcoin</h2><div class="actions"><span class="tag" id="btcNewsUpdated">Memuat feed…</span><button class="btn" id="btcNewsRefresh" type="button">Refresh</button></div></div>
+<p class="small">Khusus berita Bitcoin/BTC dari CoinDesk, Cointelegraph Bitcoin, Bitcoin Magazine, dan The Block. Judul membuka artikel asli penerbit.</p>
+<div id="btcNewsStatus" class="small">Mengambil berita dari sumber publik…</div>
+<div id="btcNewsList" class="btc-news-list"><div class="empty">Memuat berita BTC…</div></div>
+</section>
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">5 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
 <div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Δ funding antar-refresh (30 dtk)</td><td id="fundChange">—</td></tr><tr><td>Kombinasi Price–OI–Funding</td><td id="comboState">Menunggu data lengkap</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Klasifikasi observasi · no orders</td></tr></tbody></table><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
@@ -384,6 +403,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  const rule=sections.find(x=>x.querySelector("h2")&&(x.querySelector("h2").textContent.includes("Status Rule")||x.querySelector("h2").textContent.includes("Delapan kombinasi")));
  const history=sections.find(x=>x.querySelector("#historyChart"));
  const journal=sections.find(x=>x.querySelector("#journal"));
+ const news=sections.find(x=>x.id==="btcNews");
  if(!metrics||!chart||!rule||!journal)return;
  const layout=document.createElement("div");layout.className="dashgrid";
  const left=document.createElement("aside");left.className="dash-left";
@@ -404,7 +424,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short · Binance Global</span><span id="marketRatioLabel">Memuat…</span></div><div class="market-ratio-values"><span class="long" id="marketLongPct">LONG —</span><span class="short" id="marketShortPct">SHORT —</span></div><div class="market-ratio-bar"><span id="marketLongBar" style="width:50%;background:#16d995"></span><span id="marketShortBar" style="width:50%;background:#ff637b"></span></div><div class="market-ratio-note" id="marketRatioNote">Akun Binance USDⓈ-M Futures · interval 1 jam.</div>';
  left.append(price,metricStack,secondary);
  metrics.remove();
- center.append(chart);
+ center.append(chart);if(news)center.append(news);
  right.append(market,rule);
  bottom.append(journal);
  if(history){extra.append(history)}
@@ -415,6 +435,51 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 })();
 </script>\n<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
+const BTC_NEWS_FEEDS=[
+ {name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss/tag/bitcoin"},
+ {name:"CoinDesk",url:"https://www.coindesk.com/arc/outboundfeeds/rss"},
+ {name:"Bitcoin Magazine",url:"https://bitcoinmagazine.com/feed"},
+ {name:"The Block",url:"https://www.theblock.co/rss.xml"}
+];
+const BTC_NEWS_MATCH=/\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b/i;
+function btcNewsText(html){const d=new DOMParser().parseFromString(String(html||""),"text/html");return(d.body.textContent||"").replace(/\\s+/g," ").trim()}
+function btcNewsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?"Waktu tidak tersedia":d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
+async function loadBTCNews(){
+ const list=$("btcNewsList"),status=$("btcNewsStatus"),updated=$("btcNewsUpdated");
+ if(!list)return;
+ status.textContent="Memperbarui feed berita BTC…";
+ const results=await Promise.allSettled(BTC_NEWS_FEEDS.map(async source=>{
+  const endpoint="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(source.url);
+  const response=await fetch(endpoint,{cache:"no-store"});
+  if(!response.ok)throw new Error(source.name+" HTTP "+response.status);
+  const data=await response.json();
+  if(data.status!=="ok"||!Array.isArray(data.items))throw new Error(source.name+" feed tidak valid");
+  return data.items.map(item=>({source:source.name,title:btcNewsText(item.title),summary:btcNewsText(item.description||item.content).slice(0,240),url:item.link,date:item.pubDate}))
+   .filter(item=>item.title&&item.url&&/^https?:\\/\\//i.test(item.url)&&BTC_NEWS_MATCH.test(item.title+" "+item.summary));
+ }));
+ const items=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
+ const unique=[...new Map(items.map(item=>[item.url,item])).values()].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);
+ list.replaceChildren();
+ if(unique.length){
+  unique.forEach(item=>{
+   const row=document.createElement("article");row.className="btc-news-item";
+   const body=document.createElement("div"),title=document.createElement("a"),meta=document.createElement("div"),summary=document.createElement("div");
+   title.href=item.url;title.target="_blank";title.rel="noopener noreferrer";title.textContent=item.title;
+   meta.className="btc-news-meta";meta.textContent=item.source+" · "+btcNewsDate(item.date);
+   body.append(title,meta);
+   if(item.summary){summary.className="btc-news-summary";summary.textContent=item.summary;body.append(summary)}
+   const source=document.createElement("span");source.className="btc-news-source";source.textContent="ARTIKEL ↗";
+   row.append(body,source);list.append(row);
+  });
+  status.textContent=unique.length+" berita BTC dari "+results.filter(r=>r.status==="fulfilled").length+" sumber berhasil dimuat. Hanya berita yang cocok dengan kata kunci Bitcoin/BTC ditampilkan.";
+ }else{
+  list.innerHTML='<div class="empty">Belum ada berita BTC yang berhasil dimuat. Coba refresh beberapa saat lagi.</div>';
+  status.textContent="Feed tidak mengembalikan artikel BTC. "+results.filter(r=>r.status==="rejected").length+" sumber gagal diakses; tidak ada berita rekaan yang ditampilkan.";
+ }
+ updated.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB";
+}
+$("btcNewsRefresh").addEventListener("click",loadBTCNews);
+
 const API="https://fapi.binance.com";
 const $=id=>document.getElementById(id);
 const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -733,5 +798,5 @@ renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoOpen=null;demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
 if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";
-refresh();loadGlobalLongShortRatio();loadMultiExchangeRatio();setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
+refresh();loadGlobalLongShortRatio();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
