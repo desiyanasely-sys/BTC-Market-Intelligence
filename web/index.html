@@ -468,7 +468,7 @@ async function loadBTCNews(){
  list.replaceChildren();
  if(unique.length){
   for(const item of unique){
-   const translated=await btcNewsTranslate(item.title+"\\n"+item.summary);const split=translated.split("\\n");const translatedTitle=split.shift()||item.title;const translatedSummary=split.join(" ").trim()||item.summary;
+   const translated=await btcNewsTranslate(item.title+"\n"+item.summary);const split=translated.split("\n");const translatedTitle=split.shift()||item.title;const translatedSummary=split.join(" ").trim()||item.summary;
    const row=document.createElement("article");row.className="btc-news-item";
    const body=document.createElement("div"),title=document.createElement("a"),meta=document.createElement("div"),summary=document.createElement("div");
    title.href=item.url;title.target="_blank";title.rel="noopener noreferrer";title.textContent=translatedTitle;
