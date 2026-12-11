@@ -592,7 +592,7 @@ function updateMarketSummary(change,oiChange,fund){
  if($("marketAnimal"))$("marketAnimal").textContent=animal;
 }
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
-async function get(path){const r=await fetch(API+path,{cache:"no-store"});if(!r.ok)throw new Error("Binance API "+r.status+" pada "+path);return r.json()}
+async function get(path){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(API+path,{cache:"no-store",signal:controller.signal});if(!r.ok)throw new Error("Binance API "+r.status+" pada "+path);return await r.json()}catch(e){if(e.name==="AbortError")throw new Error("Timeout 10 detik saat meminta "+path);throw e}finally{clearTimeout(timer)}}
 function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data historis belum tersedia.";return}
  const w=720,h=230,p=18,prices=rows.map(x=>x.price),ois=rows.map(x=>x.oi);
  const norm=a=>a.map(v=>v/a[0]*100),a=norm(prices),b=norm(ois);
@@ -724,87 +724,91 @@ function renderRSIDivergence(rawKlines,timeframe){
 const rsiNotifyButton=$("rsiNotifyEnable");
 if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
  if(!("Notification" in window)){ $("rsiNotifyState").textContent="Browser ini tidak mendukung notifikasi web.";return}
- try{const permission=await Notification.requestPermission();$("rsiNotifyState").textContent=permission==="granted"?"Notifikasi browser aktif selama website berjalan.":"Izin notifikasi tidak diberikan; alert tetap tampil di website."}
- catch(e){$("rsiNotifyState").textContent="Tidak dapat meminta izin notifikasi di browser ini."}
-});
-
-async function refresh(){
+ try{const permission=await Notification.requestPermission();$("rsiNotifyState").texasync function refresh(){
+ const requests=await Promise.allSettled([
+  get("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
+  get("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
+  get("/fapi/v1/openInterest?symbol=BTCUSDT"),
+  get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120"),
+  get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120")
+ ]);
+ const [ticker,premium,oi,klines,oiHist]=requests.map(x=>x.status==="fulfilled"?x.value:null);
+ const errors=requests.map((x,i)=>x.status==="rejected"?x.reason.message:null).filter(Boolean);
  try{
-  // Core market feeds must not be blocked by optional historical endpoints.
-  const [ticker,premium,oi,klines,oiHist]=await Promise.all([
-   get("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
-   get("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
-   get("/fapi/v1/openInterest?symbol=BTCUSDT"),
-   get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120").catch(e=>{console.warn("Historical klines unavailable:",e);return []}),
-   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120").catch(e=>{console.warn("Historical OI unavailable:",e);return []})
-  ]);
-  const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
-  demoLivePrice=price;renderDemoPosition();
-  const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
   $("topRatio").textContent="Nonaktif";
   $("topRatio").className="value pending";
   $("topRatioMeta").textContent="Tidak memakai API key Binance. Fitur opsional; tidak memengaruhi klasifikasi inti.";
   $("topRatioState").textContent="Nonaktif · diabaikan";
-  $("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");$("priceMeta").textContent="Mark "+money(mark)+" · Binance perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
-  $("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=money(oiUsd)+" estimasi nilai posisi terbuka";
-  $("funding").textContent=(fund*100).toFixed(4)+"%";$("funding").className="value "+(fund>=0?"long":"short");
-  $("fundingMeta").textContent=fund>=0?"Positif · long membayar short":"Negatif · short membayar long";
-  $("change24").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("change24").className="value "+(change>=0?"long":"short");
-  $("changeMeta").textContent="24 jam · "+signDir(change);
-  if($("volume24"))$("volume24").textContent=money(Number(ticker.quoteVolume));
-  if($("volume24Meta"))$("volume24Meta").textContent="Quote volume · 24 jam";
-  if(Array.isArray(klines)&&klines.length>=49){
+  let updated=0;
+  if(ticker){
+   const price=Number(ticker.lastPrice),change=Number(ticker.priceChangePercent);
+   if(Number.isFinite(price)&&price>0){
+    demoLivePrice=price;renderDemoPosition();
+    $("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");
+    $("priceMeta").textContent="Binance perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
+    $("change24").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("change24").className="value "+(change>=0?"long":"short");
+    $("changeMeta").textContent="24 jam · "+signDir(change);
+    if($("volume24"))$("volume24").textContent=money(Number(ticker.quoteVolume));
+    if($("volume24Meta"))$("volume24Meta").textContent="Quote volume · 24 jam";
+    $("priceDir").textContent=signDir(change);updated++;
+   }
+  }
+  let fund=null;
+  if(premium){
+   const mark=Number(premium.markPrice);fund=Number(premium.lastFundingRate);
+   if(Number.isFinite(fund)){
+    $("funding").textContent=(fund*100).toFixed(4)+"%";$("funding").className="value "+(fund>=0?"long":"short");
+    $("fundingMeta").textContent=fund>=0?"Positif · long membayar short":"Negatif · short membayar long";
+    $("fundDir").textContent=fund>0?"Positif":fund<0?"Negatif":"Netral";
+    $("nextFunding").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
+    $("nextFundingMeta").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleString("id-ID"):"Waktu funding tidak tersedia";
+    $("fundChange").textContent=previousFunding===null?"Menunggu sampel berikutnya":((fund-previousFunding)*100).toFixed(5)+" poin persentase sejak refresh sebelumnya";
+    previousFunding=fund;updated++;
+   }
+   if(Number.isFinite(mark)&&mark>0)$("priceMeta").textContent+=" · Mark "+money(mark);
+  }
+  if(oi&&premium){
+   const oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice);
+   if(Number.isFinite(oiContracts)&&Number.isFinite(mark)){
+    $("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=money(oiContracts*mark)+" estimasi nilai posisi terbuka";updated++;
+   }
+  }
+  if(Array.isArray(klines)&&klines.length>=49&&$("volume24")){
    const completed=klines.slice(0,-1),current=completed.slice(-24),previous=completed.slice(-48,-24);
    const currentVol=current.reduce((sum,k)=>sum+Number(k[7]||0),0),previousVol=previous.reduce((sum,k)=>sum+Number(k[7]||0),0);
    if(previousVol>0){const volumePct=(currentVol/previousVol-1)*100;$("volume24").className="value "+(volumePct>=0?"long":"short");$("volume24Meta").textContent=(volumePct>=0?"+":"")+volumePct.toFixed(2)+"% vs 24 jam sebelumnya · Binance"}
   }
-  $("priceDir").textContent=signDir(change);
-  $("fundDir").textContent=fund>0?"Positif":fund<0?"Negatif":"Netral";
-  $("nextFunding").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
-  $("nextFundingMeta").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleString("id-ID"):"Waktu funding tidak tersedia";
-  $("fundChange").textContent=previousFunding===null?"Menunggu sampel berikutnya":((fund-previousFunding)*100).toFixed(5)+" poin persentase sejak refresh sebelumnya";
-  previousFunding=fund;
   if(Array.isArray(oiHist)&&oiHist.length>1){
    const recent=oiHist.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp)).slice(-25);
    const first=Number(recent[0].sumOpenInterestValue),last=Number(recent[recent.length-1].sumOpenInterestValue);
-   const pct=first?((last/first-1)*100):0;
-   oiPct24=pct;
-   $("oiChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";
-   $("oiChange").className="value "+(pct>=0?"long":"short");
-   $("oi").className="value "+(pct>=0?"long":"short");
-   $("oiChangeMeta").textContent="Perubahan sekitar 24H · Binance · "+recent.length+" titik";
-   $("oiDir").textContent=signDir(pct);
+   const pct=first?((last/first-1)*100):0;oiPct24=pct;
+   $("oiChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";$("oiChange").className="value "+(pct>=0?"long":"short");
+   $("oi").className="value "+(pct>=0?"long":"short");$("oiChangeMeta").textContent="Perubahan sekitar 24H · Binance · "+recent.length+" titik";
+   $("oiDir").textContent=signDir(pct);updated++;
   }
-  updateMarketSummary(change,oiPct24,fund);
-  const pDir=change>0?"up":change<0?"down":"flat";
-  const oDir=oiPct24===null?"unknown":oiPct24>0?"up":oiPct24<0?"down":"flat";
-  const fDir=fund>0?"positive":fund<0?"negative":"neutral";
-  const ruleMap={
-   "up|up|positive":["Rule 1","LONG eligible (konfirmasi tetap dicatat)"],
-   "up|up|negative":["Rule 2","LONG eligible (konfirmasi tetap dicatat)"],
-   "up|down|positive":["Rule 3","Tidak entry langsung · hindari mengejar LONG"],
-   "up|down|negative":["Rule 4","Tidak entry langsung · tunggu konfirmasi"],
-   "down|down|negative":["Rule 5","Tidak entry langsung · hindari mengejar SHORT"],
-   "down|down|positive":["Rule 6","SHORT candidate · menunggu konfirmasi teknikal"],
-   "down|up|negative":["Rule 7","SHORT eligible (waspadai short squeeze)"],
-   "down|up|positive":["Rule 8","SHORT eligible"]
-  };
-  const match=ruleMap[pDir+"|"+oDir+"|"+fDir];
-  $("comboState").textContent=match?match[0]+" · "+match[1]:"Belum terklasifikasi (data datar/netral/tidak lengkap)";
-  const currentRule=match?Number(match[0].replace("Rule ","")):null;
-  document.querySelectorAll(".rule-terminal .rule-line").forEach((row,index)=>{
-   const active=currentRule===index+1;
-   row.classList.toggle("rule-current",active);
-   const state=row.querySelector(".rule-state");
-   if(state)state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule");
-  });
-  const oiMap=new Map(oiHist.map(x=>[Number(x.timestamp),Number(x.sumOpenInterestValue)]));
-  const matched=klines.map(k=>({t:Number(k[0]),price:Number(k[4]),oi:oiMap.get(Number(k[0]))})).filter(x=>x.oi&&x.price);
-  if(matched.length>1)drawChart(matched);
-  else $("historyChart").textContent="Timestamp harga dan OI belum cocok; chart tidak menggabungkan data yang tidak sepadan.";
+  if(ticker&&premium&&Array.isArray(oiHist)&&oiHist.length>1){
+   const change=Number(ticker.priceChangePercent);
+   updateMarketSummary(change,oiPct24,fund);
+   const pDir=change>0?"up":change<0?"down":"flat";
+   const oDir=oiPct24===null?"unknown":oiPct24>0?"up":oiPct24<0?"down":"flat";
+   const fDir=fund>0?"positive":fund<0?"negative":"neutral";
+   const ruleMap={"up|up|positive":["Rule 1","LONG eligible (konfirmasi tetap dicatat)"],"up|up|negative":["Rule 2","LONG eligible (konfirmasi tetap dicatat)"],"up|down|positive":["Rule 3","Tidak entry langsung · hindari mengejar LONG"],"up|down|negative":["Rule 4","Tidak entry langsung · tunggu konfirmasi"],"down|down|negative":["Rule 5","Tidak entry langsung · hindari mengejar SHORT"],"down|down|positive":["Rule 6","SHORT candidate · menunggu konfirmasi teknikal"],"down|up|negative":["Rule 7","SHORT eligible (waspadai short squeeze)"],"down|up|positive":["Rule 8","SHORT eligible"]};
+   const match=ruleMap[pDir+"|"+oDir+"|"+fDir];
+   $("comboState").textContent=match?match[0]+" · "+match[1]:"Belum terklasifikasi (data datar/netral/tidak lengkap)";
+   const currentRule=match?Number(match[0].replace("Rule ","")):null;
+   document.querySelectorAll(".rule-terminal .rule-line").forEach((row,index)=>{const active=currentRule===index+1;row.classList.toggle("rule-current",active);const state=row.querySelector(".rule-state");if(state)state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule")});
+  }else $("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis yang lengkap.";
+  if(Array.isArray(klines)&&Array.isArray(oiHist)){
+   const oiMap=new Map(oiHist.map(x=>[Number(x.timestamp),Number(x.sumOpenInterestValue)]));
+   const matched=klines.map(k=>({t:Number(k[0]),price:Number(k[4]),oi:oiMap.get(Number(k[0]))})).filter(x=>x.oi&&x.price);
+   if(matched.length>1)drawChart(matched);
+   else $("historyChart").textContent="Timestamp harga dan OI belum cocok; chart tidak menggabungkan data yang tidak sepadan.";
+  }
   $("updatedAt").textContent=new Date().toLocaleTimeString("id-ID");
-  setFeed(true,"Feed Binance Futures aktif · BTCUSDT");
- }catch(e){setFeed(false,"Feed gagal diperbarui: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
+  if(updated===3)setFeed(true,"Feed utama Binance aktif · harga, OI, funding");
+  else if(updated>0)setFeed(false,"Data parsial: "+updated+"/3 metrik utama masuk. "+errors.join(" | "));
+  else setFeed(false,"Feed Binance gagal: "+errors.join(" | "));
+ }catch(e){setFeed(false,"Dashboard gagal memproses data: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
 }
 
 const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
