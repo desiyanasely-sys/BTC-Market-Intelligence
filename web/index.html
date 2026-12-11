@@ -739,7 +739,7 @@ if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
   $("topRatio").className="value pending";
   $("topRatioMeta").textContent="Tidak memakai API key Binance. Fitur opsional; tidak memengaruhi klasifikasi inti.";
   $("topRatioState").textContent="Nonaktif · diabaikan";
-  let updated=0;
+  let updated=0,coreUpdated=0;
   if(ticker){
    const price=Number(ticker.lastPrice),change=Number(ticker.priceChangePercent);
    if(Number.isFinite(price)&&price>0){
@@ -750,7 +750,7 @@ if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
     $("changeMeta").textContent="24 jam · "+signDir(change);
     if($("volume24"))$("volume24").textContent=money(Number(ticker.quoteVolume));
     if($("volume24Meta"))$("volume24Meta").textContent="Quote volume · 24 jam";
-    $("priceDir").textContent=signDir(change);updated++;
+    $("priceDir").textContent=signDir(change);updated++;coreUpdated++;
    }
   }
   let fund=null;
@@ -763,14 +763,14 @@ if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
     $("nextFunding").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
     $("nextFundingMeta").textContent=premium.nextFundingTime?new Date(premium.nextFundingTime).toLocaleString("id-ID"):"Waktu funding tidak tersedia";
     $("fundChange").textContent=previousFunding===null?"Menunggu sampel berikutnya":((fund-previousFunding)*100).toFixed(5)+" poin persentase sejak refresh sebelumnya";
-    previousFunding=fund;updated++;
+    previousFunding=fund;updated++;coreUpdated++;
    }
    if(Number.isFinite(mark)&&mark>0)$("priceMeta").textContent+=" · Mark "+money(mark);
   }
   if(oi&&premium){
    const oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice);
    if(Number.isFinite(oiContracts)&&Number.isFinite(mark)){
-    $("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=money(oiContracts*mark)+" estimasi nilai posisi terbuka";updated++;
+    $("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=money(oiContracts*mark)+" estimasi nilai posisi terbuka";updated++;coreUpdated++;
    }
   }
   if(Array.isArray(klines)&&klines.length>=49&&$("volume24")){
@@ -805,8 +805,8 @@ if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
    else $("historyChart").textContent="Timestamp harga dan OI belum cocok; chart tidak menggabungkan data yang tidak sepadan.";
   }
   $("updatedAt").textContent=new Date().toLocaleTimeString("id-ID");
-  if(updated===3)setFeed(true,"Feed utama Binance aktif · harga, OI, funding");
-  else if(updated>0)setFeed(false,"Data parsial: "+updated+"/3 metrik utama masuk. "+errors.join(" | "));
+  if(coreUpdated===3)setFeed(true,"Feed utama Binance aktif · harga, OI, funding");
+  else if(coreUpdated>0)setFeed(false,"Data parsial: "+coreUpdated+"/3 metrik utama masuk. "+errors.join(" | "));
   else setFeed(false,"Feed Binance gagal: "+errors.join(" | "));
  }catch(e){setFeed(false,"Dashboard gagal memproses data: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
 }
