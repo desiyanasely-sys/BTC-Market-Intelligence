@@ -376,7 +376,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
- <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · Unrealized PnL +$0.00</div></div><span class="tag">PAPER TRADING · 5x</span></div>
+ <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · 5x</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
  <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
  <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 5x.</div>
@@ -521,7 +521,7 @@ const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
 let previousFunding=null,oiPct24=null;
 let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false;
-let demoLivePrice=null,demoCandleTime=null,demoPendingSide=null;
+let demoLivePrice=null,demoCandleTime=null,demoPendingSide=null,demoFundingRate=0,demoNextFundingTime=null;
 function initCandleChart(){
  const el=$("btcCandleChart");
  if(!window.LightweightCharts){$("candleStatus").textContent="Library chart gagal dimuat";return}
@@ -732,6 +732,7 @@ async function refresh(){
   if(premium&&typeof premium==="object"){
    fund=Number(premium.lastFundingRate);
    if(Number.isFinite(fund)){
+    processDemoFunding(fund,Number(premium.nextFundingTime));
     $("funding").textContent=(fund*100).toFixed(4)+"%";$("funding").className="value "+(fund>=0?"long":"short");
     $("fundingMeta").textContent=fund>=0?"Positif · long membayar short":"Negatif · short membayar long";
     $("fundDir").textContent=fund>0?"Positif":fund<0?"Negatif":"Netral";
@@ -781,11 +782,15 @@ async function refresh(){
 
 const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
 let demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000);
+const DEMO_TAKER_FEE=0.0005,DEMO_SLIPPAGE=0.0002,DEMO_FUNDING_INTERVAL=8*60*60*1000;
 let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
-function getDemoUnrealizedPnl(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+(demoLivePrice-t.entryPrice)/t.entryPrice*Number(t.notional||0)*(t.side==="LONG"?1:-1),0)}
+function getDemoGrossUnrealizedPnl(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+(demoLivePrice-t.entryPrice)/t.entryPrice*Number(t.notional||0)*(t.side==="LONG"?1:-1),0)}
+function getDemoEstimatedCloseCosts(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.notional||0)*demoLivePrice/t.entryPrice*(Number(t.exitFeeRate??DEMO_TAKER_FEE)+Number(t.slippageRate??DEMO_SLIPPAGE)),0)}
+function getDemoUnrealizedPnl(){return getDemoGrossUnrealizedPnl()-getDemoEstimatedCloseCosts()+getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.fundingPnl||0),0)}
+function processDemoFunding(rate,nextTime){if(!Number.isFinite(rate)||!Number.isFinite(nextTime)||nextTime<=0)return;demoFundingRate=rate;demoNextFundingTime=nextTime;const now=Date.now();getOpenDemoTrades().forEach(t=>{if(!Number.isFinite(t.fundingNextTime))t.fundingNextTime=nextTime;while(t.fundingNextTime<=now){const mark=demoLivePrice||t.entryPrice,notional=Number(t.notional||0)*mark/t.entryPrice;t.fundingPnl=Number(t.fundingPnl||0)+notional*rate*(t.side==="LONG"?-1:1);t.fundingEvents=Number(t.fundingEvents||0)+1;t.fundingNextTime+=DEMO_FUNDING_INTERVAL;t.lastFundingRate=rate;}});saveDemo()}
 function getDemoEquity(){return demoBalance+getDemoUnrealizedPnl()}
 function getAvailableDemoMargin(){return Math.max(0,getDemoEquity()-getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0))}
 function findDemoTrade(id){return demoTrades.find(t=>String(t.id)===String(id)&&t.status==="OPEN")||null}
@@ -806,12 +811,12 @@ function renderDemoMarkers(){
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
- const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){detail.textContent="Modal terealisasi "+usd(demoBalance)+" · Unrealized PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized));detail.style.color=unrealized>=0?"#24d987":"#f46b75"}if(!box)return;
+ const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){detail.textContent="Modal setelah fee entry "+usd(demoBalance)+" · PnL bersih terbuka "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Est. biaya tutup "+usd(getDemoEstimatedCloseCosts());detail.style.color=unrealized>=0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
   const p=demoLivePrice||g.average,margin=g.rows.reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0);
-  const pnl=g.rows.reduce((sum,t)=>sum+(p-t.entryPrice)/t.entryPrice*t.notional*(g.side==="LONG"?1:-1),0);
+  const grossPnl=g.rows.reduce((sum,t)=>sum+(p-t.entryPrice)/t.entryPrice*t.notional*(g.side==="LONG"?1:-1),0),exitCosts=g.rows.reduce((sum,t)=>sum+t.notional*p/t.entryPrice*(Number(t.exitFeeRate??DEMO_TAKER_FEE)+Number(t.slippageRate??DEMO_SLIPPAGE)),0),funding=g.rows.reduce((sum,t)=>sum+Number(t.fundingPnl||0),0),pnl=grossPnl-exitCosts+funding;
   const pct=margin?pnl/margin*100:0,good=pnl>=0,color=good?"#24d987":"#f46b75";
   const liq=g.side==="LONG"?g.average*(1-1/g.leverage+.005):g.average*(1+1/g.leverage-.005);
   const markX=Math.max(5,Math.min(95,50+((p-g.average)/g.average)*900)),fillLeft=Math.min(50,markX),fillWidth=Math.max(1,Math.abs(markX-50));
@@ -841,15 +846,16 @@ function confirmDemoPosition(){
  const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
  if(!Number.isFinite(margin)||margin<10||margin>getAvailableDemoMargin()){alert("Margin minimal $10 dan total margin seluruh posisi terbuka tidak boleh melebihi saldo virtual tersedia ("+usd(getAvailableDemoMargin())+").");return}
- const now=Date.now(),entryPrice=demoLivePrice,side=demoPendingSide;
- const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl:null,tp:null,status:"OPEN"};
- demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+ const now=Date.now(),side=demoPendingSide,entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE),entryFee=notional*DEMO_TAKER_FEE;
+ const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
+ demoBalance-=entryFee;demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function closeDemoAtPrice(trade,exitPrice,reason){
- if(!trade||trade.status!=="OPEN")return;const sgn=trade.side==="LONG"?1:-1;
- let pnl=(exitPrice-trade.entryPrice)/trade.entryPrice*trade.notional*sgn;
- if(reason.startsWith("LIKUIDASI"))pnl=-((trade.margin??trade.notional)*(1-1/(trade.leverage||5)+.005));
- trade.status="CLOSED";trade.exitPrice=exitPrice;trade.exitTime=Date.now();trade.pnl=pnl;trade.closeReason=reason;demoBalance+=pnl;
+ if(!trade||trade.status!=="OPEN")return;const sgn=trade.side==="LONG"?1:-1,slip=Number(trade.slippageRate??DEMO_SLIPPAGE),effectiveExit=exitPrice*(trade.side==="LONG"?1-slip:1+slip);
+ let gross=(effectiveExit-trade.entryPrice)/trade.entryPrice*trade.notional*sgn;
+ if(reason.startsWith("LIKUIDASI"))gross=-((trade.margin??trade.notional)*(1-1/(trade.leverage||5)+.005));
+ const exitNotional=trade.notional*exitPrice/trade.entryPrice,exitFee=exitNotional*Number(trade.exitFeeRate??DEMO_TAKER_FEE),funding=Number(trade.fundingPnl||0),net=gross-exitFee+funding;
+ trade.status="CLOSED";trade.exitPrice=exitPrice;trade.effectiveExitPrice=effectiveExit;trade.exitTime=Date.now();trade.grossPnl=gross;trade.exitFee=exitFee;trade.pnl=net;trade.closeReason=reason;demoBalance+=net;
  saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function checkDemoExitConditions(){
