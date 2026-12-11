@@ -350,7 +350,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <div class="card"><div class="label">Open Interest · Binance</div><div class="value" id="oi">—</div><div class="small" id="oiMeta">Kontrak BTC dan nilai USD</div></div>
 <div class="card"><div class="label">Funding Rate · Binance</div><div class="value" id="funding">—</div><div class="small" id="fundingMeta">Funding rate terakhir</div></div>
 
-<div class="card"><div class="label">Multi-Exchange Long/Short Account Ratio</div><div class="value" id="topRatio">Memuat…</div><div class="small" id="topRatioMeta">Binance Global + Bybit · rasio akun, bukan Top Trader.</div></div>
+<div class="card"><div class="label">Multi-Exchange Long/Short Account Ratio</div><div class="value" id="topRatio">Memuat…</div><div class="small" id="topRatioMeta">Binance Global + Binance · rasio akun, bukan Top Trader.</div></div>
 <div class="card"><div class="label">Perubahan harga 24 jam</div><div class="value" id="change24">—</div><div class="small" id="changeMeta">Berdasarkan candle Binance Futures</div></div>
 <div class="card"><div class="label">OI historis Binance</div><div class="value" id="oiChange">—</div><div class="small" id="oiChangeMeta">Perubahan dari data historis 1 jam</div></div>
 <div class="card"><div class="label">Funding berikutnya</div><div class="value" id="nextFunding">—</div><div class="small" id="nextFundingMeta">Perkiraan waktu funding Binance</div></div>
@@ -513,7 +513,7 @@ async function loadBTCNews(){
  }
  updated.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB";
 }
-const API_HOSTS=["https://api.bybit.com"];
+const API_HOSTS=["https://fapi.binance.com"];
 const $=id=>document.getElementById(id);
 $("btcNewsRefresh").addEventListener("click",loadBTCNews);
 const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -549,11 +549,10 @@ function initCandleChart(){
 async function loadCandles(){
  if(candleRefreshBusy)return;candleRefreshBusy=true;
  try{
-  const interval=({"5m":"5","15m":"15","1h":"60","4h":"240","1d":"D"}[candleInterval]||"5");
-  const result=await get("/v5/market/kline?category=linear&symbol=BTCUSDT&interval="+interval+"&limit=240");
-  const rows=result&&result.list;
-  if(!Array.isArray(rows)||!rows.length)throw new Error("Data candle Bybit kosong");
-  const ordered=rows.slice().reverse();
+  const interval=({"5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1d"}[candleInterval]||"5m");
+  const rows=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+interval+"&limit=240");
+  if(!Array.isArray(rows)||!rows.length)throw new Error("Data candle Binance kosong");
+  const ordered=rows;
   renderRSIDivergence(ordered,candleInterval);
   const candles=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
   const volumes=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
@@ -562,9 +561,9 @@ async function loadCandles(){
    const last=candles[candles.length-1];renderDemoMarkers();demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
    $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
-   $("candleStatus").textContent="Live · Bybit Linear · "+candleInterval.toUpperCase();
+   $("candleStatus").textContent="Live · Binance USDⓈ-M Futures · "+candleInterval.toUpperCase();
   }
- }catch(e){$("candleStatus").textContent="Feed candle Bybit gagal: "+e.message}
+ }catch(e){$("candleStatus").textContent="Feed candle Binance gagal: "+e.message}
  finally{candleRefreshBusy=false}
 }
 
@@ -593,7 +592,7 @@ function updateMarketSummary(change,oiChange,fund){
  if($("marketAnimal"))$("marketAnimal").textContent=animal;
 }
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
-async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch("https://api.bybit.com"+path,{cache:"no-store",mode:"cors",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status+" dari Bybit");const data=await r.json();if(data.retCode!==0)throw new Error("Bybit "+data.retCode+": "+(data.retMsg||"API error"));return data.result}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses Bybit":e.message||"Gagal mengakses Bybit")}finally{clearTimeout(timer)}}
+async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch("https://fapi.binance.com"+path,{cache:"no-store",mode:"cors",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status+" dari Binance Futures");return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses Binance Futures":e.message||"Gagal mengakses Binance Futures")}finally{clearTimeout(timer)}}
 function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data historis belum tersedia.";return}
  const w=720,h=230,p=18,prices=rows.map(x=>x.price),ois=rows.map(x=>x.oi);
  const norm=a=>a.map(v=>v/a[0]*100),a=norm(prices),b=norm(ois);
@@ -604,24 +603,23 @@ function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data hi
 async function loadGlobalLongShortRatio(){
  const label=$("marketRatioLabel"),longEl=$("marketLongPct"),shortEl=$("marketShortPct"),longBar=$("marketLongBar"),shortBar=$("marketShortBar"),note=$("marketRatioNote");
  try{
-  const result=await get("/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=1h&limit=1");
-  const rows=result&&result.list;
+  const rows=await get("/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1");
   if(!Array.isArray(rows)||!rows.length)throw new Error("Data rasio akun kosong");
-  const row=rows[0],longPct=Number(row.buyRatio)*100,shortPct=Number(row.sellRatio)*100,ratio=Number(row.buyRatio)/Number(row.sellRatio);
-  if(!Number.isFinite(longPct)||!Number.isFinite(shortPct)||!Number.isFinite(ratio))throw new Error("Format rasio tidak valid");
+  const row=rows[0],longPct=Number(row.longAccount)*100,shortPct=Number(row.shortAccount)*100,ratio=Number(row.longShortRatio);
+  if(!Number.isFinite(longPct)||!Number.isFinite(shortPct)||!Number.isFinite(ratio))throw new Error("Format rasio Binance tidak valid");
   longEl.textContent="LONG "+longPct.toFixed(1)+"%";shortEl.textContent="SHORT "+shortPct.toFixed(1)+"%";
   longBar.style.width=longPct+"%";shortBar.style.width=shortPct+"%";label.textContent="L/S "+ratio.toFixed(3);
-  note.textContent="Bybit Linear · akun posisi 1H · "+new Date(Number(row.timestamp)).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB.";
+  note.textContent="Binance USDⓈ-M Futures · global account ratio 1H · "+new Date(Number(row.timestamp)).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB.";
  }catch(e){
   label.textContent="Tidak tersedia";longEl.textContent="LONG —";shortEl.textContent="SHORT —";longBar.style.width="50%";shortBar.style.width="50%";
-  note.textContent="Rasio akun Bybit tidak tersedia: "+e.message+". Tidak memengaruhi klasifikasi inti.";
+  note.textContent="Rasio akun Binance tidak tersedia: "+e.message+". Tidak memengaruhi klasifikasi inti.";
  }
 }
 
 async function loadMultiExchangeRatio(){
- $("topRatio").textContent="Bybit Linear";$("topRatio").className="value pending";
- $("topRatioMeta").textContent="Rasio lintas bursa dinonaktifkan sementara; data utama tetap Bybit.";
- $("topRatioState").textContent="Bybit sebagai sumber utama";
+ $("topRatio").textContent="Tidak digunakan";$("topRatio").className="value pending";
+ $("topRatioMeta").textContent="Rasio multi-exchange dinonaktifkan; data inti strategi hanya Binance.";
+ $("topRatioState").textContent="Tidak digunakan dalam klasifikasi inti";
 }
 
 // RSI(14) and confirmed regular divergence detection on completed 1H candles.
@@ -707,67 +705,78 @@ if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
 });
 async function refresh(){
  const requests=await Promise.allSettled([
-  get("/v5/market/tickers?category=linear&symbol=BTCUSDT"),
-  get("/v5/market/open-interest?category=linear&symbol=BTCUSDT&intervalTime=1h&limit=25"),
-  get("/v5/market/kline?category=linear&symbol=BTCUSDT&interval=60&limit=120")
+  get("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
+  get("/fapi/v1/openInterest?symbol=BTCUSDT"),
+  get("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
+  get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25"),
+  get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120")
  ]);
- const [tickerResult,oiResult,klineResult]=requests.map(x=>x.status==="fulfilled"?x.value:null);
+ const [ticker,oiNow,premium,oiRowsRaw,klines]=requests.map(x=>x.status==="fulfilled"?x.value:null);
  const errors=requests.map(x=>x.status==="rejected"?x.reason.message:null).filter(Boolean);
  try{
-  $("topRatio").textContent="Bybit Linear";$("topRatio").className="value pending";
-  $("topRatioMeta").textContent="Sumber data utama Bybit Linear BTCUSDT. Rasio akun opsional.";
-  $("topRatioState").textContent="Sumber utama Bybit";
-  const ticker=tickerResult&&tickerResult.list&&tickerResult.list[0],oiRows=oiResult&&oiResult.list,klines=klineResult&&klineResult.list;
-  let coreUpdated=0,fund=null,change=null;
-  if(ticker){
-   const price=Number(ticker.lastPrice);change=Number(ticker.price24hPcnt)*100;fund=Number(ticker.fundingRate);
+  $("topRatio").textContent="Binance Futures";$("topRatio").className="value pending";
+  $("topRatioMeta").textContent="Rasio akun Binance bersifat konteks tambahan, bukan pengganti OI.";
+  $("topRatioState").textContent="Binance sebagai sumber data utama";
+  const oiRows=Array.isArray(oiRowsRaw)?oiRowsRaw.map(x=>({timestamp:Number(x.timestamp),openInterest:Number(x.sumOpenInterest),openInterestValue:Number(x.sumOpenInterestValue)})):null;
+  let coreUpdated=0,fund=null,change=null,oiPct=null;
+  if(ticker&&typeof ticker==="object"){
+   const price=Number(ticker.lastPrice);change=Number(ticker.priceChangePercent);
    if(Number.isFinite(price)&&price>0&&Number.isFinite(change)){
     demoLivePrice=price;renderDemoPosition();$("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");
-    $("priceMeta").textContent="Bybit Linear perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
+    $("priceMeta").textContent="Binance USDⓈ-M perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
     $("change24").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("change24").className="value "+(change>=0?"long":"short");
     $("changeMeta").textContent="24 jam · "+signDir(change);$("priceDir").textContent=signDir(change);
-    $("volume24").textContent=money(Number(ticker.turnover24h));$("volume24Meta").textContent="Turnover USDT · 24 jam · Bybit";coreUpdated++;
+    $("volume24").textContent=money(Number(ticker.quoteVolume));$("volume24Meta").textContent="Quote volume USDT · 24 jam · Binance";coreUpdated++;
    }
+  }
+  if(premium&&typeof premium==="object"){
+   fund=Number(premium.lastFundingRate);
    if(Number.isFinite(fund)){
     $("funding").textContent=(fund*100).toFixed(4)+"%";$("funding").className="value "+(fund>=0?"long":"short");
     $("fundingMeta").textContent=fund>=0?"Positif · long membayar short":"Negatif · short membayar long";
     $("fundDir").textContent=fund>0?"Positif":fund<0?"Negatif":"Netral";
-    $("nextFunding").textContent=ticker.nextFundingTime?new Date(Number(ticker.nextFundingTime)).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
-    $("nextFundingMeta").textContent=ticker.nextFundingTime?new Date(Number(ticker.nextFundingTime)).toLocaleString("id-ID"):"Waktu funding tidak tersedia";
+    $("nextFunding").textContent=premium.nextFundingTime?new Date(Number(premium.nextFundingTime)).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"—";
+    $("nextFundingMeta").textContent=premium.nextFundingTime?new Date(Number(premium.nextFundingTime)).toLocaleString("id-ID"):"Waktu funding tidak tersedia";
     $("fundChange").textContent=previousFunding===null?"Menunggu sampel berikutnya":((fund-previousFunding)*100).toFixed(5)+" poin persentase sejak refresh sebelumnya";previousFunding=fund;coreUpdated++;
    }
-   const oiContracts=Number(ticker.openInterest),mark=Number(ticker.markPrice);
-   if(Number.isFinite(oiContracts)&&oiContracts>0){$("oi").textContent=fmt(oiContracts,2)+" BTC";$("oiMeta").textContent=Number.isFinite(mark)&&mark>0?money(oiContracts*mark)+" estimasi nilai posisi terbuka · Bybit":"Open interest kontrak · Bybit";coreUpdated++}
+  }
+  if(oiNow&&Number.isFinite(Number(oiNow.openInterest))&&Number(oiNow.openInterest)>0){
+   const oiContracts=Number(oiNow.openInterest),mark=Number(premium&&premium.markPrice);
+   $("oi").textContent=fmt(oiContracts,2)+" BTC";
+   $("oiMeta").textContent=Number.isFinite(mark)&&mark>0?money(oiContracts*mark)+" estimasi nilai posisi terbuka · Binance":"Open interest kontrak · Binance";
+   coreUpdated++;
   }
   if(Array.isArray(klines)&&klines.length>=49){
-   const ordered=klines.slice().reverse(),closed=ordered.slice(0,-1),current=closed.slice(-24),previous=closed.slice(-48,-24);
-   const cv=current.reduce((sum,k)=>sum+Number(k[6]||0),0),pv=previous.reduce((sum,k)=>sum+Number(k[6]||0),0);
-   if(pv>0){const pct=(cv/pv-1)*100;$("volume24").className="value "+(pct>=0?"long":"short");$("volume24Meta").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"% turnover vs 24 jam sebelumnya · Bybit"}
+   const closed=klines.slice(0,-1),current=closed.slice(-24),previous=closed.slice(-48,-24);
+   const cv=current.reduce((sum,k)=>sum+Number(k[7]||0),0),pv=previous.reduce((sum,k)=>sum+Number(k[7]||0),0);
+   if(pv>0){const pct=(cv/pv-1)*100;$("volume24").className="value "+(pct>=0?"long":"short");$("volume24Meta").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"% quote volume vs 24 jam sebelumnya · Binance"}
   }
   if(Array.isArray(oiRows)&&oiRows.length>1){
-   const recent=oiRows.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp)).slice(-25);
-   const first=Number(recent[0].openInterest),last=Number(recent[recent.length-1].openInterest),pct=first?((last/first-1)*100):0;oiPct24=pct;
-   $("oiChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"%";$("oiChange").className="value "+(pct>=0?"long":"short");
-   $("oi").className="value "+(pct>=0?"long":"short");$("oiChangeMeta").textContent="Perubahan sekitar 24H · Bybit · "+recent.length+" titik";$("oiDir").textContent=signDir(pct);
+   const recent=oiRows.slice().sort((a,b)=>a.timestamp-b.timestamp).slice(-25);
+   const first=recent[0].openInterest,last=recent[recent.length-1].openInterest;
+   if(first>0){oiPct=(last/first-1)*100;oiPct24=oiPct;
+    $("oiChange").textContent=(oiPct>=0?"+":"")+oiPct.toFixed(2)+"%";$("oiChange").className="value "+(oiPct>=0?"long":"short");
+    $("oi").className="value "+(oiPct>=0?"long":"short");$("oiChangeMeta").textContent="Perubahan sekitar 24H · Binance · "+recent.length+" titik";$("oiDir").textContent=signDir(oiPct);
+   }
   }
-  if(ticker&&Array.isArray(oiRows)&&oiRows.length>1&&Number.isFinite(fund)&&Number.isFinite(change)){
-   updateMarketSummary(change,oiPct24,fund);
-   const pDir=change>0?"up":change<0?"down":"flat",oDir=oiPct24===null?"unknown":oiPct24>0?"up":oiPct24<0?"down":"flat",fDir=fund>0?"positive":fund<0?"negative":"neutral";
+  if(ticker&&oiNow&&Array.isArray(oiRows)&&oiRows.length>1&&Number.isFinite(fund)&&Number.isFinite(change)&&Number.isFinite(oiPct)){
+   updateMarketSummary(change,oiPct,fund);
+   const pDir=change>0?"up":change<0?"down":"flat",oDir=oiPct>0?"up":oiPct<0?"down":"flat",fDir=fund>0?"positive":fund<0?"negative":"neutral";
    const ruleMap={"up|up|positive":["Rule 1","LONG eligible (konfirmasi tetap dicatat)"],"up|up|negative":["Rule 2","LONG eligible (konfirmasi tetap dicatat)"],"up|down|positive":["Rule 3","Tidak entry langsung · hindari mengejar LONG"],"up|down|negative":["Rule 4","Tidak entry langsung · tunggu konfirmasi"],"down|down|negative":["Rule 5","Tidak entry langsung · hindari mengejar SHORT"],"down|down|positive":["Rule 6","SHORT candidate · menunggu konfirmasi teknikal"],"down|up|negative":["Rule 7","SHORT eligible (waspadai short squeeze)"],"down|up|positive":["Rule 8","SHORT eligible"]};
    const match=ruleMap[pDir+"|"+oDir+"|"+fDir];$("comboState").textContent=match?match[0]+" · "+match[1]:"Belum terklasifikasi (data datar/netral/tidak lengkap)";
    const currentRule=match?Number(match[0].replace("Rule ","")):null;
    document.querySelectorAll(".rule-terminal .rule-line").forEach((row,index)=>{const active=currentRule===index+1;row.classList.toggle("rule-current",active);const state=row.querySelector(".rule-state");if(state)state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule")});
-  }else $("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis yang lengkap.";
+  }else $("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis Binance yang lengkap.";
   if(Array.isArray(klines)&&Array.isArray(oiRows)){
-   const priceRows=klines.slice().reverse(),oiSorted=oiRows.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp));
-   const matched=priceRows.map(k=>{const t=Number(k[0]);let nearest=null,diff=Infinity;for(const item of oiSorted){const d=Math.abs(Number(item.timestamp)-t);if(d<diff){diff=d;nearest=item}}return {t,price:Number(k[4]),oi:nearest&&diff<3600000?Number(nearest.openInterest):null}}).filter(x=>x.oi>0&&x.price>0);
-   if(matched.length>1)drawChart(matched);else $("historyChart").textContent="Data historis harga dan OI Bybit belum memiliki titik waktu yang cocok.";
+   const priceRows=klines,oiSorted=oiRows.slice().sort((a,b)=>a.timestamp-b.timestamp);
+   const matched=priceRows.map(k=>{const t=Number(k[0]);let nearest=null,diff=Infinity;for(const item of oiSorted){const d=Math.abs(item.timestamp-t);if(d<diff){diff=d;nearest=item}}return {t,price:Number(k[4]),oi:nearest&&diff<3600000?nearest.openInterest:null}}).filter(x=>x.oi>0&&x.price>0);
+   if(matched.length>1)drawChart(matched);else $("historyChart").textContent="Data historis harga dan OI Binance belum memiliki titik waktu yang cocok.";
   }
   $("updatedAt").textContent=new Date().toLocaleTimeString("id-ID");
-  if(coreUpdated===3)setFeed(true,"Feed utama Bybit aktif · harga, OI, funding");
-  else if(coreUpdated>0)setFeed(false,"Data parsial Bybit: "+coreUpdated+"/3 metrik utama masuk. "+errors.join(" | "));
-  else setFeed(false,"Feed Bybit gagal: "+errors.join(" | "));
- }catch(e){setFeed(false,"Dashboard gagal memproses data Bybit: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
+  if(coreUpdated===3)setFeed(true,"Feed utama Binance Futures aktif · harga, OI, funding");
+  else if(coreUpdated>0)setFeed(false,"Data parsial Binance: "+coreUpdated+"/3 metrik utama masuk. "+errors.join(" | "));
+  else setFeed(false,"Feed Binance gagal: "+errors.join(" | "));
+ }catch(e){setFeed(false,"Dashboard gagal memproses data Binance: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
 }
 
 const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
