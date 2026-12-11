@@ -360,7 +360,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <div id="btcCandleChart" style="height:360px;width:100%;margin-top:12px"></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
 <div class="rsi-panel" id="rsiPanel">
- <div class="rsi-head"><div><div class="rsi-title">RSI DIVERGENCE · BTCUSDT</div><div class="small">RSI(14) · 1H · candle selesai</div></div><div class="rsi-value" id="rsiValue">—</div></div>
+ <div class="rsi-head"><div><div class="rsi-title">RSI DIVERGENCE · BTCUSDT</div><div class="small" id="rsiTimeframeLabel">RSI(14) · mengikuti timeframe chart</div></div><div class="rsi-value" id="rsiValue">—</div></div>
  <div class="rsi-chart" id="rsiChart"><div class="empty">Menghitung RSI…</div></div>
  <div class="rsi-alert" id="rsiAlert" aria-live="polite">Menunggu data RSI dan swing terkonfirmasi…</div>
  <div class="rsi-actions"><button class="btn" id="rsiNotifyEnable" type="button">Aktifkan notifikasi browser</button><span class="rsi-meta" id="rsiNotifyState">Peringatan tampil di website saat tab terbuka.</span></div>
@@ -543,6 +543,8 @@ async function loadCandles(){
  candleRefreshBusy=true;
  try{
   const rows=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+candleInterval+"&limit=240");
+  // RSI and divergence follow the timeframe selected on the chart.
+  renderRSIDivergence(rows,candleInterval);
   const candles=rows.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
   const volumes=rows.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
   if(candleSeries&&candles.length){
@@ -665,10 +667,10 @@ function confirmedPivots(values,kind,radius=3){
  }
  return out;
 }
-function renderRSIDivergence(rawKlines){
+function renderRSIDivergence(rawKlines,timeframe){
  const panel=$("rsiPanel");if(!panel)return;
  const bars=(Array.isArray(rawKlines)?rawKlines.slice(0,-1):[]);
- if(bars.length<35){$("rsiValue").textContent="—";$("rsiAlert").textContent="Data candle 1H belum cukup untuk RSI(14).";return}
+ if(bars.length<35){$("rsiValue").textContent="—";$("rsiAlert").textContent="Data candle "+timeframe.toUpperCase()+" belum cukup untuk RSI(14).";return}
  const closes=bars.map(k=>Number(k[4])),lows=bars.map(k=>Number(k[3])),highs=bars.map(k=>Number(k[2]));
  const rsi=calculateRSI(closes,14),valid=rsi.map((v,i)=>({v,i})).filter(x=>x.v!==null);
  if(valid.length<10){$("rsiAlert").textContent="Menunggu data RSI yang cukup.";return}
@@ -678,7 +680,7 @@ function renderRSIDivergence(rawKlines){
  const width=720,height=105,pad=8;
  const points=valid.map(x=>{const xx=pad+x.i*(width-2*pad)/(bars.length-1),yy=height-pad-(x.v/100)*(height-2*pad);return xx.toFixed(1)+","+yy.toFixed(1)}).join(" ");
  const y70=height-pad-.7*(height-2*pad),y30=height-pad-.3*(height-2*pad);
- $("rsiChart").innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="RSI 14 timeframe satu jam"><line x1="0" y1="'+y70+'" x2="'+width+'" y2="'+y70+'" stroke="#ff637b" stroke-dasharray="5 5" opacity=".65"/><line x1="0" y1="'+y30+'" x2="'+width+'" y2="'+y30+'" stroke="#16d995" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#5da9ff" stroke-width="2.5" points="'+points+'"/></svg>';
+ $("rsiChart").innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="RSI 14 timeframe "+timeframe.toUpperCase()+"><line x1="0" y1="'+y70+'" x2="'+width+'" y2="'+y70+'" stroke="#ff637b" stroke-dasharray="5 5" opacity=".65"/><line x1="0" y1="'+y30+'" x2="'+width+'" y2="'+y30+'" stroke="#16d995" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#5da9ff" stroke-width="2.5" points="'+points+'"/></svg>';
  const lowsP=confirmedPivots(lows,"low",3).filter(i=>rsi[i]!==null);
  const highsP=confirmedPivots(highs,"high",3).filter(i=>rsi[i]!==null);
  let signal=null;
@@ -693,18 +695,18 @@ function renderRSIDivergence(rawKlines){
  const alert=$("rsiAlert");
  if(signal){
   alert.className="rsi-alert "+signal.type;
-  alert.textContent=signal.label+" terkonfirmasi pada candle 1H. "+signal.detail+" Pivot terbaru: "+new Date(Number(bars[signal.b][0])).toLocaleString("id-ID")+" WIB. Ini peringatan momentum, bukan sinyal entry otomatis.";
-  const key=signal.type+"-"+bars[signal.a][0]+"-"+bars[signal.b][0];
-  let previous="";try{previous=localStorage.getItem("btc-rsi-last-alert-v1")||""}catch(e){}
+  alert.textContent=signal.label+" terkonfirmasi pada candle "+timeframe.toUpperCase()+". "+signal.detail+" Pivot terbaru: "+new Date(Number(bars[signal.b][0])).toLocaleString("id-ID")+" WIB. Ini peringatan momentum, bukan sinyal entry otomatis.";
+  const key=timeframe+"-"+signal.type+"-"+bars[signal.a][0]+"-"+bars[signal.b][0];
+  let previous="";try{previous=localStorage.getItem("btc-rsi-last-alert-"+timeframe)||""}catch(e){}
   if(key!==previous){
-   try{localStorage.setItem("btc-rsi-last-alert-v1",key)}catch(e){}
+   try{localStorage.setItem("btc-rsi-last-alert-"+timeframe,key)}catch(e){}
    if("Notification" in window&&Notification.permission==="granted"){
-    try{new Notification("BTC "+signal.label,{body:signal.detail+" RSI(14) 1H: "+current.toFixed(1),tag:"btc-rsi-divergence"})}catch(e){}
+    try{new Notification("BTC "+signal.label+" · "+timeframe.toUpperCase(),{body:signal.detail+" RSI(14) "+timeframe.toUpperCase()+": "+current.toFixed(1),tag:"btc-rsi-divergence-"+timeframe})}catch(e){}
    }
   }
  }else{
   alert.className="rsi-alert";
-  alert.textContent="Tidak ada regular divergence yang terkonfirmasi pada swing terbaru. RSI(14) 1H: "+current.toFixed(1)+".";
+  alert.textContent="Tidak ada regular divergence yang terkonfirmasi pada swing terbaru. RSI(14) "+timeframe.toUpperCase()+": "+current.toFixed(1)+".";
  }
  const state=$("rsiNotifyState");
  if(state&&"Notification" in window)state.textContent=Notification.permission==="granted"?"Notifikasi browser diizinkan · tab harus tetap aktif.":Notification.permission==="denied"?"Notifikasi browser diblokir; alert tetap tampil di website.":"Notifikasi browser belum diizinkan; alert tetap tampil di website.";
@@ -726,7 +728,6 @@ async function refresh(){
    get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120")
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
-  renderRSIDivergence(klines);
   demoLivePrice=price;renderDemoPosition();
   const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
   $("topRatio").textContent="Nonaktif";
