@@ -782,65 +782,44 @@ async function refresh(){
 const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
 let demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000);
 let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
-let demoOpen=demoTrades.find(x=>x.status==="OPEN")||null;
+let selectedDemoTradeId=null;
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
+function findDemoTrade(id){return demoTrades.find(t=>String(t.id)===String(id)&&t.status==="OPEN")||null}
 function renderDemoMarkers(){
  if(!candleSeries||typeof candleSeries.setMarkers!=="function")return;
- const bars=candleSeries.data?candleSeries.data():[];
- const available=new Set(bars.map(x=>x.time));
+ const bars=candleSeries.data?candleSeries.data():[],available=new Set(bars.map(x=>x.time));
  const intervalSeconds=({"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400}[candleInterval]||300);
  const first=bars.length?bars[0].time:0,last=bars.length?bars[bars.length-1].time:0;
- const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{
-  const entrySeconds=Math.floor(t.entryTime/1000);
-  const time=Math.floor(entrySeconds/intervalSeconds)*intervalSeconds;
-  return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:1};
- }).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
+ const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{const sec=Math.floor(t.entryTime/1000),time=Math.floor(sec/intervalSeconds)*intervalSeconds;return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:1}}).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
- const bal=$("demoBalance"),box=$("demoPosition");
- if(bal)bal.textContent=usd(demoBalance);
- if(!box)return;
- if(!demoOpen){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
- const p=demoLivePrice||demoOpen.entryPrice,sgn=demoOpen.side==="LONG"?1:-1;
- const lev=demoOpen.leverage||5,mmr=0.005;
- const liq=demoOpen.side==="LONG"?demoOpen.entryPrice*(1-1/lev+mmr):demoOpen.entryPrice*(1+1/lev-mmr);
- const hitLiq=demoOpen.side==="LONG"?p<=liq:p>=liq;
- const hitSL=demoOpen.sl>0&&(demoOpen.side==="LONG"?p<=demoOpen.sl:p>=demoOpen.sl);
- const hitTP=demoOpen.tp>0&&(demoOpen.side==="LONG"?p>=demoOpen.tp:p<=demoOpen.tp);
- if(hitLiq){closeDemoAtPrice(liq,"LIKUIDASI (estimasi)");return}
- if(hitSL){closeDemoAtPrice(demoOpen.sl,"STOP LOSS");return}
- if(hitTP){closeDemoAtPrice(demoOpen.tp,"TAKE PROFIT");return}
- const pnl=(p-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
- const margin=demoOpen.margin??demoOpen.notional,leverage=demoOpen.leverage||1;
- const pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
- const distance=(p-demoOpen.entryPrice)/demoOpen.entryPrice;
- const markX=Math.max(5,Math.min(95,50+distance*900));
- const entryX=50,fillLeft=Math.min(entryX,markX),fillWidth=Math.max(1,Math.abs(markX-entryX));
- box.style.setProperty("--pnl-color",color);
- box.innerHTML='<div class="pnl-head"><span class="pnl-side '+(demoOpen.side==="LONG"?"long":"short")+'">'+leverage+'x '+(demoOpen.side==="LONG"?"Long":"Short")+'</span><span class="tag">DEMO · VIRTUAL</span></div>'+
- '<div class="pnl-main"><div><div class="pnl-size">'+usd(demoOpen.notional)+'</div><div class="pnl-subrow" style="justify-content:flex-start">Margin: '+usd(margin)+' <span>⇄</span></div></div>'+
- '<div class="pnl-profit" style="color:'+color+'">'+(good?"+":"−")+usd(Math.abs(pnl))+'</div></div>'+
- '<div class="pnl-subrow"><span>Leverage '+leverage+'x · tanpa likuidasi simulasi</span><span class="pnl-percent '+(good?"positive":"negative")+'">'+(good?"↑ ":"↓ ")+Math.abs(pct).toFixed(2)+'%</span></div>'+
- '<div class="pnl-track"><span class="pnl-track-fill" style="left:'+fillLeft+'%;width:'+fillWidth+'%;background:'+color+'"></span><i class="pnl-dot" style="left:'+entryX+'%"></i><i class="pnl-dot mark" style="left:'+markX+'%"></i></div>'+
- '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(margin)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entri rata-rata</span><strong>'+usd(demoOpen.entryPrice)+'</strong></div></div>'+
- '<div class="pnl-risk"><div class="sl"><span>Stop Loss</span><strong>'+(demoOpen.sl?usd(demoOpen.sl):"Belum diatur")+'</strong></div><div class="tp"><span>Take Profit</span><strong>'+(demoOpen.tp?usd(demoOpen.tp):"Belum diatur")+'</strong></div><div class="liq"><span>Likuidasi ±</span><strong>'+usd(liq)+'</strong></div></div>'+
- '<div class="small" style="margin-top:10px">Dibuka '+new Date(demoOpen.entryTime).toLocaleString("id-ID")+' · Nilai posisi '+usd(demoOpen.notional)+'</div>'+
- '<div class="pnl-controls"><button class="btn" id="demoRisk">Atur SL / TP</button><button class="btn pnl-close" id="demoClose">Tutup posisi demo</button></div>';
- $("demoRisk").onclick=openRiskModal;
- $("demoClose").onclick=closeDemoPosition;
+ const bal=$("demoBalance"),box=$("demoPosition");if(bal)bal.textContent=usd(demoBalance);if(!box)return;
+ const open=getOpenDemoTrades();if(!open.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
+ box.innerHTML=open.map(t=>{
+  const p=demoLivePrice||t.entryPrice,sgn=t.side==="LONG"?1:-1,lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
+  const pnl=(p-t.entryPrice)/t.entryPrice*t.notional*sgn,margin=t.margin??t.notional,pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
+  const markX=Math.max(5,Math.min(95,50+((p-t.entryPrice)/t.entryPrice)*900)),fillLeft=Math.min(50,markX),fillWidth=Math.max(1,Math.abs(markX-50));
+  return '<article class="demo-position" data-trade-card="'+escapeDemo(t.id)+'"><div class="pnl-head"><span class="pnl-side '+(t.side==="LONG"?"long":"short")+'">'+lev+'x '+t.side+'</span><span class="tag">OPEN · '+escapeDemo(t.id)+'</span></div>'+
+  '<div class="pnl-main"><div><div class="pnl-size">'+usd(t.notional)+'</div><div class="pnl-subrow" style="justify-content:flex-start">Margin: '+usd(margin)+'</div></div><div class="pnl-profit" style="color:'+color+'">'+(good?"+":"−")+usd(Math.abs(pnl))+'</div></div>'+
+  '<div class="pnl-subrow"><span>Leverage '+lev+'x · DEMO</span><span class="pnl-percent '+(good?"positive":"negative")+'">'+(good?"↑ ":"↓ ")+Math.abs(pct).toFixed(2)+'%</span></div>'+
+  '<div class="pnl-track"><span class="pnl-track-fill" style="left:'+fillLeft+'%;width:'+fillWidth+'%;background:'+color+'"></span><i class="pnl-dot" style="left:50%"></i><i class="pnl-dot mark" style="left:'+markX+'%"></i></div>'+
+  '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(margin)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entry</span><strong>'+usd(t.entryPrice)+'</strong></div></div>'+
+  '<div class="pnl-risk"><div class="sl"><span>Stop Loss</span><strong>'+(t.sl?usd(t.sl):"Belum diatur")+'</strong></div><div class="tp"><span>Take Profit</span><strong>'+(t.tp?usd(t.tp):"Belum diatur")+'</strong></div><div class="liq"><span>Likuidasi ±</span><strong>'+usd(liq)+'</strong></div></div>'+
+  '<div class="small" style="margin-top:9px">Dibuka '+new Date(t.entryTime).toLocaleString("id-ID")+' · '+escapeDemo(t.reason||"")+'</div>'+
+  '<div class="pnl-controls"><button class="btn" data-trade-action="risk" data-trade-id="'+escapeDemo(t.id)+'">Atur SL / TP</button><button class="btn pnl-close" data-trade-action="close" data-trade-id="'+escapeDemo(t.id)+'">Tutup posisi ini</button></div></article>';
+ }).join("");
 }
 function renderDemoJournal(){
- const el=$("demoJournal");if(!el)return;
- const rows=demoTrades.slice().reverse().slice(0,15);
- el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?"<span class=\"pending\">Terbuka</span>":"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">Margin '+usd(t.margin??t.notional)+' · Posisi '+usd(t.notional)+' · Alasan: '+escapeDemo(t.reason)+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
+ const el=$("demoJournal");if(!el)return;const rows=demoTrades.slice().reverse().slice(0,30);
+ el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?'<span class="pending">Terbuka</span>':"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">ID '+escapeDemo(t.id)+' · Margin '+usd(t.margin??t.notional)+' · Posisi '+usd(t.notional)+' · Alasan: '+escapeDemo(t.reason)+(t.closeReason?' · '+escapeDemo(t.closeReason):"")+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
 }
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function openDemoModal(side){
- if(demoOpen){alert("Tutup posisi demo yang sedang terbuka sebelum membuka posisi baru.");return}
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
- demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Saldo virtual: "+usd(demoBalance)+". Nominal yang diisi adalah margin; nilai posisi = margin × 5.";
+ demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Saldo virtual: "+usd(demoBalance)+". Nominal yang diisi adalah margin; nilai posisi = margin × 5. Setiap entry menjadi posisi terpisah.";
  $("demoReason").value="";$("demoSize").value=Math.min(1000,demoBalance).toFixed(2);$("demoModal").classList.add("open");
 }
 function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
@@ -848,35 +827,45 @@ function confirmDemoPosition(){
  const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
  if(!Number.isFinite(margin)||margin<10||margin>demoBalance){alert("Margin minimal $10 dan tidak boleh melebihi saldo virtual tersedia.");return}
- const now=Date.now(),entryPrice=demoLivePrice,profitMove=1/leverage,lossMove=0.5/leverage,sl=demoPendingSide==="LONG"?entryPrice*(1-lossMove):entryPrice*(1+lossMove),tp=demoPendingSide==="LONG"?entryPrice*(1+profitMove):entryPrice*(1-profitMove),entry={id:"D"+now,side:demoPendingSide,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl,tp,status:"OPEN"};
- demoTrades.push(entry);demoOpen=entry;saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+ const now=Date.now(),entryPrice=demoLivePrice,profitMove=1/leverage,lossMove=.5/leverage,side=demoPendingSide;
+ const sl=side==="LONG"?entryPrice*(1-lossMove):entryPrice*(1+lossMove),tp=side==="LONG"?entryPrice*(1+profitMove):entryPrice*(1-profitMove);
+ const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl,tp,status:"OPEN"};
+ demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
-function closeDemoAtPrice(exitPrice,reason){
- if(!demoOpen)return;
- const sgn=demoOpen.side==="LONG"?1:-1;
- let pnl=(exitPrice-demoOpen.entryPrice)/demoOpen.entryPrice*demoOpen.notional*sgn;
- if(reason.startsWith("LIKUIDASI"))pnl=-((demoOpen.margin??demoOpen.notional)*(1-1/(demoOpen.leverage||5)+0.005));
- demoOpen.status="CLOSED";demoOpen.exitPrice=exitPrice;demoOpen.exitTime=Date.now();demoOpen.pnl=pnl;demoOpen.closeReason=reason;demoBalance+=pnl;demoOpen=null;
- saveDemo();renderDemoPosition();renderDemoJournal();
+function closeDemoAtPrice(trade,exitPrice,reason){
+ if(!trade||trade.status!=="OPEN")return;const sgn=trade.side==="LONG"?1:-1;
+ let pnl=(exitPrice-trade.entryPrice)/trade.entryPrice*trade.notional*sgn;
+ if(reason.startsWith("LIKUIDASI"))pnl=-((trade.margin??trade.notional)*(1-1/(trade.leverage||5)+.005));
+ trade.status="CLOSED";trade.exitPrice=exitPrice;trade.exitTime=Date.now();trade.pnl=pnl;trade.closeReason=reason;demoBalance+=pnl;
+ saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
-function closeDemoPosition(){if(!demoOpen||!demoLivePrice)return;closeDemoAtPrice(demoLivePrice,"Ditutup manual")}
-function openRiskModal(){
- if(!demoOpen)return;
- $("demoSL").value=demoOpen.sl||"";$("demoTP").value=demoOpen.tp||"";
- const lev=demoOpen.leverage||5,liq=demoOpen.side==="LONG"?demoOpen.entryPrice*(1-1/lev+0.005):demoOpen.entryPrice*(1+1/lev-0.005);
- $("riskModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice||demoOpen.entryPrice)+". Likuidasi estimasi: "+usd(liq)+". Kosongkan level yang tidak digunakan.";
+function checkDemoExitConditions(){
+ if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return;
+ getOpenDemoTrades().slice().forEach(t=>{
+  const p=demoLivePrice,lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
+  if((t.side==="LONG"&&p<=liq)||(t.side==="SHORT"&&p>=liq))closeDemoAtPrice(t,liq,"LIKUIDASI (estimasi)");
+  else if(t.sl>0&&(t.side==="LONG"?p<=t.sl:p>=t.sl))closeDemoAtPrice(t,t.sl,"STOP LOSS");
+  else if(t.tp>0&&(t.side==="LONG"?p>=t.tp:p<=t.tp))closeDemoAtPrice(t,t.tp,"TAKE PROFIT");
+ });
+}
+function closeDemoPosition(id){const t=findDemoTrade(id);if(t&&demoLivePrice)closeDemoAtPrice(t,demoLivePrice,"Ditutup manual")}
+function openRiskModal(id){
+ const t=findDemoTrade(id);if(!t)return;selectedDemoTradeId=t.id;$("demoSL").value=t.sl||"";$("demoTP").value=t.tp||"";
+ const lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
+ $("riskModalTitle").textContent="Atur SL / TP · "+t.side+" · "+t.id;$("riskModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice||t.entryPrice)+". Likuidasi estimasi: "+usd(liq)+". Perubahan hanya berlaku untuk entry ini.";
  $("riskModal").classList.add("open");
 }
-function closeRiskModal(){$("riskModal").classList.remove("open")}
+function closeRiskModal(){$("riskModal").classList.remove("open");selectedDemoTradeId=null}
 function saveRiskLevels(){
- if(!demoOpen)return;
- const sl=Number($("demoSL").value)||0,tp=Number($("demoTP").value)||0,p=demoLivePrice||demoOpen.entryPrice;
- if(sl&&((demoOpen.side==="LONG"&&sl>=p)||(demoOpen.side==="SHORT"&&sl<=p))){alert("Stop Loss harus di bawah harga saat ini untuk LONG dan di atas harga saat ini untuk SHORT.");return}
- if(tp&&((demoOpen.side==="LONG"&&tp<=p)||(demoOpen.side==="SHORT"&&tp>=p))){alert("Take Profit harus di atas harga saat ini untuk LONG dan di bawah harga saat ini untuk SHORT.");return}
- const lev=demoOpen.leverage||5,liq=demoOpen.side==="LONG"?demoOpen.entryPrice*(1-1/lev+0.005):demoOpen.entryPrice*(1+1/lev-0.005);
- if(sl&&(demoOpen.side==="LONG"?sl<=liq:sl>=liq)){alert("Stop Loss harus berada sebelum level likuidasi estimasi.");return}
- demoOpen.sl=sl||null;demoOpen.tp=tp||null;saveDemo();closeRiskModal();renderDemoPosition();renderDemoJournal();
+ const t=findDemoTrade(selectedDemoTradeId);if(!t)return;const sl=Number($("demoSL").value)||0,tp=Number($("demoTP").value)||0,p=demoLivePrice||t.entryPrice;
+ if(sl&&((t.side==="LONG"&&sl>=p)||(t.side==="SHORT"&&sl<=p))){alert("Stop Loss harus di bawah harga saat ini untuk LONG dan di atas harga saat ini untuk SHORT.");return}
+ if(tp&&((t.side==="LONG"&&tp<=p)||(t.side==="SHORT"&&tp>=p))){alert("Take Profit harus di atas harga saat ini untuk LONG dan di bawah harga saat ini untuk SHORT.");return}
+ const lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
+ if(sl&&(t.side==="LONG"?sl<=liq:sl>=liq)){alert("Stop Loss harus berada sebelum level likuidasi estimasi.");return}
+ t.sl=sl||null;t.tp=tp||null;saveDemo();closeRiskModal();renderDemoPosition();renderDemoJournal();
 }
+$("demoPosition").addEventListener("click",e=>{const btn=e.target.closest("[data-trade-action]");if(!btn)return;const id=btn.getAttribute("data-trade-id"),action=btn.getAttribute("data-trade-action");if(action==="risk")openRiskModal(id);if(action==="close")closeDemoPosition(id)});
+
 $("demoLong").addEventListener("click",()=>openDemoModal("LONG"));
 $("demoShort").addEventListener("click",()=>openDemoModal("SHORT"));
 $("demoCancel").addEventListener("click",closeDemoModal);
@@ -888,7 +877,7 @@ $("riskModal").addEventListener("click",e=>{if(e.target.id==="riskModal")closeRi
 renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
-$("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoOpen=null;demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
+$("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
 // Try a secondary chart CDN if the primary CDN is blocked.
 async function startCandleChart(){try{if(!window.LightweightCharts){await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js";script.onload=resolve;script.onerror=()=>reject(new Error("CDN cadangan chart gagal dimuat"));document.head.appendChild(script);setTimeout(()=>reject(new Error("Timeout memuat library chart")),10000)})}if(window.LightweightCharts)initCandleChart();else throw new Error("Library chart tidak tersedia")}catch(chartError){console.error("Chart initialization failed:",chartError);$("candleStatus").textContent="Chart gagal dimuat: "+chartError.message}}startCandleChart();
 refresh();loadGlobalLongShortRatio();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
