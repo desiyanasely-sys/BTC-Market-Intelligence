@@ -782,12 +782,19 @@ async function refresh(){
 const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
 let demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000);
 let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
-let selectedDemoTradeId=null;
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
 function getAvailableDemoMargin(){return Math.max(0,demoBalance-getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0))}
 function findDemoTrade(id){return demoTrades.find(t=>String(t.id)===String(id)&&t.status==="OPEN")||null}
+function getDemoSideGroup(side){
+ const rows=getOpenDemoTrades().filter(t=>t.side===side),total=rows.reduce((sum,t)=>sum+Number(t.notional||0),0);
+ if(!rows.length||total<=0)return null;
+ const average=rows.reduce((sum,t)=>sum+t.entryPrice*Number(t.notional||0),0)/total;
+ const leverage=rows.reduce((sum,t)=>sum+(t.leverage||5)*Number(t.notional||0),0)/total;
+ const tpMove=1/leverage,slMove=.5/leverage;
+ return {side,rows,total,average,leverage,tp:average*(side==="LONG"?1+tpMove:1-tpMove),sl:average*(side==="LONG"?1-slMove:1+slMove)};
+}
 function renderDemoMarkers(){
  if(!candleSeries||typeof candleSeries.setMarkers!=="function")return;
  const bars=candleSeries.data?candleSeries.data():[],available=new Set(bars.map(x=>x.time));
@@ -799,19 +806,23 @@ function renderDemoMarkers(){
 function renderDemoPosition(){
  const bal=$("demoBalance"),box=$("demoPosition");if(bal)bal.textContent=usd(demoBalance);if(!box)return;
  const open=getOpenDemoTrades();if(!open.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
- box.innerHTML=open.map(t=>{
+ const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
+ const groupHtml=groups.map(g=>'<div class="demo-position" style="border-color:'+(g.side==="LONG"?"#176348":"#713344")+'"><div class="pnl-head"><strong class="'+(g.side==="LONG"?"long":"short")+'">'+g.side+' · '+g.rows.length+' ENTRY AKTIF</strong><span class="tag">AVERAGING</span></div><div class="pnl-risk"><div><span>Total posisi</span><strong>'+usd(g.total)+'</strong></div><div><span>Avg entry</span><strong>'+usd(g.average)+'</strong></div><div><span>Leverage rata-rata</span><strong>'+g.leverage.toFixed(2)+'x</strong></div></div><div class="pnl-risk"><div class="sl"><span>SL gabungan</span><strong>'+usd(g.sl)+'</strong></div><div class="tp"><span>TP gabungan</span><strong>'+usd(g.tp)+'</strong></div><div><span>Jumlah entry</span><strong>'+g.rows.length+'</strong></div></div><div class="small" style="margin-top:7px">TP/SL dihitung dari average entry tertimbang berdasarkan nilai posisi. Jika level tercapai, semua entry '+g.side+' terbuka ditutup bersama.</div></div>').join("");
+ const cards=open.map(t=>{
   const p=demoLivePrice||t.entryPrice,sgn=t.side==="LONG"?1:-1,lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
   const pnl=(p-t.entryPrice)/t.entryPrice*t.notional*sgn,margin=t.margin??t.notional,pct=pnl/margin*100,good=pnl>=0,color=good?"#24d987":"#f46b75";
   const markX=Math.max(5,Math.min(95,50+((p-t.entryPrice)/t.entryPrice)*900)),fillLeft=Math.min(50,markX),fillWidth=Math.max(1,Math.abs(markX-50));
+  const g=getDemoSideGroup(t.side);
   return '<article class="demo-position" data-trade-card="'+escapeDemo(t.id)+'"><div class="pnl-head"><span class="pnl-side '+(t.side==="LONG"?"long":"short")+'">'+lev+'x '+t.side+'</span><span class="tag">OPEN · '+escapeDemo(t.id)+'</span></div>'+
   '<div class="pnl-main"><div><div class="pnl-size">'+usd(t.notional)+'</div><div class="pnl-subrow" style="justify-content:flex-start">Margin: '+usd(margin)+'</div></div><div class="pnl-profit" style="color:'+color+'">'+(good?"+":"−")+usd(Math.abs(pnl))+'</div></div>'+
   '<div class="pnl-subrow"><span>Leverage '+lev+'x · DEMO</span><span class="pnl-percent '+(good?"positive":"negative")+'">'+(good?"↑ ":"↓ ")+Math.abs(pct).toFixed(2)+'%</span></div>'+
   '<div class="pnl-track"><span class="pnl-track-fill" style="left:'+fillLeft+'%;width:'+fillWidth+'%;background:'+color+'"></span><i class="pnl-dot" style="left:50%"></i><i class="pnl-dot mark" style="left:'+markX+'%"></i></div>'+
-  '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(margin)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entry</span><strong>'+usd(t.entryPrice)+'</strong></div></div>'+
-  '<div class="pnl-risk"><div class="sl"><span>Stop Loss</span><strong>'+(t.sl?usd(t.sl):"Belum diatur")+'</strong></div><div class="tp"><span>Take Profit</span><strong>'+(t.tp?usd(t.tp):"Belum diatur")+'</strong></div><div class="liq"><span>Likuidasi ±</span><strong>'+usd(liq)+'</strong></div></div>'+
+  '<div class="pnl-labels"><div><span>Margin</span><strong>'+usd(margin)+'</strong></div><div><span>Mark</span><strong style="color:'+color+'">'+usd(p)+'</strong></div><div><span>Entry ini</span><strong>'+usd(t.entryPrice)+'</strong></div></div>'+
+  '<div class="pnl-risk"><div class="sl"><span>SL grup '+t.side+'</span><strong>'+usd(g.sl)+'</strong></div><div class="tp"><span>TP grup '+t.side+'</span><strong>'+usd(g.tp)+'</strong></div><div class="liq"><span>Likuidasi ±</span><strong>'+usd(liq)+'</strong></div></div>'+
   '<div class="small" style="margin-top:9px">Dibuka '+new Date(t.entryTime).toLocaleString("id-ID")+' · '+escapeDemo(t.reason||"")+'</div>'+
-  '<div class="pnl-controls"><button class="btn" data-trade-action="risk" data-trade-id="'+escapeDemo(t.id)+'">Atur SL / TP</button><button class="btn pnl-close" data-trade-action="close" data-trade-id="'+escapeDemo(t.id)+'">Tutup posisi ini</button></div></article>';
+  '<div class="pnl-controls"><button class="btn pnl-close" data-trade-action="close" data-trade-id="'+escapeDemo(t.id)+'">Tutup entry ini</button></div></article>';
  }).join("");
+ box.innerHTML=groupHtml+cards;
 }
 function renderDemoJournal(){
  const el=$("demoJournal");if(!el)return;const rows=demoTrades.slice().reverse().slice(0,30);
@@ -820,7 +831,7 @@ function renderDemoJournal(){
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function openDemoModal(side){
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
- demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Margin tersedia: "+usd(getAvailableDemoMargin())+". Nilai posisi = margin × 5. Setiap entry menjadi posisi terpisah.";
+ demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Margin tersedia: "+usd(getAvailableDemoMargin())+". Nilai posisi = margin × 5. Entry baru akan mengubah average entry dan TP/SL gabungan sisi "+side+".";
  $("demoReason").value="";$("demoSize").value=Math.min(1000,getAvailableDemoMargin()).toFixed(2);$("demoModal").classList.add("open");
 }
 function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
@@ -828,9 +839,8 @@ function confirmDemoPosition(){
  const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
  if(!Number.isFinite(margin)||margin<10||margin>getAvailableDemoMargin()){alert("Margin minimal $10 dan total margin seluruh posisi terbuka tidak boleh melebihi saldo virtual tersedia ("+usd(getAvailableDemoMargin())+").");return}
- const now=Date.now(),entryPrice=demoLivePrice,profitMove=1/leverage,lossMove=.5/leverage,side=demoPendingSide;
- const sl=side==="LONG"?entryPrice*(1-lossMove):entryPrice*(1+lossMove),tp=side==="LONG"?entryPrice*(1+profitMove):entryPrice*(1-profitMove);
- const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl,tp,status:"OPEN"};
+ const now=Date.now(),entryPrice=demoLivePrice,side=demoPendingSide;
+ const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl:null,tp:null,status:"OPEN"};
  demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function closeDemoAtPrice(trade,exitPrice,reason){
@@ -842,30 +852,16 @@ function closeDemoAtPrice(trade,exitPrice,reason){
 }
 function checkDemoExitConditions(){
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return;
- getOpenDemoTrades().slice().forEach(t=>{
-  const p=demoLivePrice,lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
-  if((t.side==="LONG"&&p<=liq)||(t.side==="SHORT"&&p>=liq))closeDemoAtPrice(t,liq,"LIKUIDASI (estimasi)");
-  else if(t.sl>0&&(t.side==="LONG"?p<=t.sl:p>=t.sl))closeDemoAtPrice(t,t.sl,"STOP LOSS");
-  else if(t.tp>0&&(t.side==="LONG"?p>=t.tp:p<=t.tp))closeDemoAtPrice(t,t.tp,"TAKE PROFIT");
+ ["LONG","SHORT"].forEach(side=>{
+  const g=getDemoSideGroup(side);if(!g)return;const p=demoLivePrice;
+  const liqHit=g.rows.some(t=>{const lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);return t.side==="LONG"?p<=liq:p>=liq});
+  if(liqHit){g.rows.slice().forEach(t=>{const lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);if(t.side==="LONG"?p<=liq:p>=liq)closeDemoAtPrice(t,liq,"LIKUIDASI (estimasi)");else closeDemoAtPrice(t,p,"Penutupan grup akibat likuidasi salah satu entry")});return}
+  if(side==="LONG"&&p<=g.sl||side==="SHORT"&&p>=g.sl){g.rows.slice().forEach(t=>closeDemoAtPrice(t,g.sl,"STOP LOSS GABUNGAN"));return}
+  if(side==="LONG"&&p>=g.tp||side==="SHORT"&&p<=g.tp){g.rows.slice().forEach(t=>closeDemoAtPrice(t,g.tp,"TAKE PROFIT GABUNGAN"));return}
  });
 }
 function closeDemoPosition(id){const t=findDemoTrade(id);if(t&&demoLivePrice)closeDemoAtPrice(t,demoLivePrice,"Ditutup manual")}
-function openRiskModal(id){
- const t=findDemoTrade(id);if(!t)return;selectedDemoTradeId=t.id;$("demoSL").value=t.sl||"";$("demoTP").value=t.tp||"";
- const lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
- $("riskModalTitle").textContent="Atur SL / TP · "+t.side+" · "+t.id;$("riskModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice||t.entryPrice)+". Likuidasi estimasi: "+usd(liq)+". Perubahan hanya berlaku untuk entry ini.";
- $("riskModal").classList.add("open");
-}
-function closeRiskModal(){$("riskModal").classList.remove("open");selectedDemoTradeId=null}
-function saveRiskLevels(){
- const t=findDemoTrade(selectedDemoTradeId);if(!t)return;const sl=Number($("demoSL").value)||0,tp=Number($("demoTP").value)||0,p=demoLivePrice||t.entryPrice;
- if(sl&&((t.side==="LONG"&&sl>=p)||(t.side==="SHORT"&&sl<=p))){alert("Stop Loss harus di bawah harga saat ini untuk LONG dan di atas harga saat ini untuk SHORT.");return}
- if(tp&&((t.side==="LONG"&&tp<=p)||(t.side==="SHORT"&&tp>=p))){alert("Take Profit harus di atas harga saat ini untuk LONG dan di bawah harga saat ini untuk SHORT.");return}
- const lev=t.leverage||5,liq=t.side==="LONG"?t.entryPrice*(1-1/lev+.005):t.entryPrice*(1+1/lev-.005);
- if(sl&&(t.side==="LONG"?sl<=liq:sl>=liq)){alert("Stop Loss harus berada sebelum level likuidasi estimasi.");return}
- t.sl=sl||null;t.tp=tp||null;saveDemo();closeRiskModal();renderDemoPosition();renderDemoJournal();
-}
-$("demoPosition").addEventListener("click",e=>{const btn=e.target.closest("[data-trade-action]");if(!btn)return;const id=btn.getAttribute("data-trade-id"),action=btn.getAttribute("data-trade-action");if(action==="risk")openRiskModal(id);if(action==="close")closeDemoPosition(id)});
+$("demoPosition").addEventListener("click",e=>{const btn=e.target.closest("[data-trade-action]");if(!btn)return;const id=btn.getAttribute("data-trade-id"),action=btn.getAttribute("data-trade-action");if(action==="close")closeDemoPosition(id)});
 
 $("demoLong").addEventListener("click",()=>openDemoModal("LONG"));
 $("demoShort").addEventListener("click",()=>openDemoModal("SHORT"));
