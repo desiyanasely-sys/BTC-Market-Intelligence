@@ -376,7 +376,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
- <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong></div><span class="tag">PAPER TRADING · 5x</span></div>
+ <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · Unrealized PnL +$0.00</div></div><span class="tag">PAPER TRADING · 5x</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
  <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
  <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 5x.</div>
@@ -785,7 +785,9 @@ let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
-function getAvailableDemoMargin(){return Math.max(0,demoBalance-getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0))}
+function getDemoUnrealizedPnl(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+(demoLivePrice-t.entryPrice)/t.entryPrice*Number(t.notional||0)*(t.side==="LONG"?1:-1),0)}
+function getDemoEquity(){return demoBalance+getDemoUnrealizedPnl()}
+function getAvailableDemoMargin(){return Math.max(0,getDemoEquity()-getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0))}
 function findDemoTrade(id){return demoTrades.find(t=>String(t.id)===String(id)&&t.status==="OPEN")||null}
 function getDemoSideGroup(side){
  const rows=getOpenDemoTrades().filter(t=>t.side===side),total=rows.reduce((sum,t)=>sum+Number(t.notional||0),0);
@@ -804,7 +806,7 @@ function renderDemoMarkers(){
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
- const bal=$("demoBalance"),box=$("demoPosition");if(bal)bal.textContent=usd(demoBalance);if(!box)return;
+ const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){detail.textContent="Modal terealisasi "+usd(demoBalance)+" · Unrealized PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized));detail.style.color=unrealized>=0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
