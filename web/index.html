@@ -868,9 +868,6 @@ $("demoShort").addEventListener("click",()=>openDemoModal("SHORT"));
 $("demoCancel").addEventListener("click",closeDemoModal);
 $("demoConfirm").addEventListener("click",confirmDemoPosition);
 $("demoModal").addEventListener("click",e=>{if(e.target.id==="demoModal")closeDemoModal()});
-$("riskCancel").addEventListener("click",closeRiskModal);
-$("riskSave").addEventListener("click",saveRiskLevels);
-$("riskModal").addEventListener("click",e=>{if(e.target.id==="riskModal")closeRiskModal()});
 renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
