@@ -730,12 +730,13 @@ if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
 
 async function refresh(){
  try{
+  // Core market feeds must not be blocked by optional historical endpoints.
   const [ticker,premium,oi,klines,oiHist]=await Promise.all([
    get("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
    get("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
    get("/fapi/v1/openInterest?symbol=BTCUSDT"),
-   get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120"),
-   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120")
+   get("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120").catch(e=>{console.warn("Historical klines unavailable:",e);return []}),
+   get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120").catch(e=>{console.warn("Historical OI unavailable:",e);return []})
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
   demoLivePrice=price;renderDemoPosition();
@@ -916,6 +917,7 @@ renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoOpen=null;demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
-if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat";
+// Keep market-data refresh alive even if the chart library fails to initialize.
+try{if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat"}catch(chartError){console.error("Chart initialization failed:",chartError);$("candleStatus").textContent="Chart gagal diinisialisasi: "+chartError.message}
 refresh();loadGlobalLongShortRatio();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
