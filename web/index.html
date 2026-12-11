@@ -786,6 +786,7 @@ let selectedDemoTradeId=null;
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
+function getAvailableDemoMargin(){return Math.max(0,demoBalance-getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0))}
 function findDemoTrade(id){return demoTrades.find(t=>String(t.id)===String(id)&&t.status==="OPEN")||null}
 function renderDemoMarkers(){
  if(!candleSeries||typeof candleSeries.setMarkers!=="function")return;
@@ -826,7 +827,7 @@ function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSid
 function confirmDemoPosition(){
  const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
- if(!Number.isFinite(margin)||margin<10||margin>demoBalance){alert("Margin minimal $10 dan tidak boleh melebihi saldo virtual tersedia.");return}
+ if(!Number.isFinite(margin)||margin<10||margin>getAvailableDemoMargin()){alert("Margin minimal $10 dan total margin seluruh posisi terbuka tidak boleh melebihi saldo virtual tersedia ("+usd(getAvailableDemoMargin())+").");return}
  const now=Date.now(),entryPrice=demoLivePrice,profitMove=1/leverage,lossMove=.5/leverage,side=demoPendingSide;
  const sl=side==="LONG"?entryPrice*(1-lossMove):entryPrice*(1+lossMove),tp=side==="LONG"?entryPrice*(1+profitMove):entryPrice*(1-profitMove);
  const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl,tp,status:"OPEN"};
