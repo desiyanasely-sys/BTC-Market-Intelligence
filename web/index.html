@@ -330,7 +330,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .rsi-current-label{font-size:8px;font-weight:800;letter-spacing:.1em;color:#8198b2}
 .rsi-value{font-size:23px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 .rsi-scale{display:flex;justify-content:space-between;gap:8px;margin:11px 2px 5px;color:#8195ad;font-size:8px;font-weight:700}
-.rsi-chart{height:112px;margin-top:0;border:1px solid #263b52;border-radius:9px;background:linear-gradient(180deg,rgba(255,99,123,.045) 0 30%,transparent 30% 70%,rgba(22,217,149,.045) 70% 100%),repeating-linear-gradient(0deg,transparent 0 27px,#344b6255 28px)}
+.rsi-chart{height:230px;margin-top:0;border:1px solid #263b52;border-radius:9px;background:repeating-linear-gradient(0deg,transparent 0 44px,#344b6255 45px)}
 .rsi-chart svg{width:100%;height:100%;display:block}
 .rsi-alert{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px 11px;border:1px solid #344b63;border-radius:9px;background:#0c1a29;color:#bdcadd;font-size:10px;line-height:1.55}
 .rsi-alert.bull{border-color:#176348;background:linear-gradient(110deg,#0b2a22,#10251f);color:#8af0c5}
@@ -338,7 +338,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .rsi-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:10px;flex-wrap:wrap}
 .rsi-actions .btn{font-size:9px;padding:7px 10px;border-radius:7px}
 .rsi-meta{font-size:8px;color:#91a7c0;line-height:1.45}
-@media(max-width:480px){.rsi-panel{padding:12px}.rsi-value{font-size:21px}.rsi-chart{height:100px}.rsi-actions{align-items:flex-start}.rsi-actions .btn{flex:0 0 auto}}
+@media(max-width:480px){.rsi-panel{padding:12px}.rsi-value{font-size:21px}.rsi-chart{height:190px}.rsi-actions{align-items:flex-start}.rsi-actions .btn{flex:0 0 auto}}
 </style>
 </head>
 <body><main class="wrap">
@@ -689,7 +689,7 @@ function renderRSIDivergence(rawKlines,timeframe){
  const width=720,height=105,pad=8;
  const points=valid.map(x=>{const xx=pad+x.i*(width-2*pad)/(bars.length-1),yy=height-pad-(x.v/100)*(height-2*pad);return xx.toFixed(1)+","+yy.toFixed(1)}).join(" ");
  const y70=height-pad-.7*(height-2*pad),y30=height-pad-.3*(height-2*pad);
- $("rsiChart").innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="RSI 14 timeframe "+timeframe.toUpperCase()+"><line x1="0" y1="'+y70+'" x2="'+width+'" y2="'+y70+'" stroke="#ff637b" stroke-dasharray="5 5" opacity=".65"/><line x1="0" y1="'+y30+'" x2="'+width+'" y2="'+y30+'" stroke="#16d995" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#5da9ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 2px #5da9ff99)" points="'+points+'"/></svg>';
+ $("rsiChart").innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="RSI 14 timeframe "+timeframe.toUpperCase()+"><line x1="0" y1="'+y70+'" x2="'+width+'" y2="'+y70+'" stroke="#ff637b" stroke-dasharray="5 5" opacity=".65"/><line x1="0" y1="'+y30+'" x2="'+width+'" y2="'+y30+'" stroke="#16d995" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#65a8ff" stroke-width="3" points="'+points+'"/></svg>';
  const lowsP=confirmedPivots(lows,"low",3).filter(i=>rsi[i]!==null);
  const highsP=confirmedPivots(highs,"high",3).filter(i=>rsi[i]!==null);
  let signal=null;
