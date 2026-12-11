@@ -513,7 +513,7 @@ async function loadBTCNews(){
  }
  updated.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB";
 }
-const API="https://fapi.binance.com";
+const API_HOSTS=["https://fapi.binance.com","https://fapi1.binance.com","https://fapi2.binance.com","https://fapi3.binance.com"];
 const $=id=>document.getElementById(id);
 $("btcNewsRefresh").addEventListener("click",loadBTCNews);
 const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -592,7 +592,7 @@ function updateMarketSummary(change,oiChange,fund){
  if($("marketAnimal"))$("marketAnimal").textContent=animal;
 }
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
-async function get(path){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(API+path,{cache:"no-store",signal:controller.signal});if(!r.ok)throw new Error("Binance API "+r.status+" pada "+path);return await r.json()}catch(e){if(e.name==="AbortError")throw new Error("Timeout 10 detik saat meminta "+path);throw e}finally{clearTimeout(timer)}}
+async function get(path){let lastError=null;for(const host of API_HOSTS){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const r=await fetch(host+path,{cache:"no-store",mode:"cors",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status+" dari "+host);return await r.json()}catch(e){lastError=e}finally{clearTimeout(timer)}}throw new Error("Semua host Binance gagal untuk "+path+": "+(lastError?.name==="AbortError"?"timeout":lastError?.message||"network error"))}
 function drawChart(rows){if(!rows.length){$("historyChart").textContent="Data historis belum tersedia.";return}
  const w=720,h=230,p=18,prices=rows.map(x=>x.price),ois=rows.map(x=>x.oi);
  const norm=a=>a.map(v=>v/a[0]*100),a=norm(prices),b=norm(ois);
@@ -921,7 +921,7 @@ renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoOpen=null;demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
-// Keep market-data refresh alive even if the chart library fails to initialize.
-try{if(window.LightweightCharts)initCandleChart();else $("candleStatus").textContent="Library chart gagal dimuat"}catch(chartError){console.error("Chart initialization failed:",chartError);$("candleStatus").textContent="Chart gagal diinisialisasi: "+chartError.message}
+// Try a secondary chart CDN if the primary CDN is blocked.
+async function startCandleChart(){try{if(!window.LightweightCharts){await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js";script.onload=resolve;script.onerror=()=>reject(new Error("CDN cadangan chart gagal dimuat"));document.head.appendChild(script);setTimeout(()=>reject(new Error("Timeout memuat library chart")),10000)})}if(window.LightweightCharts)initCandleChart();else throw new Error("Library chart tidak tersedia")}catch(chartError){console.error("Chart initialization failed:",chartError);$("candleStatus").textContent="Chart gagal dimuat: "+chartError.message}}startCandleChart();
 refresh();loadGlobalLongShortRatio();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
