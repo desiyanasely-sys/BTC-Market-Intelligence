@@ -816,7 +816,7 @@ function renderDemoPosition(){
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
   const p=demoLivePrice||g.average,margin=g.rows.reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0);
-  const grossPnl=g.rows.reduce((sum,t)=>sum+(p-t.entryPrice)/t.entryPrice*t.notional*(g.side==="LONG"?1:-1),0),exitCosts=g.rows.reduce((sum,t)=>sum+t.notional*p/t.entryPrice*(Number(t.exitFeeRate??DEMO_TAKER_FEE)+Number(t.slippageRate??DEMO_SLIPPAGE)),0),funding=g.rows.reduce((sum,t)=>sum+Number(t.fundingPnl||0),0),pnl=grossPnl-exitCosts+funding;
+  const grossPnl=g.rows.reduce((sum,t)=>sum+(p-t.entryPrice)/t.entryPrice*t.notional*(g.side==="LONG"?1:-1),0),exitCosts=g.rows.reduce((sum,t)=>sum+t.notional*p/t.entryPrice*(Number(t.exitFeeRate??DEMO_TAKER_FEE)+Number(t.slippageRate??DEMO_SLIPPAGE)),0),entryCosts=g.rows.reduce((sum,t)=>sum+Number(t.entryFee||0),0),funding=g.rows.reduce((sum,t)=>sum+Number(t.fundingPnl||0),0),pnl=grossPnl-exitCosts-entryCosts+funding;
   const pct=margin?pnl/margin*100:0,good=pnl>=0,color=good?"#24d987":"#f46b75";
   const liq=g.side==="LONG"?g.average*(1-1/g.leverage+.005):g.average*(1+1/g.leverage-.005);
   const markX=Math.max(5,Math.min(95,50+((p-g.average)/g.average)*900)),fillLeft=Math.min(50,markX),fillWidth=Math.max(1,Math.abs(markX-50));
@@ -833,7 +833,7 @@ function renderDemoPosition(){
 
 function renderDemoJournal(){
  const el=$("demoJournal");if(!el)return;const rows=demoTrades.slice().reverse().slice(0,30);
- el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?'<span class="pending">Terbuka</span>':"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">ID '+escapeDemo(t.id)+' · Margin '+usd(t.margin??t.notional)+' · Posisi '+usd(t.notional)+' · Alasan: '+escapeDemo(t.reason)+(t.closeReason?' · '+escapeDemo(t.closeReason):"")+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
+ el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?'<span class="pending">Terbuka</span>':"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">ID '+escapeDemo(t.id)+' · Margin '+usd(t.margin??t.notional)+' · Posisi '+usd(t.notional)+' · Fee entry '+usd(t.entryFee||0)+(t.exitFee?' · Fee exit '+usd(t.exitFee):"")+(t.fundingPnl?' · Funding '+(t.fundingPnl>=0?"+":"−")+usd(Math.abs(t.fundingPnl)):"")+(t.closeReason?' · '+escapeDemo(t.closeReason):"")+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
 }
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function openDemoModal(side){
@@ -855,7 +855,7 @@ function closeDemoAtPrice(trade,exitPrice,reason){
  let gross=(effectiveExit-trade.entryPrice)/trade.entryPrice*trade.notional*sgn;
  if(reason.startsWith("LIKUIDASI"))gross=-((trade.margin??trade.notional)*(1-1/(trade.leverage||5)+.005));
  const exitNotional=trade.notional*exitPrice/trade.entryPrice,exitFee=exitNotional*Number(trade.exitFeeRate??DEMO_TAKER_FEE),funding=Number(trade.fundingPnl||0),net=gross-exitFee+funding;
- trade.status="CLOSED";trade.exitPrice=exitPrice;trade.effectiveExitPrice=effectiveExit;trade.exitTime=Date.now();trade.grossPnl=gross;trade.exitFee=exitFee;trade.pnl=net;trade.closeReason=reason;demoBalance+=net;
+ trade.status="CLOSED";trade.exitPrice=exitPrice;trade.effectiveExitPrice=effectiveExit;trade.exitTime=Date.now();trade.grossPnl=gross;trade.exitFee=exitFee;trade.pnl=net-Number(trade.entryFee||0);trade.closeReason=reason;demoBalance+=net;
  saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function checkDemoExitConditions(){
