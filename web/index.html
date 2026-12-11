@@ -820,8 +820,8 @@ function renderDemoJournal(){
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function openDemoModal(side){
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
- demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Saldo virtual: "+usd(demoBalance)+". Nominal yang diisi adalah margin; nilai posisi = margin × 5. Setiap entry menjadi posisi terpisah.";
- $("demoReason").value="";$("demoSize").value=Math.min(1000,demoBalance).toFixed(2);$("demoModal").classList.add("open");
+ demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Margin tersedia: "+usd(getAvailableDemoMargin())+". Nilai posisi = margin × 5. Setiap entry menjadi posisi terpisah.";
+ $("demoReason").value="";$("demoSize").value=Math.min(1000,getAvailableDemoMargin()).toFixed(2);$("demoModal").classList.add("open");
 }
 function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
 function confirmDemoPosition(){
