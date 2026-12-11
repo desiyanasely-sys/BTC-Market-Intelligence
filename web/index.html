@@ -321,17 +321,24 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 #btcNews .sectionhead h2{font-size:16px}
 @media(max-width:760px){.btc-news-item{padding:10px 1px}.btc-news-item a{font-size:11px}.btc-news-item .btc-news-summary{font-size:9px}}
 </style><style id="rsi-divergence-panel">
-.rsi-panel{margin-top:10px;padding:11px 12px;border:1px solid #30445d;border-radius:11px;background:linear-gradient(145deg,#0d1b2a,#08131f)}
-.rsi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.rsi-title{font-size:11px;font-weight:800;color:#e7f1fc}.rsi-value{font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
-.rsi-chart{height:105px;margin-top:7px;border:1px solid #26384e;border-radius:8px;background:repeating-linear-gradient(0deg,transparent 0 25px,#26384e55 26px)}
+.rsi-panel{margin-top:12px;padding:14px 15px;border:1px solid rgba(112,151,190,.28);border-radius:14px;background:radial-gradient(ellipse at 92% 0%,rgba(40,106,155,.16),transparent 42%),linear-gradient(145deg,#111d2c,#091321);box-shadow:0 10px 26px #0003;overflow:hidden}
+.rsi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rsi-heading{min-width:0}.rsi-title{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:850;letter-spacing:.09em;color:#eaf3ff}
+.rsi-symbol{padding:3px 6px;border:1px solid #2b4965;border-radius:5px;background:#10263a;color:#9fc8ec;font-size:8px;letter-spacing:.06em}
+#rsiTimeframeLabel{display:block;margin-top:5px;font-size:9px;color:#91a7c0}
+.rsi-current{display:flex;align-items:center;gap:9px;padding:6px 10px;border:1px solid #2b4057;border-radius:10px;background:#0a1522}
+.rsi-current-label{font-size:8px;font-weight:800;letter-spacing:.1em;color:#8198b2}
+.rsi-value{font-size:23px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.rsi-scale{display:flex;justify-content:space-between;gap:8px;margin:11px 2px 5px;color:#8195ad;font-size:8px;font-weight:700}
+.rsi-chart{height:112px;margin-top:0;border:1px solid #263b52;border-radius:9px;background:linear-gradient(180deg,rgba(255,99,123,.045) 0 30%,transparent 30% 70%,rgba(22,217,149,.045) 70% 100%),repeating-linear-gradient(0deg,transparent 0 27px,#344b6255 28px)}
 .rsi-chart svg{width:100%;height:100%;display:block}
-.rsi-alert{margin-top:8px;padding:8px 10px;border:1px solid #40536a;border-radius:8px;background:#111e2d;color:#bdcadd;font-size:10px;line-height:1.45}
-.rsi-alert.bull{border-color:#176348;background:#0b241f;color:#6ee7b7}
-.rsi-alert.bear{border-color:#713344;background:#2a1420;color:#ff9bab}
-.rsi-actions{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
-.rsi-actions .btn{font-size:9px;padding:6px 9px}
-.rsi-meta{font-size:8px;color:#91a7c0}
+.rsi-alert{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px 11px;border:1px solid #344b63;border-radius:9px;background:#0c1a29;color:#bdcadd;font-size:10px;line-height:1.55}
+.rsi-alert.bull{border-color:#176348;background:linear-gradient(110deg,#0b2a22,#10251f);color:#8af0c5}
+.rsi-alert.bear{border-color:#713344;background:linear-gradient(110deg,#321923,#211722);color:#ff9bab}
+.rsi-actions{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:10px;flex-wrap:wrap}
+.rsi-actions .btn{font-size:9px;padding:7px 10px;border-radius:7px}
+.rsi-meta{font-size:8px;color:#91a7c0;line-height:1.45}
+@media(max-width:480px){.rsi-panel{padding:12px}.rsi-value{font-size:21px}.rsi-chart{height:100px}.rsi-actions{align-items:flex-start}.rsi-actions .btn{flex:0 0 auto}}
 </style>
 </head>
 <body><main class="wrap">
@@ -360,7 +367,8 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <div id="btcCandleChart" style="height:360px;width:100%;margin-top:12px"></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
 <div class="rsi-panel" id="rsiPanel">
- <div class="rsi-head"><div><div class="rsi-title">RSI DIVERGENCE · BTCUSDT</div><div class="small" id="rsiTimeframeLabel">RSI(14) · mengikuti timeframe chart</div></div><div class="rsi-value" id="rsiValue">—</div></div>
+ <div class="rsi-head"><div class="rsi-heading"><div class="rsi-title">RSI MOMENTUM <span class="rsi-symbol">BTCUSDT</span></div><span id="rsiTimeframeLabel">RSI(14) · mengikuti timeframe chart</span></div><div class="rsi-current"><span class="rsi-current-label">RSI VALUE</span><strong class="rsi-value" id="rsiValue">—</strong></div></div>
+ <div class="rsi-scale"><span>70 · Overbought</span><span>50 · Neutral</span><span>30 · Oversold</span></div>
  <div class="rsi-chart" id="rsiChart"><div class="empty">Menghitung RSI…</div></div>
  <div class="rsi-alert" id="rsiAlert" aria-live="polite">Menunggu data RSI dan swing terkonfirmasi…</div>
  <div class="rsi-actions"><button class="btn" id="rsiNotifyEnable" type="button">Aktifkan notifikasi browser</button><span class="rsi-meta" id="rsiNotifyState">Peringatan tampil di website saat tab terbuka.</span></div>
@@ -669,6 +677,7 @@ function confirmedPivots(values,kind,radius=3){
 }
 function renderRSIDivergence(rawKlines,timeframe){
  const panel=$("rsiPanel");if(!panel)return;
+ const tfLabel=$("rsiTimeframeLabel");if(tfLabel)tfLabel.textContent="RSI(14) · "+timeframe.toUpperCase()+" · candle selesai";
  const bars=(Array.isArray(rawKlines)?rawKlines.slice(0,-1):[]);
  if(bars.length<35){$("rsiValue").textContent="—";$("rsiAlert").textContent="Data candle "+timeframe.toUpperCase()+" belum cukup untuk RSI(14).";return}
  const closes=bars.map(k=>Number(k[4])),lows=bars.map(k=>Number(k[3])),highs=bars.map(k=>Number(k[2]));
