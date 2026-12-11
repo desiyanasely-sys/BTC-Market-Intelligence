@@ -320,7 +320,20 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 #btcNews{margin-top:14px}
 #btcNews .sectionhead h2{font-size:16px}
 @media(max-width:760px){.btc-news-item{padding:10px 1px}.btc-news-item a{font-size:11px}.btc-news-item .btc-news-summary{font-size:9px}}
-</style></head>
+</style><style id="rsi-divergence-panel">
+.rsi-panel{margin-top:10px;padding:11px 12px;border:1px solid #30445d;border-radius:11px;background:linear-gradient(145deg,#0d1b2a,#08131f)}
+.rsi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rsi-title{font-size:11px;font-weight:800;color:#e7f1fc}.rsi-value{font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
+.rsi-chart{height:105px;margin-top:7px;border:1px solid #26384e;border-radius:8px;background:repeating-linear-gradient(0deg,transparent 0 25px,#26384e55 26px)}
+.rsi-chart svg{width:100%;height:100%;display:block}
+.rsi-alert{margin-top:8px;padding:8px 10px;border:1px solid #40536a;border-radius:8px;background:#111e2d;color:#bdcadd;font-size:10px;line-height:1.45}
+.rsi-alert.bull{border-color:#176348;background:#0b241f;color:#6ee7b7}
+.rsi-alert.bear{border-color:#713344;background:#2a1420;color:#ff9bab}
+.rsi-actions{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
+.rsi-actions .btn{font-size:9px;padding:6px 9px}
+.rsi-meta{font-size:8px;color:#91a7c0}
+</style>
+</head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
 <div class="notice"><strong>Mode observasi.</strong> Dashboard membaca data publik Binance USDⓈ-M Futures. Data ini hanya mewakili Binance, bukan agregat seluruh bursa. Tidak ada transaksi yang dikirim.</div>
@@ -346,6 +359,13 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 </div>
 <div id="btcCandleChart" style="height:360px;width:100%;margin-top:12px"></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
+<div class="rsi-panel" id="rsiPanel">
+ <div class="rsi-head"><div><div class="rsi-title">RSI DIVERGENCE · BTCUSDT</div><div class="small">RSI(14) · 1H · candle selesai</div></div><div class="rsi-value" id="rsiValue">—</div></div>
+ <div class="rsi-chart" id="rsiChart"><div class="empty">Menghitung RSI…</div></div>
+ <div class="rsi-alert" id="rsiAlert" aria-live="polite">Menunggu data RSI dan swing terkonfirmasi…</div>
+ <div class="rsi-actions"><button class="btn" id="rsiNotifyEnable" type="button">Aktifkan notifikasi browser</button><span class="rsi-meta" id="rsiNotifyState">Peringatan tampil di website saat tab terbuka.</span></div>
+</div>
+
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
  <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong></div><span class="tag">PAPER TRADING · 5x</span></div>
@@ -615,6 +635,87 @@ async function loadMultiExchangeRatio(){
   $("topRatioState").textContent="Feed rasio tidak tersedia";
  }
 }
+
+// RSI(14) and confirmed regular divergence detection on completed 1H candles.
+// A pivot is confirmed only after three candles to its right have closed.
+function calculateRSI(closes,period=14){
+ const out=Array(closes.length).fill(null);
+ if(closes.length<=period)return out;
+ let gain=0,loss=0;
+ for(let i=1;i<=period;i++){const d=closes[i]-closes[i-1];if(d>0)gain+=d;else loss-=d}
+ let avgGain=gain/period,avgLoss=loss/period;
+ out[period]=avgLoss===0?100:100-(100/(1+avgGain/avgLoss));
+ for(let i=period+1;i<closes.length;i++){
+  const d=closes[i]-closes[i-1],g=Math.max(d,0),l=Math.max(-d,0);
+  avgGain=((avgGain*(period-1))+g)/period;avgLoss=((avgLoss*(period-1))+l)/period;
+  out[i]=avgLoss===0?100:100-(100/(1+avgGain/avgLoss));
+ }
+ return out;
+}
+function confirmedPivots(values,kind,radius=3){
+ const out=[];
+ for(let i=radius;i<values.length-radius;i++){
+  const v=values[i];if(!Number.isFinite(v))continue;
+  let ok=true;
+  for(let j=i-radius;j<=i+radius;j++){if(j===i)continue;
+   if(kind==="low"&&values[j]<=v){ok=false;break}
+   if(kind==="high"&&values[j]>=v){ok=false;break}
+  }
+  if(ok)out.push(i);
+ }
+ return out;
+}
+function renderRSIDivergence(rawKlines){
+ const panel=$("rsiPanel");if(!panel)return;
+ const bars=(Array.isArray(rawKlines)?rawKlines.slice(0,-1):[]);
+ if(bars.length<35){$("rsiValue").textContent="—";$("rsiAlert").textContent="Data candle 1H belum cukup untuk RSI(14).";return}
+ const closes=bars.map(k=>Number(k[4])),lows=bars.map(k=>Number(k[3])),highs=bars.map(k=>Number(k[2]));
+ const rsi=calculateRSI(closes,14),valid=rsi.map((v,i)=>({v,i})).filter(x=>x.v!==null);
+ if(valid.length<10){$("rsiAlert").textContent="Menunggu data RSI yang cukup.";return}
+ const current=valid[valid.length-1].v;
+ $("rsiValue").textContent=current.toFixed(1);
+ $("rsiValue").style.color=current>=70?"#ff9bab":current<=30?"#6ee7b7":"#e7f1fc";
+ const width=720,height=105,pad=8;
+ const points=valid.map(x=>{const xx=pad+x.i*(width-2*pad)/(bars.length-1),yy=height-pad-(x.v/100)*(height-2*pad);return xx.toFixed(1)+","+yy.toFixed(1)}).join(" ");
+ const y70=height-pad-.7*(height-2*pad),y30=height-pad-.3*(height-2*pad);
+ $("rsiChart").innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="RSI 14 timeframe satu jam"><line x1="0" y1="'+y70+'" x2="'+width+'" y2="'+y70+'" stroke="#ff637b" stroke-dasharray="5 5" opacity=".65"/><line x1="0" y1="'+y30+'" x2="'+width+'" y2="'+y30+'" stroke="#16d995" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#5da9ff" stroke-width="2.5" points="'+points+'"/></svg>';
+ const lowsP=confirmedPivots(lows,"low",3).filter(i=>rsi[i]!==null);
+ const highsP=confirmedPivots(highs,"high",3).filter(i=>rsi[i]!==null);
+ let signal=null;
+ if(lowsP.length>=2){
+  const a=lowsP[lowsP.length-2],b=lowsP[lowsP.length-1];
+  if(b-a>=3&&lows[b]<lows[a]&&rsi[b]>rsi[a]+1.5)signal={type:"bull",label:"BULLISH DIVERGENCE",detail:"Harga membentuk lower low, RSI membentuk higher low.",a,b};
+ }
+ if(!signal&&highsP.length>=2){
+  const a=highsP[highsP.length-2],b=highsP[highsP.length-1];
+  if(b-a>=3&&highs[b]>highs[a]&&rsi[b]<rsi[a]-1.5)signal={type:"bear",label:"BEARISH DIVERGENCE",detail:"Harga membentuk higher high, RSI membentuk lower high.",a,b};
+ }
+ const alert=$("rsiAlert");
+ if(signal){
+  alert.className="rsi-alert "+signal.type;
+  alert.textContent=signal.label+" terkonfirmasi pada candle 1H. "+signal.detail+" Pivot terbaru: "+new Date(Number(bars[signal.b][0])).toLocaleString("id-ID")+" WIB. Ini peringatan momentum, bukan sinyal entry otomatis.";
+  const key=signal.type+"-"+bars[signal.a][0]+"-"+bars[signal.b][0];
+  let previous="";try{previous=localStorage.getItem("btc-rsi-last-alert-v1")||""}catch(e){}
+  if(key!==previous){
+   try{localStorage.setItem("btc-rsi-last-alert-v1",key)}catch(e){}
+   if("Notification" in window&&Notification.permission==="granted"){
+    try{new Notification("BTC "+signal.label,{body:signal.detail+" RSI(14) 1H: "+current.toFixed(1),tag:"btc-rsi-divergence"})}catch(e){}
+   }
+  }
+ }else{
+  alert.className="rsi-alert";
+  alert.textContent="Tidak ada regular divergence yang terkonfirmasi pada swing terbaru. RSI(14) 1H: "+current.toFixed(1)+".";
+ }
+ const state=$("rsiNotifyState");
+ if(state&&"Notification" in window)state.textContent=Notification.permission==="granted"?"Notifikasi browser diizinkan · tab harus tetap aktif.":Notification.permission==="denied"?"Notifikasi browser diblokir; alert tetap tampil di website.":"Notifikasi browser belum diizinkan; alert tetap tampil di website.";
+}
+const rsiNotifyButton=$("rsiNotifyEnable");
+if(rsiNotifyButton)rsiNotifyButton.addEventListener("click",async()=>{
+ if(!("Notification" in window)){ $("rsiNotifyState").textContent="Browser ini tidak mendukung notifikasi web.";return}
+ try{const permission=await Notification.requestPermission();$("rsiNotifyState").textContent=permission==="granted"?"Notifikasi browser aktif selama website berjalan.":"Izin notifikasi tidak diberikan; alert tetap tampil di website."}
+ catch(e){$("rsiNotifyState").textContent="Tidak dapat meminta izin notifikasi di browser ini."}
+});
+
 async function refresh(){
  try{
   const [ticker,premium,oi,klines,oiHist]=await Promise.all([
@@ -625,6 +726,7 @@ async function refresh(){
    get("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=120")
   ]);
   const price=Number(ticker.lastPrice),oiContracts=Number(oi.openInterest),mark=Number(premium.markPrice),fund=Number(premium.lastFundingRate);
+  renderRSIDivergence(klines);
   demoLivePrice=price;renderDemoPosition();
   const oiUsd=oiContracts*mark,change=Number(ticker.priceChangePercent);
   $("topRatio").textContent="Nonaktif";
