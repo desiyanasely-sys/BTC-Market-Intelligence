@@ -688,7 +688,7 @@ function renderRSIDivergence(rawKlines,timeframe){
  $("rsiValue").style.color=current>=70?"#ff9bab":current<=30?"#6ee7b7":"#e7f1fc";
  const windowSize=60,start=Math.max(0,bars.length-windowSize),visible=valid.filter(x=>x.i>=start);
  const width=720,height=300,pad=12,span=Math.max(1,bars.length-1-start);
- const points=visible.map(x=>{const xx=pad+(x.i-start)*(width-2*pad)/span,visualRSI=Math.max(0,Math.min(100,50+(x.v-50)*1.3)),yy=height-pad-(visualRSI/100)*(height-2*pad);return xx.toFixed(1)+","+yy.toFixed(1)}).join(" ");
+ const points=visible.map(x=>{const xx=pad+(x.i-start)*(width-2*pad)/span,visualRSI=Math.max(0,Math.min(100,50+(x.v-50)*1.7)),yy=height-pad-(visualRSI/100)*(height-2*pad);return xx.toFixed(1)+","+yy.toFixed(1)}).join(" ");
  const y70=height-pad-.7*(height-2*pad),y50=height-pad-.5*(height-2*pad),y30=height-pad-.3*(height-2*pad);
  $("rsiChart").innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="RSI 14 timeframe "+timeframe.toUpperCase()+", 60 candle terakhir"><line x1="0" y1="'+y70+'" x2="'+width+'" y2="'+y70+'" stroke="#ff637b" stroke-dasharray="5 5" opacity=".75"/><line x1="0" y1="'+y50+'" x2="'+width+'" y2="'+y50+'" stroke="#8da2ba" stroke-dasharray="3 6" opacity=".5"/><line x1="0" y1="'+y30+'" x2="'+width+'" y2="'+y30+'" stroke="#16d995" stroke-dasharray="5 5" opacity=".75"/><polyline fill="none" stroke="#65a8ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="'+points+'"/></svg>';
  const lowsP=confirmedPivots(lows,"low",3).filter(i=>i>=start&&rsi[i]!==null);
