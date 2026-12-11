@@ -848,7 +848,7 @@ function confirmDemoPosition(){
  const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
  if(!Number.isFinite(margin)||margin<10||margin>demoBalance){alert("Margin minimal $10 dan tidak boleh melebihi saldo virtual tersedia.");return}
- const now=Date.now(),entry={id:"D"+now,side:demoPendingSide,entryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,status:"OPEN"};
+ const now=Date.now(),entryPrice=demoLivePrice,profitMove=1/leverage,lossMove=0.5/leverage,sl=demoPendingSide==="LONG"?entryPrice*(1-lossMove):entryPrice*(1+lossMove),tp=demoPendingSide==="LONG"?entryPrice*(1+profitMove):entryPrice*(1-profitMove),entry={id:"D"+now,side:demoPendingSide,entryPrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,sl,tp,status:"OPEN"};
  demoTrades.push(entry);demoOpen=entry;saveDemo();closeDemoModal();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function closeDemoAtPrice(exitPrice,reason){
