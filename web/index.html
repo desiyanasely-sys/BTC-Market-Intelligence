@@ -722,7 +722,7 @@ async function refresh(){
   if(ticker&&typeof ticker==="object"){
    const price=Number(ticker.lastPrice);change=Number(ticker.priceChangePercent);
    if(Number.isFinite(price)&&price>0&&Number.isFinite(change)){
-    demoLivePrice=price;renderDemoPosition();$("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");
+    demoLivePrice=price;checkDemoExitConditions();renderDemoPosition();$("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");
     $("priceMeta").textContent="Binance USDⓈ-M perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
     $("change24").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("change24").className="value "+(change>=0?"long":"short");
     $("changeMeta").textContent="24 jam · "+signDir(change);$("priceDir").textContent=signDir(change);
