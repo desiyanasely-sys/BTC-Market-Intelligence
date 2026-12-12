@@ -4,7 +4,163 @@
 /* Shared BIM header: identical navigation across every page. */
 .top.top-stack{position:sticky!important;top:env(safe-area-inset-top,0px)!important;z-index:1200!important;isolation:isolate;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;width:100%;padding:10px 0 9px!important;margin:0 0 10px!important;background:linear-gradient(180deg,rgba(7,16,27,.98),rgba(7,16,27,.94));border-bottom:1px solid rgba(100,145,190,.22);box-shadow:0 8px 18px rgba(0,0,0,.24);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .top.top-stack .brand{flex:0 0 auto}.top-nav{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,8px);align-items:center;width:100%;max-width:650px;margin:0}.top-nav a{display:grid;place-items:center;min-width:0;width:100%;height:auto;aspect-ratio:1/1;padding:0;border:1px solid #3a526c;border-radius:clamp(7px,2vw,12px);background:#14243a;color:#dceafa;text-decoration:none;font-weight:900;font-size:clamp(9px,2vw,12px)}.top-nav a.active{border-color:#28b98d;color:#42e7ad;background:#0c3028}.top-nav svg{width:clamp(17px,4.3vw,25px);height:clamp(17px,4.3vw,25px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.top.top-stack .brand strong{font-size:clamp(15px,3vw,22px);letter-spacing:.08em;line-height:1.25}@media(max-width:520px){.top.top-stack{gap:8px!important;padding:9px 0 8px!important;margin-bottom:9px!important}.top-nav{max-width:none!important;gap:clamp(3px,1vw,6px)}.top.top-stack .brand{min-height:39px}.top .coin{flex:0 0 40px}}
-</style></head><body><main class="wrap"><header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Bot monitor · Telegram notification log</div></div></div><nav class="top-nav" aria-label="Navigasi utama"><a href="./index.html" class="" aria-label="Dashboard" title="Dashboard">⌂</a><a href="./news.html" class="" aria-label="Berita BTC" title="Berita BTC">NEWS</a><a href="./portfolio.html" class="" aria-label="Portofolio" title="Portofolio">↗</a><a href="./whale.html" class="" aria-label="Whale Tracker" title="Whale Tracker">◉</a><a href="./rules.html" class="" aria-label="Panduan 8 Rule" title="Panduan 8 Rule">8</a><a href="./journal.html" class="" aria-label="Jurnal Sinyal" title="Jurnal Sinyal">✎</a><a href="./bot.html" class="" aria-label="Bot Monitor" title="Bot Monitor">🤖</a></nav></header>
+</style><style>
+/* Shared header identity and account icon from Home */
+.top-stack .coin{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#ffd56f,#ee9f20);color:#17120a;display:grid;place-items:center;font-size:25px;font-weight:900;flex:0 0 42px}
+.top-stack .brand{display:flex;align-items:center;gap:11px;min-width:0}
+.top-stack .brand strong{font-size:22px;letter-spacing:.1em;line-height:1.25;color:var(--text,#eef5ff)}
+.top-stack .sub{font-size:10px;color:var(--muted,#94a7bd);margin-top:3px}
+.top-nav .journal-nav-btn{display:grid;place-items:center;text-decoration:none;border:1px solid #3a526c;background:#14243a;color:#dceafa;cursor:pointer}
+.top-nav .journal-nav-btn.active{border-color:#1aabe7!important;background:#10436a!important;color:#fff!important;box-shadow:0 0 12px #16a9ed36}
+.top-nav .cloud-account-btn.active{border-color:#1aabe7!important;background:#10436a!important}
+.top-nav .whale-nav-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top-nav .bot-nav-btn{display:grid;place-items:center;text-decoration:none;border:1px solid #3a526c;background:#14243a;color:#dceafa}
+.top-nav .bot-nav-btn.active{border-color:#1aabe7;background:#10436a;color:#fff}
+.cloud-account{position:relative;flex:0 0 auto}
+.cloud-account-btn{width:39px;height:39px;border-radius:50%;border:1px solid #3a526c;background:#14243a;color:#dceafa;display:grid;place-items:center;position:relative;cursor:pointer}
+.cloud-account-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cloud-account-btn i{position:absolute;width:8px;height:8px;border-radius:50%;right:2px;bottom:2px;background:#f4bd4e;border:1px solid #07101b}
+.cloud-account #cloudSyncBox{display:none;position:absolute;z-index:1000;right:0;top:48px;width:min(360px,calc(100vw - 34px));margin:0!important;padding:13px!important;border:1px solid #344b65!important;border-radius:14px!important;background:#091523!important;box-shadow:0 16px 45px #0009}
+.cloud-account #cloudSyncBox.open{display:block}
+.cloud-account #cloudSyncBox input{font-size:14px}
+.cloud-account #cloudSyncBox .actions{display:flex;gap:7px;flex-wrap:wrap}
+.cloud-account #cloudSyncBox .btn{font-size:12px;padding:8px 11px}
+</style>
+<style>
+.top.top-stack{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:13px;margin-bottom:12px}
+.top-stack .brand{width:100%;display:flex;align-items:center;gap:11px}
+.top-stack .brand strong{font-size:16px;letter-spacing:.09em}
+.top-nav{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;width:100%}
+.top-nav .journal-nav-btn,.top-nav .cloud-account-btn{width:54px;height:54px;min-width:54px;border-radius:12px}
+.top-nav .journal-nav-btn{border-radius:12px}
+.top-nav .news-nav-btn{padding:0;background:#14243a;border-color:#3a526c;color:#f4ead8;font-size:12px;font-weight:900;letter-spacing:1px}
+.top-nav .news-nav-btn span{display:block}
+.top-nav .news-nav-btn svg{display:none}
+.top-nav .dashboard-nav-btn{color:#dceafa}
+.top-nav .dashboard-nav-btn svg{width:25px;height:25px}
+.top-nav .portfolio-nav-btn svg{width:25px;height:25px}
+.top-nav .rules-nav-btn .rules-icon-eight{font-size:31px}
+.top-nav .cloud-account{margin-left:auto;position:relative}
+.top-nav .cloud-account-btn{border:1px solid #3a526c;background:#14243a;color:#dceafa;display:grid;place-items:center;border-radius:12px}
+.top-nav .cloud-account-btn svg{width:25px;height:25px}
+@media(max-width:520px){.top-stack .brand strong{font-size:15px}.top-nav{gap:8px}.top-nav .journal-nav-btn,.top-nav .cloud-account-btn{width:46px;height:46px;min-width:46px}.top-nav .rules-nav-btn .rules-icon-eight{font-size:28px}}
+</style>
+<style>.top-nav .text-nav-btn{padding:0 10px;background:#14243a;border-color:#3a526c;color:#dceafa;font-size:11px;font-weight:900;letter-spacing:.7px;white-space:nowrap}</style>
+<style>.top-stack .brand strong{font-size:22px;letter-spacing:.1em;line-height:1.25}.top-nav .journal-pencil-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.top-nav .journal-pencil-btn{color:#dceafa}@media(max-width:520px){.top-stack .brand strong{font-size:19px}}</style>
+<style>
+.market-state-card{min-width:0;max-width:100%;overflow:hidden}
+.market-state-card .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.market-state-table-wrap{width:100%;max-width:100%;overflow:hidden}
+.market-state-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
+.market-state-table td{white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:top;padding:10px 8px;line-height:1.45}
+.market-state-table td:first-child{width:43%;color:#c1cede}
+.market-state-table td:last-child{width:57%;text-align:left}
+.market-state-table .pending{color:#f2c45d}
+.market-state-card>.small{max-width:100%;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:700px){.market-state-table{font-size:12px}.market-state-table td{padding:9px 7px}.market-state-table td:first-child{width:42%}.market-state-table td:last-child{width:58%}}
+</style>
+<style>
+/* Final mobile override: older dashboard tables had a global min-width:620px. */
+.market-state-card,.market-state-card *{box-sizing:border-box}
+.market-state-card{width:100%;min-width:0!important;max-width:100%;overflow:hidden}
+.market-state-card .market-state-table-wrap{display:block;width:100%;min-width:0!important;max-width:100%;overflow:hidden}
+.market-state-card table.market-state-table{display:table!important;width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
+.market-state-card table.market-state-table tbody{width:100%;min-width:0}
+.market-state-card table.market-state-table tr{width:100%;min-width:0}
+.market-state-card table.market-state-table td{min-width:0!important;max-width:100%;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;text-overflow:clip!important;vertical-align:top}
+.market-state-card table.market-state-table td:first-child{width:43%!important}
+.market-state-card table.market-state-table td:last-child{width:57%!important}
+@media(max-width:700px){.market-state-card table.market-state-table{font-size:12px!important}.market-state-card table.market-state-table td{padding:9px 6px!important;line-height:1.45}}
+</style>
+<style>
+.rule-terminal .rule-factors i.direction-up{color:#22d68b!important}
+.rule-terminal .rule-factors i.direction-down{color:#ff526b!important}
+.rule-terminal .rule-factors i.funding-positive{color:#22d68b!important}
+.rule-terminal .rule-factors i.funding-negative{color:#ff526b!important}
+</style>
+<style>
+/* Clear series labels for the historical BTC/OI comparison chart */
+#historyChart{margin-top:8px}
+.card:has(#historyChart) .legend{display:flex;flex-wrap:wrap;align-items:center;gap:9px 18px;margin:8px 0 10px;line-height:1.5}
+.card:has(#historyChart) .legend span{display:inline-flex;align-items:center;gap:7px;white-space:normal;font-size:13px;color:#dce7f5}
+.card:has(#historyChart) .legend i{display:inline-block;flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#60a5fa;box-shadow:0 0 0 2px #60a5fa33}
+.card:has(#historyChart) .legend i.oi{background:#22c58b;box-shadow:0 0 0 2px #22c58b33}
+</style>
+<style>
+.market-summary .market-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+.market-summary .market-chip{white-space:normal;min-width:0;line-height:1.35}
+.market-summary .market-chip.news-positive{border-color:#176348;background:#0b3027;color:#42e7a7}
+.market-summary .market-chip.news-negative{border-color:#713344;background:#321923;color:#ff718b}
+.market-summary .market-chip.news-neutral{border-color:#45566b;background:#152131;color:#e1e8f0}
+.market-summary .market-chip .news-dot{font-size:12px;margin-right:4px}
+</style>
+<style>
+/* Eight navigation controls (including account) stay on exactly one row. */
+.top-nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,1.2vw,9px);align-items:center;justify-content:space-between;flex-wrap:nowrap;max-width:650px;width:100%}
+.top-nav>.journal-nav-btn,.top-nav>.cloud-account{min-width:0;width:100%;margin:0}
+.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto;aspect-ratio:1/1;border-radius:clamp(8px,2vw,12px);padding:0;display:grid;place-items:center}
+.top-nav .cloud-account{margin-left:0}
+.top-nav .cloud-account-btn{max-width:none}
+.top-nav .journal-nav-btn svg,.top-nav .cloud-account-btn svg{width:52%;height:52%}
+.top-nav .news-nav-btn{font-size:clamp(7px,1.65vw,12px);letter-spacing:clamp(0px,.15vw,1px)}
+.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(17px,4vw,31px)}
+.top-nav .bot-nav-btn span{font-size:clamp(15px,3.3vw,22px)!important;line-height:1}
+.top-nav .cloud-account-btn i{width:clamp(5px,1.4vw,8px);height:clamp(5px,1.4vw,8px)}
+@media(max-width:520px){.top-nav{gap:clamp(3px,1vw,6px)}.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto}.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(17px,4.2vw,26px)}}
+</style>
+<style>
+/* Responsive single-row navigation with account/login fixed at far right. */
+.top-nav{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,1vw,8px);align-items:center;justify-content:stretch;width:100%;flex-wrap:nowrap!important}
+.top-nav>.journal-nav-btn,.top-nav>.cloud-account{width:100%;min-width:0;max-width:none;margin:0!important;box-sizing:border-box}
+.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto;aspect-ratio:1/1;padding:0;display:grid;place-items:center;border-radius:clamp(7px,2vw,12px)}
+.top-nav>.cloud-account{grid-column:8;grid-row:1}
+.top-nav>.bot-nav-btn{grid-column:7;grid-row:1}
+.top-nav .cloud-account-btn{max-width:none}
+.top-nav .journal-nav-btn svg,.top-nav .cloud-account-btn svg{width:clamp(15px,4.3vw,25px);height:clamp(15px,4.3vw,25px)}
+.top-nav .news-nav-btn{font-size:clamp(7px,1.8vw,12px);letter-spacing:clamp(0px,.15vw,1px)}
+.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(20px,5vw,31px)}
+.top-nav .bot-nav-btn span{font-size:clamp(15px,4vw,19px)!important}
+.top-nav .cloud-account #cloudSyncBox{top:calc(100% + 9px)}
+@media(max-width:390px){.top-nav{gap:3px}.top-nav .news-nav-btn{font-size:7px;letter-spacing:0}.top-nav .cloud-account-btn svg{width:17px;height:17px}}
+</style>
+<style>
+/* Keep BIM identity and primary navigation visible while scrolling. */
+.top.top-stack{
+ position:sticky!important;
+ top:env(safe-area-inset-top,0px)!important;
+ z-index:1200!important;
+ isolation:isolate;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ gap:9px!important;
+ width:100%;
+ padding:10px 0 9px!important;
+ margin:0 0 10px!important;
+ background:linear-gradient(180deg,rgba(7,16,27,.98),rgba(7,16,27,.94));
+ border-bottom:1px solid rgba(100,145,190,.22);
+ box-shadow:0 8px 18px rgba(0,0,0,.24);
+ -webkit-backdrop-filter:blur(14px);
+ backdrop-filter:blur(14px);
+}
+.top.top-stack .brand{flex:0 0 auto}
+.top.top-stack .top-nav{flex:0 0 auto}
+@media(max-width:760px){
+ .top.top-stack{gap:8px!important;padding:9px 0 8px!important;margin-bottom:9px!important}
+ .top.top-stack .brand{min-height:39px}
+ .top.top-stack .top-nav{max-width:none!important}
+}
+</style>
+</head><body><main class="wrap"><header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
+<a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></a>
+<a class="journal-nav-btn news-nav-btn" href="news.html" aria-label="Berita BTC" title="Berita BTC"><span>NEWS</span></a>
+<a class="journal-nav-btn portfolio-nav-btn" href="portfolio.html" aria-label="Riwayat trade dan portofolio" title="Riwayat trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5M3 19h18M6 15l4-4 3 2 6-7"/><path d="M16 6h3v3"/></svg></a>
+<a class="journal-nav-btn whale-nav-btn" href="whale.html" aria-label="Whale Tracker" title="Whale Tracker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.2-4.4 5.2-6.6 9-6.6 3.2 0 5.8 1.5 7.5 4.3L22 8v8l-2.5-1.7C17.8 17.1 15.2 18.6 12 18.6 8.2 18.6 5.2 16.4 3 12Z"/><circle cx="15.5" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M6 12h.01"/></svg></a>
+<a class="journal-nav-btn rules-nav-btn" href="rules.html" aria-label="Panduan 8 Rule" title="Panduan 8 Rule"><span class="rules-icon-eight">8</span></a>
+<a class="journal-nav-btn journal-pencil-btn" href="journal.html" aria-label="Jurnal sinyal" title="Jurnal sinyal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3z"/><path d="m14.9 6.6 3 3M4 21h16"/></svg></a>
+<div class="cloud-account"><button type="button" id="cloudAccountToggle" class="cloud-account-btn" aria-label="Akun dan sinkronisasi" aria-expanded="false" title="Akun dan sinkronisasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg><i id="cloudAccountDot"></i></button><div id="cloudSyncBox" style="margin:12px 0;padding:12px;border:1px solid #29445e;border-radius:12px;background:#091523"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Sinkronisasi Cloud</strong><span id="cloudSyncState" class="tag">Belum masuk</span></div><div id="cloudSignedOut" style="margin-top:9px"><div class="small">Masuk atau buat akun untuk menyinkronkan paper trade antar Safari dan Home Screen.</div><input id="cloudEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password (minimal 8 karakter)" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><div class="actions" style="margin-top:8px"><button class="btn" id="cloudSignIn" type="button">Masuk</button><button class="btn" id="cloudSignUp" type="button">Buat akun</button></div></div><div id="cloudSignedIn" style="display:none;margin-top:9px"><div class="small" id="cloudUserLabel"></div><div class="actions"><button class="btn" id="cloudSyncNow" type="button">Sinkronkan sekarang</button><button class="btn" id="cloudSignOut" type="button">Keluar</button></div></div><div class="small" id="cloudSyncMessage" style="margin-top:8px">Riwayat lokal tetap tersimpan.</div></div></div>
+<a class="journal-nav-btn bot-nav-btn active" href="bot.html" aria-label="Bot Monitor" title="Bot Monitor"><span>🤖</span></a>
+</nav></header>
 <section class="head"><h1>Bot Monitor</h1><div class="muted">Status BTC Long/Short Monitor dan riwayat notifikasi yang berhasil dikirim ke Telegram.</div><div class="status" id="updated">Memeriksa status bot…</div></section>
 <section class="grid"><article class="panel"><div class="stat"><label>Status bot</label><strong id="botStatus"><span class="statusdot"></span>Memeriksa…</strong><div class="status" id="botDetail">Mengambil aktivitas GitHub Actions.</div></div></article><article class="panel"><div class="stat"><label>Notifikasi Telegram terakhir</label><strong id="lastAlert">—</strong><div class="status" id="lastAlertDetail">Belum ada catatan.</div></div></article><article class="panel wide"><div class="panelhead"><h2 style="font-size:13px;margin:0">Riwayat notifikasi terkirim</h2><button class="btn" id="refresh">Perbarui</button></div><div id="history"><div class="empty">Memuat riwayat…</div></div></article></section>
 <p class="foot">Status aktif mengikuti eksekusi GitHub Actions terbaru. Riwayat hanya mencatat eksekusi yang benar-benar berhasil mengirim notifikasi Telegram; pemeriksaan tanpa notifikasi tidak ditampilkan. Tidak ada token Telegram atau kredensial rahasia yang ditampilkan.</p></main><script>
