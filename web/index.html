@@ -1016,7 +1016,7 @@ function renderDemoMarkers(){
  const bars=candleSeries.data?candleSeries.data():[],available=new Set(bars.map(x=>x.time));
  const intervalSeconds=({"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400}[candleInterval]||300);
  const first=bars.length?bars[0].time:0,last=bars.length?bars[bars.length-1].time:0;
- const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{const sec=Math.floor(t.entryTime/1000),time=Math.floor(sec/intervalSeconds)*intervalSeconds;return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:1}}).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
+ const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{const sec=Math.floor(t.entryTime/1000),time=Math.floor(sec/intervalSeconds)*intervalSeconds;return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:0}}).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
