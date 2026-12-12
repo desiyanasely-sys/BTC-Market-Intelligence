@@ -417,6 +417,22 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .top-nav .cloud-account-btn i{width:clamp(5px,1.4vw,8px);height:clamp(5px,1.4vw,8px)}
 @media(max-width:520px){.top-nav{gap:clamp(3px,1vw,6px)}.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto}.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(17px,4.2vw,26px)}}
 </style>
+
+<style id="single-row-navigation">
+/* Responsive single-row navigation with account/login fixed at far right. */
+.top-nav{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,1vw,8px);align-items:center;justify-content:stretch;width:100%;flex-wrap:nowrap!important}
+.top-nav>.journal-nav-btn,.top-nav>.cloud-account{width:100%;min-width:0;max-width:none;margin:0!important;box-sizing:border-box}
+.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto;aspect-ratio:1/1;padding:0;display:grid;place-items:center;border-radius:clamp(7px,2vw,12px)}
+.top-nav>.cloud-account{grid-column:8;grid-row:1}
+.top-nav>.bot-nav-btn{grid-column:7;grid-row:1}
+.top-nav .cloud-account-btn{max-width:none}
+.top-nav .journal-nav-btn svg,.top-nav .cloud-account-btn svg{width:clamp(15px,4.3vw,25px);height:clamp(15px,4.3vw,25px)}
+.top-nav .news-nav-btn{font-size:clamp(7px,1.8vw,12px);letter-spacing:clamp(0px,.15vw,1px)}
+.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(20px,5vw,31px)}
+.top-nav .bot-nav-btn span{font-size:clamp(15px,4vw,19px)!important}
+.top-nav .cloud-account #cloudSyncBox{top:calc(100% + 9px)}
+@media(max-width:390px){.top-nav{gap:3px}.top-nav .news-nav-btn{font-size:7px;letter-spacing:0}.top-nav .cloud-account-btn svg{width:17px;height:17px}}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
