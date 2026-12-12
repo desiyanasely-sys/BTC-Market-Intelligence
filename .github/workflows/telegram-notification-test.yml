@@ -1,0 +1,57 @@
+name: Telegram Notification Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/telegram-notification-test.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  send-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send explicit TEST message to Telegram
+        id: telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${TELEGRAM_BOT_TOKEN:-}" || -z "${TELEGRAM_CHAT_ID:-}" ]]; then
+            echo "Telegram secrets are missing" >&2
+            exit 1
+          fi
+          response=$(curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
+            --data-urlencode text="🧪 TEST NOTIFIKASI — BTC Market Intelligence
+
+Ini pesan pengujian resmi. Bukan sinyal trading.
+Aturan indikator 8-rule tidak dijalankan atau diubah.
+Tujuan: memastikan Telegram menerima pesan dan website mencatat event test.")
+          echo "$response" | jq -e '.ok == true' >/dev/null
+          message_id=$(echo "$response" | jq -r '.result.message_id')
+          echo "message_id=$message_id" >> "$GITHUB_OUTPUT"
+
+      - name: Record TEST event on dashboard website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          MESSAGE_ID: ${{ steps.telegram.outputs.message_id }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch mvp/btc-trading-intelligence-v1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          cd site
+          mkdir -p web
+          test -f web/bot-events.json || printf '%s\\n' '{"events":[]}' > web/bot-events.json
+          jq --arg id "$RUN_ID" --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg mid "$MESSAGE_ID" \
+            '{events: ([{run_id:$id,timestamp:$ts,signal:"TEST",summary:("Telegram TEST notification delivered; message_id=" + $mid)}] + (.events // []))[:100]}' \
+            web/bot-events.json > web/bot-events.tmp
+          mv web/bot-events.tmp web/bot-events.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/bot-events.json
+          git commit -m "Record Telegram notification test event"
+          git push origin HEAD:mvp/btc-trading-intelligence-v1
