@@ -1,6 +1,12 @@
 {
   "events": [
     {
+      "run_id": "48961908734",
+      "timestamp": "2026-12-12T10:13:15Z",
+      "signal": "TEST",
+      "summary": "Telegram TEST delivered; message_id=31"
+    },
+    {
       "run_id": "48955491227",
       "timestamp": "2026-12-12T09:02:39Z",
       "signal": " price=47575.00",
