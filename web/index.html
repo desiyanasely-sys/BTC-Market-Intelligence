@@ -434,47 +434,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 @media(max-width:390px){.top-nav{gap:3px}.top-nav .news-nav-btn{font-size:7px;letter-spacing:0}.top-nav .cloud-account-btn svg{width:17px;height:17px}}
 </style>
 
-<style id="mobile-home-polish-v1">
-/* Mobile-only dashboard polish. Keeps the existing eight-icon top navigation intact. */
-@media screen and (max-width:760px){
- main.wrap{padding:10px 10px 24px!important}
- .top-stack{gap:10px!important}
- .top-stack .brand strong{font-size:11px!important;letter-spacing:.055em!important}
- .top-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(2,auto)!important;gap:7px!important;width:100%!important;max-width:none!important;flex-wrap:unset!important}
- .top-nav>.journal-nav-btn,.top-nav>.cloud-account{min-width:0!important;width:100%!important;margin:0!important}
- .top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:1/1!important;padding:0!important}
- .top-nav>.cloud-account{grid-column:4!important;grid-row:2!important}
- .top-nav>.bot-nav-btn{grid-column:3!important;grid-row:2!important}
- .dashgrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"chart" "left" "rules" "journal" "extra"!important;gap:10px!important}
- .dash-chart,.dash-left,.dash-rules,.dash-journal,.dash-extra{width:100%!important;min-width:0!important}
- .dash-chart .card,.dash-rules,.dash-journal .card,.dash-extra .card{border-radius:13px!important;border-color:rgba(100,145,190,.32)!important}
- .dash-chart .card{padding:11px!important}
- .dash-chart .sectionhead h2{font-size:12px!important}
- #btcCandleChart{height:310px!important;width:100%!important;min-width:0!important;border-radius:10px!important}
- .chart-controls,.candle-controls{gap:6px!important;flex-wrap:wrap!important}
- .chart-controls .btn,.candle-controls .btn{min-height:32px!important;padding:7px 9px!important;font-size:9px!important;border-radius:8px!important}
- .dash-left{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
- .dash-left>.card:first-child,.dash-left>.grid,.dash-left>.card:last-child{grid-column:1/-1!important}
- .dash-left .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
- .dash-left .grid>.card{min-height:0!important;padding:10px!important;border-radius:11px!important}
- .dash-left .label{font-size:8px!important;line-height:1.35!important}
- .dash-left .value{font-size:15px!important;line-height:1.2!important}
- .dash-left .small{font-size:9px!important;line-height:1.45!important}
- .dash-rules{padding:11px!important}
- .dash-rules .sectionhead{gap:7px!important;align-items:center!important}
- .dash-rules .sectionhead h2{font-size:12px!important}
- .dash-rules table{font-size:9px!important}
- .dash-rules th,.dash-rules td{padding:8px 6px!important}
- .dash-journal .card,.dash-extra .card{padding:11px!important}
- .dash-extra .two{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
-}
-@media screen and (max-width:390px){
- main.wrap{padding-left:8px!important;padding-right:8px!important}
- #btcCandleChart{height:285px!important}
- .dash-left .grid>.card{padding:8px!important}
- .dash-rules th,.dash-rules td{padding:7px 4px!important}
-}
-</style>
+
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
