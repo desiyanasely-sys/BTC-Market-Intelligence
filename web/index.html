@@ -468,7 +468,8 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  // Metric cards were already compacted and moved into the sidebar above.
  const h=chart.querySelector("h2");if(h)h.textContent="BTCUSDT · Live Candlestick Chart";
 })();
-</script>\n<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+</script>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const BTC_NEWS_FEEDS=[
  {name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss/tag/bitcoin"},
@@ -498,7 +499,9 @@ async function loadBTCNews(){
  list.replaceChildren();
  if(unique.length){
   for(const item of unique){
-   const translated=await btcNewsTranslate(item.title+"\n"+item.summary);const split=translated.split("\n");const translatedTitle=split.shift()||item.title;const translatedSummary=split.join(" ").trim()||item.summary;
+   const translated=await btcNewsTranslate(item.title+"
+"+item.summary);const split=translated.split("
+");const translatedTitle=split.shift()||item.title;const translatedSummary=split.join(" ").trim()||item.summary;
    const row=document.createElement("article");row.className="btc-news-item";
    const body=document.createElement("div"),title=document.createElement("a"),meta=document.createElement("div"),summary=document.createElement("div");
    title.href=item.url;title.target="_blank";title.rel="noopener noreferrer";title.textContent=translatedTitle;
@@ -540,7 +543,10 @@ function initCandleChart(){
   upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",
   borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"
  });
- ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 20"});\n ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 50"});\n ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 200"});\n candleVolumeSeries=candleChart.addHistogramSeries({
+ ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 20"});
+ ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 50"});
+ ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 200"});
+ candleVolumeSeries=candleChart.addHistogramSeries({
   priceFormat:{type:"volume"},priceScaleId:"volume",
   scaleMargins:{top:0.82,bottom:0}
  });
@@ -548,7 +554,20 @@ function initCandleChart(){
  if(window.ResizeObserver){new ResizeObserver(entries=>{if(candleChart&&entries[0])candleChart.applyOptions({width:entries[0].contentRect.width})}).observe(el)}
  loadCandles();
 }
-function calculateEMA(candles,period){\n const alpha=2/(period+1);let value=null;\n return candles.map(c=>{value=value===null?c.close:(c.close-value)*alpha+value;return {time:c.time,value}});\n}\nfunction updateEMAOverlays(candles){\n const showFast=candleInterval==="15m"||candleInterval==="1h";\n const showSlow=candleInterval==="1h";\n ema20Series.applyOptions({visible:showFast});ema50Series.applyOptions({visible:showFast});ema200Series.applyOptions({visible:showSlow});\n if(showFast){ema20Series.setData(calculateEMA(candles,20));ema50Series.setData(calculateEMA(candles,50));}\n else{ema20Series.setData([]);ema50Series.setData([]);}\n if(showSlow)ema200Series.setData(calculateEMA(candles,200));else ema200Series.setData([]);\n const note=$("emaNote"),legend=$("ema200Legend");if(note)note.textContent=candleInterval==="15m"?"Konfigurasi bot · 15 menit":candleInterval==="1h"?"Konfigurasi bot · 1 jam":"EMA disembunyikan pada timeframe ini";if(legend)legend.style.display=showSlow?"inline-flex":"none";\n}\nasync function loadCandles(){
+function calculateEMA(candles,period){
+ const alpha=2/(period+1);let value=null;
+ return candles.map(c=>{value=value===null?c.close:(c.close-value)*alpha+value;return {time:c.time,value}});
+}
+function updateEMAOverlays(candles){
+ const showFast=candleInterval==="15m"||candleInterval==="1h";
+ const showSlow=candleInterval==="1h";
+ ema20Series.applyOptions({visible:showFast});ema50Series.applyOptions({visible:showFast});ema200Series.applyOptions({visible:showSlow});
+ if(showFast){ema20Series.setData(calculateEMA(candles,20));ema50Series.setData(calculateEMA(candles,50));}
+ else{ema20Series.setData([]);ema50Series.setData([]);}
+ if(showSlow)ema200Series.setData(calculateEMA(candles,200));else ema200Series.setData([]);
+ const note=$("emaNote"),legend=$("ema200Legend");if(note)note.textContent=candleInterval==="15m"?"Konfigurasi bot · 15 menit":candleInterval==="1h"?"Konfigurasi bot · 1 jam":"EMA disembunyikan pada timeframe ini";if(legend)legend.style.display=showSlow?"inline-flex":"none";
+}
+async function loadCandles(){
  if(candleRefreshBusy)return;candleRefreshBusy=true;
  try{
   const interval=({"5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1d"}[candleInterval]||"5m");
