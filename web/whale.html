@@ -11,11 +11,11 @@
 <article class="panel wide"><h2>Long / Short Ratio · Bursa tanpa API key</h2><div id="exchangeRatios"><div class="empty">Memuat rasio Binance dan Bybit…</div></div><div class="status">Bar hijau menunjukkan persentase akun LONG dan bar merah persentase akun SHORT. Rasio akun agregat, bukan nominal posisi atau identitas whale.</div></article>
 
 <article class="panel wide"><div class="panelhead"><h2>Large Futures Prints · Transaksi Agregat</h2><span class="meta">Filter notional ≥ US$1 juta · futures</span></div><div id="largeTrades" class="empty">Memuat transaksi publik…</div><div class="status">Data menggabungkan eksekusi publik futures Binance dan Bybit. Ukuran dihitung dari harga × kuantitas BTC; bukan identitas wallet whale atau transfer on-chain.</div></article>
-<article class="panel"><h2>Exchange Netflow BTC · On-chain</h2><div class="empty">Tidak ditampilkan karena sumber netflow yang tervalidasi saat ini memerlukan API key/provider berbayar. Endpoint publik bursa tidak mengungkap arus BTC masuk dan keluar berdasarkan wallet exchange.</div></article>
-<article class="panel"><h2>Akumulasi vs Distribusi On-chain</h2><div class="empty">Menunggu data wallet berlabel dari provider on-chain. Arus masuk exchange dapat menambah potensi tekanan jual, sedangkan arus keluar dapat menunjukkan penarikan kustodi; keduanya bukan sinyal arah yang pasti.</div></article>
-<article class="panel wide"><h2>Posisi Futures Whale di atas US$10 juta</h2><div class="empty">Tidak tersedia dari endpoint publik tanpa autentikasi. Data agregat tidak dapat digunakan untuk menyimpulkan posisi individu atau nilai posisi whale tertentu.</div></article>
+
+
+
 </section>
-<p class="foot">Rasio Binance dan Bybit diperbarui dari endpoint publik tanpa API key. Ambang rasio: di atas 1,20 = LONG dominan kuat; 1,01–1,20 = LONG dominan; 1,00 = seimbang; 0,80–0,99 = SHORT dominan; di bawah 0,80 = SHORT dominan kuat. Rasio Top Trader hanya konteks pendukung, bukan sinyal entry dan tidak mengubah 8 Rule Price–OI–Funding 24 jam.</p>
+<p class="foot">Rasio Binance dan Bybit diperbarui dari endpoint publik tanpa API key. Ambang rasio: di atas 1,20 = LONG dominan kuat; 1,01–1,20 = LONG dominan; 1,00 = seimbang; 0,80–0,99 = SHORT dominan; di bawah 0,80 = SHORT dominan kuat. Rasio akun dan transaksi agregat hanya informasi pendukung, bukan sinyal entry dan tidak mengubah 8 Rule Price–OI–Funding 24 jam.</p>
 </main><script>
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
