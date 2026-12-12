@@ -432,7 +432,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <button class="btn" data-interval="4h">4H</button>
 <button class="btn" data-interval="1d">1D</button>
 </div>
-<div id="btcCandleChart" style="height:330px;width:100%;margin-top:12px"></div>
+<div id="btcCandleChart" style="height:330px;width:100%;margin-top:12px;position:relative"><div id="btcChartLivePrice" style="position:absolute;z-index:5;top:9px;left:10px;pointer-events:none;font-size:11px;font-weight:700;letter-spacing:.03em;color:#22c58b;background:rgba(8,18,30,.82);border:1px solid rgba(100,130,160,.28);border-radius:6px;padding:5px 8px;line-height:1.25">LIVE BTC · —</div></div>
 <div style="display:flex;align-items:center;gap:8px;margin-top:4px;padding:0 4px"><span style="font-size:10px;font-weight:700;color:#91a4bd;letter-spacing:.08em">VOLUME · BTC</span><span style="font-size:10px;color:#91a4bd">Binance Futures · per candle</span></div>
 <div id="btcVolumeChart" style="height:105px;width:100%;margin-top:0"></div>
 <div class="ema-legend" id="emaLegend"><span class="ema-key"><i class="ema-swatch" style="background:#22c58b"></i>Volume naik</span><span class="ema-key"><i class="ema-swatch" style="background:#fb7185"></i>Volume turun</span><span class="ema-key" id="volumeLatest">VOL — BTC</span><span class="ema-key" id="ema200Legend" style="display:none"><i class="ema-swatch" style="background:#c084fc"></i>EMA 200</span><span class="ema-note" id="emaNote">EMA mengikuti konfigurasi bot pada 15m dan 1H</span></div>
@@ -654,6 +654,8 @@ async function loadCandles(){
  finally{candleRefreshBusy=false}
 }
 
+function updateChartLivePrice(price,change){const el=$("btcChartLivePrice");if(!el||!Number.isFinite(price))return;const up=Number(change)>=0;el.style.color=up?"#22c58b":"#fb7185";el.textContent="LIVE BTC · "+money(price);el.title="Perubahan 24 jam: "+(up?"+":"")+Number(change||0).toFixed(2)+"%";}
+
 function setCandleInterval(next){
  candleInterval=next;
  document.querySelectorAll("#candleIntervals [data-interval]").forEach(b=>b.classList.toggle("active",b.dataset.interval===next));
@@ -829,7 +831,7 @@ async function refresh(){
   if(ticker&&typeof ticker==="object"){
    const price=Number(ticker.lastPrice);change=Number(ticker.priceChangePercent);
    if(Number.isFinite(price)&&price>0&&Number.isFinite(change)){
-    demoLivePrice=price;checkDemoExitConditions();renderDemoPosition();$("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");
+    demoLivePrice=price;updateChartLivePrice(price,change);checkDemoExitConditions();renderDemoPosition();$("price").textContent=money(price);$("price").className="value "+(change>=0?"long":"short");
     $("priceMeta").textContent="Binance USDⓈ-M perpetual · 24J "+(change>0?"+":"")+change.toFixed(2)+"%";
     $("change24").textContent=(change>=0?"+":"")+change.toFixed(2)+"%";$("change24").className="value "+(change>=0?"long":"short");
     $("changeMeta").textContent="24 jam · "+signDir(change);$("priceDir").textContent=signDir(change);
