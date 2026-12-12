@@ -9,13 +9,32 @@
 <section class="card"><div class="head" style="margin:0"><div><b>Riwayat sinyal otomatis</b><div class="small" id="account">Memeriksa akun cloud…</div></div><span class="tag" id="syncState">Memuat</span></div><div class="toolbar"><button class="btn" id="refresh">Muat ulang</button><button class="btn" id="export">Ekspor JSON</button><button class="btn" id="clear">Hapus jurnal</button></div><div class="status" id="status">Mengambil riwayat dari Supabase dan penyimpanan lokal…</div><div id="entries"><div class="empty">Memuat data jurnal…</div></div></section>
 <p class="small">Klasifikasi memakai perubahan harga 24 jam, perubahan OI sekitar 24 jam, dan tanda Funding Rate Binance. Jurnal mencatat pergantian Rule, bukan setiap refresh. Data historis sebelum fitur aktif tidak direkonstruksi.</p>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-const URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M",JKEY="btc-ti-journal";
+const SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M",JKEY="btc-ti-journal";
 const $=id=>document.getElementById(id);let client,user,rows=[];
 function localRows(){try{const x=JSON.parse(localStorage.getItem(JKEY)||"[]");return Array.isArray(x)?x:[]}catch(_){return []}}
 function render(){rows.sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));$("count").textContent=rows.length+" sinyal";if(!rows.length){$("entries").innerHTML='<div class="empty">Belum ada pergantian Rule tersimpan. Jurnal akan terisi otomatis saat feed Binance lengkap dan klasifikasi berubah.</div>';return}
 $("entries").innerHTML=rows.slice(0,300).map(x=>'<article class="entry"><div class="entry-head"><b class="r'+x.rule+'">Rule '+x.rule+' · '+(x.label||"")+'</b><time>'+new Date(Number(x.timestamp)).toLocaleString("id-ID")+'</time></div><div class="entry-data">BTC '+Number(x.price).toLocaleString("en-US",{style:"currency",currency:"USD"})+' · Harga 24J '+(x.priceChange>=0?"+":"")+Number(x.priceChange).toFixed(2)+'% · OI 24J '+(x.oiChange>=0?"+":"")+Number(x.oiChange).toFixed(2)+'% · Funding '+(Number(x.funding)*100).toFixed(4)+'%</div><div class="entry-note">'+(x.description||"")+'</div></article>').join("")}
-async function load(){ $("status").textContent="Mengambil data cloud…";$("syncState").textContent="Memuat";rows=localRows();try{const {data,error}=await client.auth.getSession();if(error)throw error;user=data.session?.user||null;if(!user){$("account").textContent="Belum login. Login melalui ikon akun di dashboard.";throw new Error("Sesi akun belum tersedia di browser ini.")}$("account").textContent="Masuk sebagai "+user.email;const {data:remote,error:dbErr}=await client.from("paper_observations").select("id,payload").eq("user_id",user.id);if(dbErr)throw dbErr;const map=new Map((remote||[]).map(x=>[String(x.id),x.payload]));rows.forEach(x=>map.set(String(x.id),x));rows=[...map.values()].sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));localStorage.setItem(JKEY,JSON.stringify(rows));$("status").textContent="Riwayat cloud dan lokal berhasil digabungkan. Sumber: Binance USDⓈ-M Futures."; $("syncState").textContent="Tersinkron";}catch(e){$("status").textContent=e.message+" Menampilkan data lokal yang tersedia."; $("syncState").textContent="Lokal / offline"}render()}
-$("refresh").addEventListener("click",load);$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({source:"Binance USDⓈ-M Futures",timeframe:"24h",observations:rows},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-signal-journal.json";a.click();URL.revokeObjectURL(a.href)});
+async function load(){
+ $("status").textContent="Mengambil riwayat dari Supabase…";$("syncState").textContent="Memuat";rows=localRows();
+ try{
+  if(!window.supabase)throw new Error("Library Supabase tidak berhasil dimuat. Periksa koneksi internet lalu muat ulang.");
+  const sessionResult=await Promise.race([client.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Pemeriksaan sesi cloud melewati batas waktu. Muat ulang halaman atau login kembali dari dashboard.")),10000))]);
+  if(sessionResult.error)throw sessionResult.error;
+  user=sessionResult.data.session?.user||null;
+  if(!user){$("account").textContent="Sesi akun tidak ditemukan pada browser ini. Login melalui ikon akun di dashboard, lalu buka Jurnal Sinyal kembali.";throw new Error("Belum login di browser ini.")}
+  $("account").textContent="Masuk sebagai "+user.email;
+  const query=await Promise.race([client.from("paper_observations").select("id,payload").eq("user_id",user.id),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Permintaan data cloud melewati batas waktu. Coba Muat ulang.")),12000))]);
+  if(query.error)throw query.error;
+  const map=new Map((query.data||[]).map(x=>[String(x.id),x.payload]));
+  rows.forEach(x=>map.set(String(x.id),x));
+  rows=[...map.values()].sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));
+  localStorage.setItem(JKEY,JSON.stringify(rows));
+  $("status").textContent="Riwayat cloud dan lokal berhasil digabungkan · "+rows.length+" sinyal. Sumber: Binance USDⓈ-M Futures.";
+  $("syncState").textContent="Tersinkron";
+ }catch(e){$("status").textContent=e.message+" Data lokal yang tersedia tetap ditampilkan."; $("syncState").textContent="Perlu koneksi"}
+ render()
+}
+$("refresh").addEventListener("click",load);$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({source:"Binance USDⓈ-M Futures",timeframe:"24h",observations:rows},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=window.URL.createObjectURL(blob);a.download="btc-signal-journal.json";a.click();window.URL.revokeObjectURL(a.href)});
 $("clear").addEventListener("click",async()=>{if(!confirm("Hapus seluruh riwayat jurnal sinyal dari cloud dan perangkat ini? Paper trading tidak akan dihapus."))return;try{if(user){const {error}=await client.from("paper_observations").delete().eq("user_id",user.id);if(error)throw error}localStorage.removeItem(JKEY);localStorage.removeItem("btc-ti-last-rule");rows=[];render();$("status").textContent="Jurnal sinyal dihapus. Riwayat paper trading tetap aman.";$("syncState").textContent="Kosong"}catch(e){$("status").textContent="Gagal menghapus jurnal: "+e.message}});
-client=window.supabase.createClient(URL,KEY);load();
+if(window.supabase){client=window.supabase.createClient(SUPABASE_URL,KEY);load()}else{$("status").textContent="Library Supabase tidak termuat. Periksa koneksi internet lalu muat ulang.";$("syncState").textContent="Offline";rows=localRows();render()}
 </script></body></html>
