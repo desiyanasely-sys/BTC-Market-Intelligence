@@ -14,11 +14,23 @@ const FEEDS=[{name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss
 const MATCH=/\b(bitcoin|btc|satoshi|bitcoin\s+etf|lightning network|bitcoin mining|halving)\b/i;
 const $=id=>document.getElementById(id);let items=[],filter="all";
 function clean(v){const d=new DOMParser().parseFromString(String(v||""),"text/html");return(d.body.textContent||"").replace(/\s+/g," ").trim()}
-async function translate(v){if(!v)return "";const u="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q="+encodeURIComponent(v);const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("Terjemahan gagal");const d=await r.json();return Array.isArray(d[0])?d[0].map(x=>x[0]||"").join(""):v}
-function classify(text){const t=text.toLowerCase();
- const pos=[/surge|soar|rally|rise|rises|gain|gains|climb|climbs|breakout|record high|all.time high|inflow|approval|adoption|bullish|recover|rebound|melonjak|naik|menguat|reli|tertinggi|arus masuk|persetujuan|adopsi|pulih|pemulihan|akumulasi|membeli|buying|bought|purchase/];
- const neg=[/crash|plunge|plummet|drop|drops|fall|falls|decline|slump|sell.off|outflow|hack|hacked|exploit|lawsuit|ban |banned|rejection|liquidation|bearish|risk|warning|dump|turun|anjlok|jatuh|melemah|terjun|arus keluar|peretasan|diretas|eksploitasi|gugatan|larangan|ditolak|likuidasi|risiko|peringatan|penjualan besar/];
- const p=pos.some(x=>x.test(t)),n=neg.some(x=>x.test(t));return p&&!n?"positive":n&&!p?"negative":"neutral"}
+async function translate(v){
+ if(!v)return "";
+ const providers=[
+  async()=>{const u="https://api.mymemory.translated.net/get?q="+encodeURIComponent(v)+"&langpair=en|id";const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("MyMemory HTTP "+r.status);const d=await r.json();const out=d.responseData?.translatedText;if(!out||d.responseStatus!==200)throw Error("MyMemory translation unavailable");return decodeEntities(out)},
+  async()=>{const u="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q="+encodeURIComponent(v);const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("Google HTTP "+r.status);const d=await r.json();const out=Array.isArray(d[0])?d[0].map(x=>x[0]||"").join(""):"";if(!out)throw Error("Google translation empty");return out}
+ ];
+ for(const provider of providers){try{return await Promise.race([provider(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Translation timeout")),9000))])}catch(e){}}
+ throw Error("Semua layanan terjemahan gagal");
+}
+function decodeEntities(v){const d=new DOMParser().parseFromString(String(v),"text/html");return d.documentElement.textContent||String(v)}
+
+function classify(text){
+ const t=String(text||"").toLowerCase();
+ const pos=/\b(surge|soar|rally|rise|rises|rose|gain|gains|climb|climbs|breakout|record high|all.time high|inflow|approval|adoption|bullish|recover|rebound|recovery|strong demand|accumulat\w*|melonjak|naik|menguat|reli|tertinggi|arus masuk|persetujuan|adopsi|pulih|pemulihan|akumulasi|membeli|buying|bought|purchase)\b/.test(t);
+ const neg=/\b(crash|plunge|plummet|drop|drops|dropped|fall|falls|fell|decline|slump|sell.off|outflow|hack|hacked|hackers|stole|stolen|steal|dump|dumped|exploit|lawsuit|ban|banned|rejection|liquidation|bearish|risk|warning|mistake|stalls|stall|blocked|rejects|cuts|cut|layoff|fraud|breach|turun|anjlok|jatuh|melemah|terjun|arus keluar|peretasan|diretas|eksploitasi|gugatan|larangan|ditolak|likuidasi|risiko|peringatan|kesalahan|terhambat|diblokir|pemangkasan|penipuan)\b/.test(t);
+ return pos&&!neg?"positive":neg&&!pos?"negative":"neutral"
+}
 function date(v){const d=new Date(v);return Number.isNaN(d.getTime())?"Waktu tidak tersedia":d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
 function render(){const visible=items.filter(x=>filter==="all"||x.sentiment===filter);$("list").innerHTML=visible.length?visible.map(x=>'<article class="item"><div><a class="title '+x.sentiment+'" href="'+x.url+'" target="_blank" rel="noopener noreferrer">'+esc(x.titleId)+'</a><div class="meta">'+esc(x.source)+" · "+date(x.date)+(x.translated?"":" · Terjemahan gagal")+'</div>'+(x.summaryId?'<div class="summary">'+esc(x.summaryId)+'</div>':"")+'</div><span class="sentiment '+x.sentiment+'">'+(x.sentiment==="positive"?"POSITIF":x.sentiment==="negative"?"NEGATIF":"NETRAL")+'</span></article>').join(""):'<div class="empty">Tidak ada berita pada filter ini.</div>'}
 function esc(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
