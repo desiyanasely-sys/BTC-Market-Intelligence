@@ -402,7 +402,22 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .market-summary .market-chip.news-negative{border-color:#713344;background:#321923;color:#ff718b}
 .market-summary .market-chip.news-neutral{border-color:#45566b;background:#152131;color:#e1e8f0}
 .market-summary .market-chip .news-dot{font-size:12px;margin-right:4px}
-</style></head>
+</style>
+<style id="single-row-nav-fix">
+/* Eight navigation controls (including account) stay on exactly one row. */
+.top-nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(3px,1.2vw,9px);align-items:center;justify-content:space-between;flex-wrap:nowrap;max-width:650px;width:100%}
+.top-nav>.journal-nav-btn,.top-nav>.cloud-account{min-width:0;width:100%;margin:0}
+.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto;aspect-ratio:1/1;border-radius:clamp(8px,2vw,12px);padding:0;display:grid;place-items:center}
+.top-nav .cloud-account{margin-left:0}
+.top-nav .cloud-account-btn{max-width:none}
+.top-nav .journal-nav-btn svg,.top-nav .cloud-account-btn svg{width:52%;height:52%}
+.top-nav .news-nav-btn{font-size:clamp(7px,1.65vw,12px);letter-spacing:clamp(0px,.15vw,1px)}
+.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(17px,4vw,31px)}
+.top-nav .bot-nav-btn span{font-size:clamp(15px,3.3vw,22px)!important;line-height:1}
+.top-nav .cloud-account-btn i{width:clamp(5px,1.4vw,8px);height:clamp(5px,1.4vw,8px)}
+@media(max-width:520px){.top-nav{gap:clamp(3px,1vw,6px)}.top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%;min-width:0;height:auto}.top-nav .rules-nav-btn .rules-icon-eight{font-size:clamp(17px,4.2vw,26px)}}
+</style>
+</head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
 <a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></a>
