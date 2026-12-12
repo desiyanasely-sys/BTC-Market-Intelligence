@@ -541,8 +541,8 @@ function initCandleChart(){
   upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",
   borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"
  });
- ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 20"});
- ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 50"});
+ ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false,title:"EMA 20"});
+ ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false,title:"EMA 50"});
  ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 200"});
  candleVolumeSeries=candleChart.addHistogramSeries({
   priceFormat:{type:"volume"},priceScaleId:"volume",
