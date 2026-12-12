@@ -163,6 +163,18 @@
 .top-stack .sub{font-size:10px!important;line-height:1.4!important;margin-top:3px!important;color:var(--muted,#94a7bd)!important}
 @media(max-width:520px){.top-stack .coin{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}.top-stack .brand strong{font-size:19px!important;letter-spacing:.1em!important;line-height:1.25!important}}
 </style>
+<style id="bit-home-header-match">
+/* Final, high-specificity header identity override: match Home on every page. */
+header.top.top-stack .brand{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-width:0!important}
+header.top.top-stack .brand>.coin{display:grid!important;place-items:center!important;box-sizing:border-box!important;width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;border:0!important;border-radius:13px!important;background:linear-gradient(145deg,#ffd56f,#ee9f20)!important;color:#17120a!important;font-size:25px!important;font-weight:900!important;box-shadow:none!important}
+header.top.top-stack .brand>div:last-child{min-width:0!important}
+header.top.top-stack .brand strong{display:block!important;color:var(--text,#eef5ff)!important;font-size:clamp(14px,3.5vw,20px)!important;font-weight:850!important;letter-spacing:.045em!important;line-height:1.2!important;white-space:normal!important}
+header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7bd)!important;font-size:10px!important;line-height:1.4!important;margin-top:3px!important;letter-spacing:normal!important}
+@media(max-width:520px){
+ header.top.top-stack .brand>.coin{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}
+ header.top.top-stack .brand strong{font-size:clamp(14px,3.5vw,16px)!important;letter-spacing:.045em!important;line-height:1.2!important}
+}
+</style>
 </head><body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BITCOIN INTELEGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
 <a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></a>
