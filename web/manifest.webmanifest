@@ -1,6 +1,6 @@
 {
-  "name": "BTC Market Intelligence",
-  "short_name": "BTC Intel",
+  "name": "BIM",
+  "short_name": "BIM",
   "description": "Live Bitcoin market intelligence dashboard",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,7 +10,7 @@
   "theme_color": "#080d18",
   "icons": [
     {
-      "src": "./icons/btc-intel-180.png?v=2",
+      "src": "./icons/bim-btc-180.png?v=3",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any maskable"
