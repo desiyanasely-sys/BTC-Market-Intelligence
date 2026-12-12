@@ -1,6 +1,12 @@
 {
   "events": [
     {
+      "run_id": "49031208785",
+      "timestamp": "2026-12-12T21:55:46Z",
+      "signal": " price=48082.70",
+      "summary": "BTC ratio=2.0500; price=48082.70; RSI=64.68; volume_ratio=0.75; OI_USD=1581656707; OI_change=0.18288176286187738; funding=-2.9100579229e-05; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+    },
+    {
       "run_id": "49005504890",
       "timestamp": "2026-12-12T17:43:40Z",
       "signal": " price=47888.40",
