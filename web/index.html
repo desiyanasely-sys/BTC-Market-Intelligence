@@ -930,5 +930,5 @@ $("cloudSyncNow").addEventListener("click",cloudSyncNow);$("cloudSignOut").addEv
 
 // Try a secondary chart CDN if the primary CDN is blocked.
 async function startCandleChart(){try{if(!window.LightweightCharts){await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js";script.onload=resolve;script.onerror=()=>reject(new Error("CDN cadangan chart gagal dimuat"));document.head.appendChild(script);setTimeout(()=>reject(new Error("Timeout memuat library chart")),10000)})}if(window.LightweightCharts)initCandleChart();else throw new Error("Library chart tidak tersedia")}catch(chartError){console.error("Chart initialization failed:",chartError);$("candleStatus").textContent="Chart gagal dimuat: "+chartError.message}}startCandleChart();
-refresh();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
+refresh();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
