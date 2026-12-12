@@ -382,6 +382,11 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .market-state-card table.market-state-table td:first-child{width:43%!important}
 .market-state-card table.market-state-table td:last-child{width:57%!important}
 @media(max-width:700px){.market-state-card table.market-state-table{font-size:12px!important}.market-state-card table.market-state-table td{padding:9px 6px!important;line-height:1.45}}
+</style><style id="rule-direction-color-fix">
+.rule-terminal .rule-factors i.direction-up{color:#22d68b!important}
+.rule-terminal .rule-factors i.direction-down{color:#ff526b!important}
+.rule-terminal .rule-factors i.funding-positive{color:#22d68b!important}
+.rule-terminal .rule-factors i.funding-negative{color:#ff526b!important}
 </style></head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
@@ -455,14 +460,14 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <section class="section card rule-terminal" id="ruleTerminal">
 <div class="sectionhead"><h2>Status Rule <span class="rule-subtitle">(Harga – OI – Funding)</span></h2><span class="rule-info" title="Status klasifikasi strategi, bukan sinyal entry live">i</span></div>
 <div class="rule-rows">
-<div class="rule-line rule-long"><span class="rule-num">#1</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▲</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side long">LONG</span><span class="rule-state">Bullish</span></div>
-<div class="rule-line rule-long rule-wait"><span class="rule-num">#2</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▲</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side long">LONG</span><span class="rule-state">Siaga <b>●</b></span></div>
-<div class="rule-line rule-neutral"><span class="rule-num">#3</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▼</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
-<div class="rule-line rule-neutral"><span class="rule-num">#4</span><span class="rule-factors"><b>P <i>▲</i></b><b>OI <i>▼</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
-<div class="rule-line rule-neutral"><span class="rule-num">#5</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▼</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
-<div class="rule-line rule-short rule-confirm"><span class="rule-num">#6</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▼</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Konfirmasi</span></div>
-<div class="rule-line rule-short rule-wait"><span class="rule-num">#7</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▲</i></b><b>F <i>−</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Siaga <b>●</b></span></div>
-<div class="rule-line rule-short"><span class="rule-num">#8</span><span class="rule-factors"><b>P <i>▼</i></b><b>OI <i>▲</i></b><b>F <i>+</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Bearish</span></div>
+<div class="rule-line rule-long"><span class="rule-num">#1</span><span class="rule-factors"><b>P <i class="direction-up">▲</i></b><b>OI <i class="direction-up">▲</i></b><b>F <i class="funding-positive">+</i></b></span><span class="rule-arrow">→</span><span class="rule-side long">LONG</span><span class="rule-state">Bullish</span></div>
+<div class="rule-line rule-long rule-wait"><span class="rule-num">#2</span><span class="rule-factors"><b>P <i class="direction-up">▲</i></b><b>OI <i class="direction-up">▲</i></b><b>F <i class="funding-negative">−</i></b></span><span class="rule-arrow">→</span><span class="rule-side long">LONG</span><span class="rule-state">Siaga <b>●</b></span></div>
+<div class="rule-line rule-neutral"><span class="rule-num">#3</span><span class="rule-factors"><b>P <i class="direction-up">▲</i></b><b>OI <i class="direction-down">▼</i></b><b>F <i class="funding-positive">+</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
+<div class="rule-line rule-neutral"><span class="rule-num">#4</span><span class="rule-factors"><b>P <i class="direction-up">▲</i></b><b>OI <i class="direction-down">▼</i></b><b>F <i class="funding-negative">−</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
+<div class="rule-line rule-neutral"><span class="rule-num">#5</span><span class="rule-factors"><b>P <i class="direction-down">▼</i></b><b>OI <i class="direction-down">▼</i></b><b>F <i class="funding-negative">−</i></b></span><span class="rule-arrow">→</span><span class="rule-side">WAIT</span><span class="rule-state">Netral</span></div>
+<div class="rule-line rule-short rule-confirm"><span class="rule-num">#6</span><span class="rule-factors"><b>P <i class="direction-down">▼</i></b><b>OI <i class="direction-down">▼</i></b><b>F <i class="funding-positive">+</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Konfirmasi</span></div>
+<div class="rule-line rule-short rule-wait"><span class="rule-num">#7</span><span class="rule-factors"><b>P <i class="direction-down">▼</i></b><b>OI <i class="direction-up">▲</i></b><b>F <i class="funding-negative">−</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Siaga <b>●</b></span></div>
+<div class="rule-line rule-short"><span class="rule-num">#8</span><span class="rule-factors"><b>P <i class="direction-down">▼</i></b><b>OI <i class="direction-up">▲</i></b><b>F <i class="funding-positive">+</i></b></span><span class="rule-arrow">→</span><span class="rule-side short">SHORT</span><span class="rule-state">Bearish</span></div>
 </div>
 <p class="small rule-foot">Status menunjukkan pemetaan rule strategi. Rule #6 tetap menunggu konfirmasi teknikal; belum menjadi entry otomatis. Sinyal live dan jurnal entry tetap terpisah.</p>
 </section>
