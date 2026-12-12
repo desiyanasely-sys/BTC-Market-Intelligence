@@ -896,11 +896,11 @@ const BTC_SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",BTC_SUPABASE_K
 window.BTC_SUPABASE_CLOUD_SYNC_V1=true;let cloudClient=null,cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false;
 function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung"}
 function cloudQueueSync(){if(!cloudUser||!cloudClient||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSyncNow,1000)}
-async function cloudSyncNow(){if(!cloudUser||cloudBusy)return;cloudBusy=true;cloudMsg("Menyinkronkan transaksi…","Sync");
+async function cloudSyncNow(){if(!cloudUser||cloudBusy)return;const wasReady=cloudReady;cloudBusy=true;cloudMsg("Menyinkronkan transaksi…","Sync");
 try{const uid=cloudUser.id;const [tr,ac,ob]=await Promise.all([cloudClient.from("paper_trades").select("id,payload").eq("user_id",uid),cloudClient.from("paper_trade_accounts").select("balance").eq("user_id",uid).maybeSingle(),cloudClient.from("paper_observations").select("id,payload").eq("user_id",uid)]);for(const x of [tr,ac,ob])if(x.error)throw x.error;
 const local=[...demoTrades],map=new Map((tr.data||[]).map(x=>[String(x.id),x.payload]));local.forEach(x=>map.set(String(x.id),x));const merged=[...map.entries()].map(([id,payload])=>({user_id:uid,id,payload,updated_at:new Date().toISOString()}));if(merged.length){const x=await cloudClient.from("paper_trades").upsert(merged,{onConflict:"user_id,id"});if(x.error)throw x.error}
 demoTrades=[...map.values()].sort((a,b)=>Number(a.entryTime||0)-Number(b.entryTime||0));
-if(ac.data){demoBalance=Number(ac.data.balance)}else{const x=await cloudClient.from("paper_trade_accounts").upsert({user_id:uid,balance:Number(demoBalance||10000)},{onConflict:"user_id"});if(x.error)throw x.error}
+if(ac.data&&!wasReady){demoBalance=Number(ac.data.balance)}else{const x=await cloudClient.from("paper_trade_accounts").upsert({user_id:uid,balance:Number(demoBalance||10000),updated_at:new Date().toISOString()},{onConflict:"user_id"});if(x.error)throw x.error}
 localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance));
 const obs=JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),om=new Map((ob.data||[]).map(x=>[String(x.id),x.payload]));obs.forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));const ors=[...om.entries()].map(([id,payload])=>({user_id:uid,id,payload,updated_at:new Date().toISOString()}));if(ors.length){const x=await cloudClient.from("paper_observations").upsert(ors,{onConflict:"user_id,id"});if(x.error)throw x.error}
 cloudReady=true;renderDemoPosition();renderDemoJournal();renderDemoMarkers();cloudMsg("Sinkronisasi berhasil · "+demoTrades.length+" transaksi di cloud.","Tersinkron");
