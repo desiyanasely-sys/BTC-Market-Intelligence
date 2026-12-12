@@ -440,10 +440,11 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  main.wrap{padding:10px 10px 24px!important}
  .top-stack{gap:10px!important}
  .top-stack .brand strong{font-size:11px!important;letter-spacing:.055em!important}
- .top-nav{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:clamp(3px,1vw,6px)!important;width:100%!important;max-width:none!important;flex-wrap:nowrap!important}
+ .top-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(2,auto)!important;gap:7px!important;width:100%!important;max-width:none!important;flex-wrap:unset!important}
  .top-nav>.journal-nav-btn,.top-nav>.cloud-account{min-width:0!important;width:100%!important;margin:0!important}
  .top-nav>.journal-nav-btn,.top-nav .cloud-account-btn{width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:1/1!important;padding:0!important}
- .top-nav>.cloud-account{grid-column:8!important;grid-row:1!important}
+ .top-nav>.cloud-account{grid-column:4!important;grid-row:2!important}
+ .top-nav>.bot-nav-btn{grid-column:3!important;grid-row:2!important}
  .dashgrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"chart" "left" "rules" "journal" "extra"!important;gap:10px!important}
  .dash-chart,.dash-left,.dash-rules,.dash-journal,.dash-extra{width:100%!important;min-width:0!important}
  .dash-chart .card,.dash-rules,.dash-journal .card,.dash-extra .card{border-radius:13px!important;border-color:rgba(100,145,190,.32)!important}
