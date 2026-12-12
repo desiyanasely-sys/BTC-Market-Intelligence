@@ -498,8 +498,8 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <section class="section card">
 <div class="sectionhead"><h2>BTCUSDT · Live Candlestick Chart</h2><span class="tag" id="candleStatus">Binance Futures · live</span></div>
 <div class="actions candle-controls" id="candleIntervals">
-<button class="btn active" data-interval="5m">5m</button>
-<button class="btn" data-interval="15m">15m</button>
+<button class="btn" data-interval="5m">5m</button>
+<button class="btn active" data-interval="15m">15m</button>
 <button class="btn" data-interval="1h">1H</button>
 <button class="btn" data-interval="4h">4H</button>
 <button class="btn" data-interval="1d">1D</button>
@@ -673,7 +673,7 @@ const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,max
 const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
 let previousFunding=null,oiPct24=null;
-let candleChart=null,candleSeries=null,candleVolumeSeries=null,volumeChart=null,volumeSeries=null,chartRangeSync=false,candleInterval="5m",candleRefreshBusy=false,ema20Series=null,ema50Series=null,ema200Series=null;
+let candleChart=null,candleSeries=null,candleVolumeSeries=null,volumeChart=null,volumeSeries=null,chartRangeSync=false,candleInterval="15m",candleRefreshBusy=false,ema20Series=null,ema50Series=null,ema200Series=null;
 let demoLivePrice=null,demoCandleTime=null,demoPendingSide=null,demoFundingRate=0,demoNextFundingTime=null;
 function initCandleChart(){
  const el=$("btcCandleChart"),volEl=$("btcVolumeChart");
