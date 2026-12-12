@@ -706,9 +706,39 @@ async function loadGlobalLongShortRatio(){
 }
 
 async function loadMultiExchangeRatio(){
- $("topRatio").textContent="Tidak digunakan";$("topRatio").className="value pending";
- $("topRatioMeta").textContent="Rasio multi-exchange dinonaktifkan; data inti strategi hanya Binance.";
- $("topRatioState").textContent="Tidak digunakan dalam klasifikasi inti";
+ const value=$("topRatio"),meta=$("topRatioMeta"),state=$("topRatioState");
+ if(!value||!meta)return;
+ value.textContent="Memuat…";value.className="value pending";
+ try{
+  const requests=await Promise.allSettled([
+   get("/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1"),
+   fetch("https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=1h&limit=1",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Bybit HTTP "+r.status);return r.json()})
+  ]);
+  const sources=[];
+  if(requests[0].status==="fulfilled"&&Array.isArray(requests[0].value)&&requests[0].value.length){
+   const r=requests[0].value[0],l=Number(r.longAccount),sh=Number(r.shortAccount);
+   if(Number.isFinite(l)&&Number.isFinite(sh)&&l>0&&sh>0)sources.push({name:"Binance",long:l,short:sh,time:Number(r.timestamp)});
+  }
+  if(requests[1].status==="fulfilled"){
+   const body=requests[1].value,rows=body&&body.result&&body.result.list;
+   if(body.retCode===0&&Array.isArray(rows)&&rows.length){
+    const r=rows[0],l=Number(r.buyRatio),sh=Number(r.sellRatio);
+    if(Number.isFinite(l)&&Number.isFinite(sh)&&l>0&&sh>0)sources.push({name:"Bybit",long:l,short:sh,time:Number(r.timestamp)});
+   }
+  }
+  if(!sources.length)throw new Error("Data Binance dan Bybit tidak tersedia");
+  const long=sources.reduce((a,x)=>a+x.long,0)/sources.length;
+  const short=sources.reduce((a,x)=>a+x.short,0)/sources.length;
+  const ratio=long/short;
+  value.textContent=ratio.toFixed(3);value.className="value "+(ratio>1?"long":ratio<1?"short":"pending");
+  const lp=long/(long+short)*100,sp=100-lp;
+  meta.textContent="Agregat setara per bursa · LONG "+lp.toFixed(1)+"% / SHORT "+sp.toFixed(1)+"% · "+sources.map(x=>x.name).join(" + ");
+  if(state)state.textContent="Rasio akun agregat "+sources.map(x=>x.name).join(" + ");
+ }catch(e){
+  value.textContent="Tidak tersedia";value.className="value pending";
+  meta.textContent="Rasio agregat gagal dimuat: "+e.message;
+  if(state)state.textContent="Menunggu data rasio publik";
+ }
 }
 
 // RSI(14) and confirmed regular divergence detection on completed 1H candles.
@@ -823,9 +853,7 @@ async function refresh(){
  const [ticker,oiNow,premium,oiRowsRaw,klines]=requests.map(x=>x.status==="fulfilled"?x.value:null);
  const errors=requests.map(x=>x.status==="rejected"?x.reason.message:null).filter(Boolean);
  try{
-  $("topRatio").textContent="Binance Futures";$("topRatio").className="value pending";
-  $("topRatioMeta").textContent="Rasio akun Binance bersifat konteks tambahan, bukan pengganti OI.";
-  $("topRatioState").textContent="Binance sebagai sumber data utama";
+  // Rasio multi-exchange diperbarui terpisah oleh loadMultiExchangeRatio().
   const oiRows=Array.isArray(oiRowsRaw)?oiRowsRaw.map(x=>({timestamp:Number(x.timestamp),openInterest:Number(x.sumOpenInterest),openInterestValue:Number(x.sumOpenInterestValue)})):null;
   let coreUpdated=0,fund=null,change=null,oiPct=null;
   if(ticker&&typeof ticker==="object"){
