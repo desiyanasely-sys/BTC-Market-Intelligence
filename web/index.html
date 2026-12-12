@@ -359,7 +359,18 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .top-nav .cloud-account-btn{border:1px solid #3a526c;background:#14243a;color:#dceafa;display:grid;place-items:center;border-radius:12px}
 .top-nav .cloud-account-btn svg{width:25px;height:25px}
 @media(max-width:520px){.top-stack .brand strong{font-size:15px}.top-nav{gap:8px}.top-nav .journal-nav-btn,.top-nav .cloud-account-btn{width:46px;height:46px;min-width:46px}.top-nav .rules-nav-btn .rules-icon-eight{font-size:28px}}
-</style><style>.top-nav .text-nav-btn{padding:0 10px;background:#14243a;border-color:#3a526c;color:#dceafa;font-size:11px;font-weight:900;letter-spacing:.7px;white-space:nowrap}</style><style>.top-stack .brand strong{font-size:22px;letter-spacing:.1em;line-height:1.25}.top-nav .journal-pencil-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.top-nav .journal-pencil-btn{color:#dceafa}@media(max-width:520px){.top-stack .brand strong{font-size:19px}}</style></head>
+</style><style>.top-nav .text-nav-btn{padding:0 10px;background:#14243a;border-color:#3a526c;color:#dceafa;font-size:11px;font-weight:900;letter-spacing:.7px;white-space:nowrap}</style><style>.top-stack .brand strong{font-size:22px;letter-spacing:.1em;line-height:1.25}.top-nav .journal-pencil-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.top-nav .journal-pencil-btn{color:#dceafa}@media(max-width:520px){.top-stack .brand strong{font-size:19px}}</style><style>
+.market-state-card{min-width:0;max-width:100%;overflow:hidden}
+.market-state-card .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.market-state-table-wrap{width:100%;max-width:100%;overflow:hidden}
+.market-state-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse}
+.market-state-table td{white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:top;padding:10px 8px;line-height:1.45}
+.market-state-table td:first-child{width:43%;color:#c1cede}
+.market-state-table td:last-child{width:57%;text-align:left}
+.market-state-table .pending{color:#f2c45d}
+.market-state-card>.small{max-width:100%;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:700px){.market-state-table{font-size:12px}.market-state-table td{padding:9px 7px}.market-state-table td:first-child{width:42%}.market-state-table td:last-child{width:58%}}
+</style></head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
 <a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></a>
@@ -427,7 +438,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 <section class="section two">
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">5 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
-<div class="card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><table><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Δ funding antar-refresh (30 dtk)</td><td id="fundChange">—</td></tr><tr><td>Kombinasi Price–OI–Funding</td><td id="comboState">Menunggu data lengkap</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Menunggu validasi sinyal</td></tr></tbody></table><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
+<div class="card market-state-card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><div class="market-state-table-wrap"><table class="market-state-table"><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Δ funding antar-refresh (30 dtk)</td><td id="fundChange">—</td></tr><tr><td>Kombinasi Price–OI–Funding</td><td id="comboState">Menunggu data lengkap</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status sinyal strategi</td><td class="pending">Menunggu validasi sinyal</td></tr></tbody></table></div><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
 </section>
 <section class="section card rule-terminal" id="ruleTerminal">
 <div class="sectionhead"><h2>Status Rule <span class="rule-subtitle">(Harga – OI – Funding)</span></h2><span class="rule-info" title="Status klasifikasi strategi, bukan sinyal entry live">i</span></div>
