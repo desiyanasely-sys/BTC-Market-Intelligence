@@ -365,7 +365,9 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <button class="btn" data-interval="4h">4H</button>
 <button class="btn" data-interval="1d">1D</button>
 </div>
-<div id="btcCandleChart" style="height:400px;width:100%;margin-top:12px"></div>
+<div id="btcCandleChart" style="height:330px;width:100%;margin-top:12px"></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:4px;padding:0 4px"><span style="font-size:10px;font-weight:700;color:#91a4bd;letter-spacing:.08em">VOLUME · BTC</span><span style="font-size:10px;color:#91a4bd">Binance Futures · per candle</span></div>
+<div id="btcVolumeChart" style="height:105px;width:100%;margin-top:0"></div>
 <div class="ema-legend" id="emaLegend"><span class="ema-key"><i class="ema-swatch" style="background:#22c58b"></i>Volume naik</span><span class="ema-key"><i class="ema-swatch" style="background:#fb7185"></i>Volume turun</span><span class="ema-key" id="volumeLatest">VOL — BTC</span><span class="ema-key" id="ema200Legend" style="display:none"><i class="ema-swatch" style="background:#c084fc"></i>EMA 200</span><span class="ema-note" id="emaNote">EMA mengikuti konfigurasi bot pada 15m dan 1H</span></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
 <div class="rsi-panel" id="rsiPanel">
@@ -523,36 +525,23 @@ const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,max
 const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
 let previousFunding=null,oiPct24=null;
-let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false,ema20Series=null,ema50Series=null,ema200Series=null;
+let candleChart=null,candleSeries=null,candleVolumeSeries=null,volumeChart=null,volumeSeries=null,chartRangeSync=false,candleInterval="5m",candleRefreshBusy=false,ema20Series=null,ema50Series=null,ema200Series=null;
 let demoLivePrice=null,demoCandleTime=null,demoPendingSide=null,demoFundingRate=0,demoNextFundingTime=null;
 function initCandleChart(){
- const el=$("btcCandleChart");
+ const el=$("btcCandleChart"),volEl=$("btcVolumeChart");
  if(!window.LightweightCharts){$("candleStatus").textContent="Library chart gagal dimuat";return}
- candleChart=LightweightCharts.createChart(el,{
-  width:el.clientWidth,height:400,
-  layout:{background:{type:"solid",color:"#0f1726"},textColor:"#91a2ba"},
-  grid:{vertLines:{color:"#1c2a3e"},horzLines:{color:"#1c2a3e"}},
-  rightPriceScale:{borderColor:"#34445d"},
-  timeScale:{borderColor:"#34445d",timeVisible:true,secondsVisible:false},
-  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
-  localization:{locale:"id-ID"}
- });
- candleSeries=candleChart.addCandlestickSeries({
-  upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",
-  borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"
- });
+ const common={layout:{background:{type:"solid",color:"#0f1726"},textColor:"#91a2ba"},grid:{vertLines:{color:"#1c2a3e"},horzLines:{color:"#1c2a3e"}},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},localization:{locale:"id-ID"},handleScroll:true,handleScale:true};
+ candleChart=LightweightCharts.createChart(el,{...common,width:el.clientWidth,height:330,rightPriceScale:{borderColor:"#34445d"},timeScale:{borderColor:"#34445d",timeVisible:true,secondsVisible:false}});
+ candleSeries=candleChart.addCandlestickSeries({upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"});
  ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false});
  ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false});
  ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 200"});
- candleVolumeSeries=candleChart.addHistogramSeries({
-  priceFormat:{type:"volume"},priceScaleId:"volume",base:0,
-  lastValueVisible:false,priceLineVisible:false,priceFormat:{type:"volume"}
- });
- candleChart.priceScale("volume").applyOptions({
-  autoScale:true,scaleMargins:{top:0.76,bottom:0.04},
-  visible:true,borderColor:"#34445d",alignLabels:false
- });
- if(window.ResizeObserver){new ResizeObserver(entries=>{if(candleChart&&entries[0])candleChart.applyOptions({width:entries[0].contentRect.width})}).observe(el)}
+ volumeChart=LightweightCharts.createChart(volEl,{...common,width:volEl.clientWidth,height:105,rightPriceScale:{visible:false,borderVisible:false,scaleMargins:{top:0.05,bottom:0.05}},leftPriceScale:{visible:false},timeScale:{borderColor:"#34445d",timeVisible:false,secondsVisible:false}});
+ volumeSeries=volumeChart.addHistogramSeries({priceFormat:{type:"volume"},priceLineVisible:false,lastValueVisible:false,base:0});
+ candleChart.timeScale().subscribeVisibleLogicalRangeChange(range=>{if(!range||chartRangeSync)return;chartRangeSync=true;volumeChart.timeScale().setVisibleLogicalRange(range);chartRangeSync=false});
+ volumeChart.timeScale().subscribeVisibleLogicalRangeChange(range=>{if(!range||chartRangeSync)return;chartRangeSync=true;candleChart.timeScale().setVisibleLogicalRange(range);chartRangeSync=false});
+ if(window.ResizeObserver){new ResizeObserver(entries=>{if(!entries[0])return;const w=entries[0].contentRect.width;if(candleChart)candleChart.applyOptions({width:w});if(volumeChart)volumeChart.applyOptions({width:w})}).observe(el)}
+ if(window.ResizeObserver){new ResizeObserver(entries=>{if(volumeChart&&entries[0])volumeChart.applyOptions({width:entries[0].contentRect.width})}).observe(volEl)}
  loadCandles();
 }
 function calculateEMA(candles,period){
@@ -579,7 +568,7 @@ async function loadCandles(){
   const candles=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
   const volumes=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"#22c58b":"#fb7185"})).filter(v=>Number.isFinite(v.value)&&v.value>=0);
   if(candleSeries&&candles.length){
-   candleSeries.setData(candles);candleVolumeSeries.setData(volumes);const volEl=$("volumeLatest"),lastVol=volumes[volumes.length-1];if(volEl&&lastVol)volEl.textContent="VOL "+fmt(lastVol.value,2)+" BTC";updateEMAOverlays(candles);
+   candleSeries.setData(candles);if(volumeSeries)volumeSeries.setData(volumes);const volEl=$("volumeLatest"),lastVol=volumes[volumes.length-1];if(volEl&&lastVol)volEl.textContent="VOL "+fmt(lastVol.value,2)+" BTC";updateEMAOverlays(candles);
    const last=candles[candles.length-1];renderDemoMarkers();demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
    $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
@@ -592,7 +581,7 @@ async function loadCandles(){
 function setCandleInterval(next){
  candleInterval=next;
  document.querySelectorAll("#candleIntervals [data-interval]").forEach(b=>b.classList.toggle("active",b.dataset.interval===next));
- if(candleSeries){candleSeries.setData([]);candleVolumeSeries.setData([])}
+ if(candleSeries)candleSeries.setData([]);if(volumeSeries)volumeSeries.setData([])
  loadCandles();
 }
 $("candleIntervals").addEventListener("click",e=>{const b=e.target.closest("[data-interval]");if(b)setCandleInterval(b.dataset.interval)});
