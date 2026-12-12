@@ -340,6 +340,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .rsi-meta{font-size:8px;color:#91a7c0;line-height:1.45}
 @media(max-width:480px){.rsi-panel{padding:12px}.rsi-value{font-size:21px}.rsi-chart{height:190px}.rsi-actions{align-items:flex-start}.rsi-actions .btn{flex:0 0 auto}}
 </style>
+<style id="ema-overlay-style">.ema-legend{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:7px}.ema-key{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #34465c;border-radius:7px;background:#101d2c;color:#dceafa;font-size:9px}.ema-swatch{display:inline-block;width:15px;height:3px;border-radius:3px}.ema-note{font-size:9px;color:#91a4bd;margin-left:auto}</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><span class="pill">OBSERVATION · NO ORDERS</span></header>
@@ -365,6 +366,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <button class="btn" data-interval="1d">1D</button>
 </div>
 <div id="btcCandleChart" style="height:360px;width:100%;margin-top:12px"></div>
+<div class="ema-legend" id="emaLegend"><span class="ema-key"><i class="ema-swatch" style="background:#f5c451"></i>EMA 20</span><span class="ema-key"><i class="ema-swatch" style="background:#45b8ff"></i>EMA 50</span><span class="ema-key" id="ema200Legend" style="display:none"><i class="ema-swatch" style="background:#c084fc"></i>EMA 200</span><span class="ema-note" id="emaNote">EMA mengikuti konfigurasi bot pada 15m dan 1H</span></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
 <div class="rsi-panel" id="rsiPanel">
  <div class="rsi-head"><div class="rsi-heading"><div class="rsi-title">RSI MOMENTUM <span class="rsi-symbol">BTCUSDT</span></div><span id="rsiTimeframeLabel">RSI(14) · mengikuti timeframe chart</span></div><div class="rsi-current"><span class="rsi-current-label">RSI VALUE</span><strong class="rsi-value" id="rsiValue">—</strong></div></div>
@@ -520,7 +522,7 @@ const fmt=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,max
 const money=n=>"$"+fmt(n,2);
 const signDir=n=>n>0.0000001?"Naik":n< -0.0000001?"Turun":"Datar";
 let previousFunding=null,oiPct24=null;
-let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false;
+let candleChart=null,candleSeries=null,candleVolumeSeries=null,candleInterval="5m",candleRefreshBusy=false,ema20Series=null,ema50Series=null,ema200Series=null;
 let demoLivePrice=null,demoCandleTime=null,demoPendingSide=null,demoFundingRate=0,demoNextFundingTime=null;
 function initCandleChart(){
  const el=$("btcCandleChart");
@@ -538,7 +540,7 @@ function initCandleChart(){
   upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",
   borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"
  });
- candleVolumeSeries=candleChart.addHistogramSeries({
+ ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 20"});\n ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 50"});\n ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 200"});\n candleVolumeSeries=candleChart.addHistogramSeries({
   priceFormat:{type:"volume"},priceScaleId:"volume",
   scaleMargins:{top:0.82,bottom:0}
  });
@@ -546,7 +548,7 @@ function initCandleChart(){
  if(window.ResizeObserver){new ResizeObserver(entries=>{if(candleChart&&entries[0])candleChart.applyOptions({width:entries[0].contentRect.width})}).observe(el)}
  loadCandles();
 }
-async function loadCandles(){
+function calculateEMA(candles,period){\n const alpha=2/(period+1);let value=null;\n return candles.map(c=>{value=value===null?c.close:(c.close-value)*alpha+value;return {time:c.time,value}});\n}\nfunction updateEMAOverlays(candles){\n const showFast=candleInterval==="15m"||candleInterval==="1h";\n const showSlow=candleInterval==="1h";\n ema20Series.applyOptions({visible:showFast});ema50Series.applyOptions({visible:showFast});ema200Series.applyOptions({visible:showSlow});\n if(showFast){ema20Series.setData(calculateEMA(candles,20));ema50Series.setData(calculateEMA(candles,50));}\n else{ema20Series.setData([]);ema50Series.setData([]);}\n if(showSlow)ema200Series.setData(calculateEMA(candles,200));else ema200Series.setData([]);\n const note=$("emaNote"),legend=$("ema200Legend");if(note)note.textContent=candleInterval==="15m"?"Konfigurasi bot · 15 menit":candleInterval==="1h"?"Konfigurasi bot · 1 jam":"EMA disembunyikan pada timeframe ini";if(legend)legend.style.display=showSlow?"inline-flex":"none";\n}\nasync function loadCandles(){
  if(candleRefreshBusy)return;candleRefreshBusy=true;
  try{
   const interval=({"5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1d"}[candleInterval]||"5m");
@@ -557,7 +559,7 @@ async function loadCandles(){
   const candles=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
   const volumes=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
   if(candleSeries&&candles.length){
-   candleSeries.setData(candles);candleVolumeSeries.setData(volumes);
+   candleSeries.setData(candles);candleVolumeSeries.setData(volumes);updateEMAOverlays(candles);
    const last=candles[candles.length-1];renderDemoMarkers();demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
    $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
