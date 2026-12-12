@@ -545,10 +545,13 @@ function initCandleChart(){
  ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false});
  ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:true,visible:false,title:"EMA 200"});
  candleVolumeSeries=candleChart.addHistogramSeries({
-  priceFormat:{type:"volume"},priceScaleId:"volume",
-  scaleMargins:{top:0.78,bottom:0}
+  priceFormat:{type:"volume"},priceScaleId:"volume",base:0,
+  lastValueVisible:false,priceLineVisible:false,priceFormat:{type:"volume"}
  });
- candleChart.priceScale("volume").applyOptions({scaleMargins:{top:0.78,bottom:0},visible:false,borderColor:"#34445d",alignLabels:false});
+ candleChart.priceScale("volume").applyOptions({
+  autoScale:true,scaleMargins:{top:0.76,bottom:0.04},
+  visible:true,borderColor:"#34445d",alignLabels:false
+ });
  if(window.ResizeObserver){new ResizeObserver(entries=>{if(candleChart&&entries[0])candleChart.applyOptions({width:entries[0].contentRect.width})}).observe(el)}
  loadCandles();
 }
@@ -574,7 +577,7 @@ async function loadCandles(){
   const ordered=rows;
   renderRSIDivergence(ordered,candleInterval);
   const candles=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
-  const volumes=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"rgba(34,197,139,.42)":"rgba(251,113,133,.42)"}));
+  const volumes=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"#22c58b":"#fb7185"})).filter(v=>Number.isFinite(v.value)&&v.value>=0);
   if(candleSeries&&candles.length){
    candleSeries.setData(candles);candleVolumeSeries.setData(volumes);const volEl=$("volumeLatest"),lastVol=volumes[volumes.length-1];if(volEl&&lastVol)volEl.textContent="VOL "+fmt(lastVol.value,2)+" BTC";updateEMAOverlays(candles);
    const last=candles[candles.length-1];renderDemoMarkers();demoCandleTime=last.time;demoLivePrice=last.close;
