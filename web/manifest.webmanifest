@@ -10,9 +10,9 @@
   "theme_color": "#080d18",
   "icons": [
     {
-      "src": "./icons/btc-intel.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./icons/btc-intel-180.png?v=2",
+      "sizes": "180x180",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
