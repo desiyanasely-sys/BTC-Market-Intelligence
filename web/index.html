@@ -548,7 +548,7 @@ function initCandleChart(){
   priceFormat:{type:"volume"},priceScaleId:"volume",
   scaleMargins:{top:0.82,bottom:0}
  });
- candleChart.priceScale("volume").applyOptions({scaleMargins:{top:0.82,bottom:0},visible:false});
+ candleChart.priceScale("volume").applyOptions({scaleMargins:{top:0.80,bottom:0},visible:true,borderColor:"#34445d",alignLabels:true});
  if(window.ResizeObserver){new ResizeObserver(entries=>{if(candleChart&&entries[0])candleChart.applyOptions({width:entries[0].contentRect.width})}).observe(el)}
  loadCandles();
 }
