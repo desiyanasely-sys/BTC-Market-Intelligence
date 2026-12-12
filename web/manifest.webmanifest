@@ -1,0 +1,19 @@
+{
+  "name": "BTC Market Intelligence",
+  "short_name": "BTC Intel",
+  "description": "Live Bitcoin market intelligence dashboard",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": [
+    {
+      "src": "./icons/btc-intel.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
