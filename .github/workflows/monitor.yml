@@ -55,7 +55,7 @@ jobs:
           line=$(grep -E "alert_sent=(True|False)" bot-run.log | tail -n 1 || true)
           sent=false
           if [[ "$line" == *"alert_sent=True"* ]]; then sent=true; fi
-          signal=$(printf "%s" "$line" | sed -n 's/.*signal=\\([^;]*\\);.*/\\1/p')
+          signal=$(printf "%s\n" "$line" | awk -F'signal=|;' '{print $2}')
           echo "alert_sent=$sent" >> "$GITHUB_OUTPUT"
           echo "signal=$signal" >> "$GITHUB_OUTPUT"
           echo "summary=$line" >> "$GITHUB_OUTPUT"
@@ -79,7 +79,7 @@ jobs:
           git clone --depth 1 --branch mvp/btc-trading-intelligence-v1 https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git site
           cd site
           mkdir -p web
-          test -f web/bot-events.json || printf '{"events":[]}\\n' > web/bot-events.json
+          test -f web/bot-events.json || printf '%s\n' '{"events":[]}' > web/bot-events.json
           jq --arg id "$RUN_ID" --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg signal "$SIGNAL" --arg summary "$SUMMARY" '{events: ([{run_id:$id,timestamp:$ts,signal:$signal,summary:$summary}] + (.events // []))[:100]}' web/bot-events.json > web/bot-events.tmp
           mv web/bot-events.tmp web/bot-events.json
           git config user.name "github-actions[bot]"
