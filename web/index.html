@@ -611,7 +611,7 @@ function initCandleChart(){
  candleSeries=candleChart.addCandlestickSeries({upColor:"#22c58b",downColor:"#fb7185",borderUpColor:"#22c58b",borderDownColor:"#fb7185",wickUpColor:"#22c58b",wickDownColor:"#fb7185"});
  ema20Series=candleChart.addLineSeries({color:"#f5c451",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false});
  ema50Series=candleChart.addLineSeries({color:"#45b8ff",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false});
- ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false,title:"EMA 200"});
+ ema200Series=candleChart.addLineSeries({color:"#c084fc",lineWidth:2,priceLineVisible:false,lastValueVisible:false,visible:false});
  volumeChart=LightweightCharts.createChart(volEl,{...common,width:volEl.clientWidth,height:105,rightPriceScale:{visible:true,borderVisible:true,borderColor:"#34445d",ticksVisible:false,minimumWidth:88,scaleMargins:{top:0.05,bottom:0.05}},leftPriceScale:{visible:false},timeScale:{borderColor:"#34445d",timeVisible:false,secondsVisible:false}});
  volumeSeries=volumeChart.addHistogramSeries({priceFormat:{type:"volume"},priceLineVisible:false,lastValueVisible:false,base:0});
  candleChart.timeScale().subscribeVisibleLogicalRangeChange(range=>{if(!range||chartRangeSync)return;chartRangeSync=true;volumeChart.timeScale().setVisibleLogicalRange(range);chartRangeSync=false});
