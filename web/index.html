@@ -442,6 +442,35 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 </style>
 
 
+
+<style id="sticky-mobile-header">
+/* Keep BIM identity and primary navigation visible while scrolling. */
+.top.top-stack{
+ position:sticky!important;
+ top:env(safe-area-inset-top,0px)!important;
+ z-index:1200!important;
+ isolation:isolate;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ gap:9px!important;
+ width:100%;
+ padding:10px 0 9px!important;
+ margin:0 0 10px!important;
+ background:linear-gradient(180deg,rgba(7,16,27,.98),rgba(7,16,27,.94));
+ border-bottom:1px solid rgba(100,145,190,.22);
+ box-shadow:0 8px 18px rgba(0,0,0,.24);
+ -webkit-backdrop-filter:blur(14px);
+ backdrop-filter:blur(14px);
+}
+.top.top-stack .brand{flex:0 0 auto}
+.top.top-stack .top-nav{flex:0 0 auto}
+@media(max-width:760px){
+ .top.top-stack{gap:8px!important;padding:9px 0 8px!important;margin-bottom:9px!important}
+ .top.top-stack .brand{min-height:39px}
+ .top.top-stack .top-nav{max-width:none!important}
+}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BTC TRADING INTELLIGENCE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
