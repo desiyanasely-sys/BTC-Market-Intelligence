@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: btc-long-short-monitor
@@ -46,7 +46,20 @@ jobs:
           SHORT_RATIO_THRESHOLD: ${{ vars.SHORT_RATIO_THRESHOLD }}
           CHANGE_THRESHOLD_PCT: ${{ vars.CHANGE_THRESHOLD_PCT }}
           ALERT_COOLDOWN_MINUTES: ${{ vars.ALERT_COOLDOWN_MINUTES }}
-        run: python main.py
+        id: botcheck
+        shell: bash
+        run: |
+          set +e
+          python main.py 2>&1 | tee bot-run.log
+          code=${PIPESTATUS[0]}
+          line=$(grep -E "alert_sent=(True|False)" bot-run.log | tail -n 1 || true)
+          sent=false
+          if [[ "$line" == *"alert_sent=True"* ]]; then sent=true; fi
+          signal=$(printf "%s" "$line" | sed -n 's/.*signal=\\([^;]*\\);.*/\\1/p')
+          echo "alert_sent=$sent" >> "$GITHUB_OUTPUT"
+          echo "signal=$signal" >> "$GITHUB_OUTPUT"
+          echo "summary=$line" >> "$GITHUB_OUTPUT"
+          exit "$code"
 
       - name: Save alert state
         if: always() && hashFiles('state.json') != ''
@@ -54,3 +67,23 @@ jobs:
         with:
           path: state.json
           key: btc-long-short-state-${{ runner.os }}-${{ github.run_id }}
+
+      - name: Record successful Telegram notification on website
+        if: success() && steps.botcheck.outputs.alert_sent == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          SIGNAL: ${{ steps.botcheck.outputs.signal }}
+          SUMMARY: ${{ steps.botcheck.outputs.summary }}
+        run: |
+          git clone --depth 1 --branch mvp/btc-trading-intelligence-v1 https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git site
+          cd site
+          mkdir -p web
+          test -f web/bot-events.json || printf '{"events":[]}\\n' > web/bot-events.json
+          jq --arg id "$RUN_ID" --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg signal "$SIGNAL" --arg summary "$SUMMARY" '{events: ([{run_id:$id,timestamp:$ts,signal:$signal,summary:$summary}] + (.events // []))[:100]}' web/bot-events.json > web/bot-events.tmp
+          mv web/bot-events.tmp web/bot-events.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/bot-events.json
+          git commit -m "Record Telegram bot notification"
+          git push origin HEAD:mvp/btc-trading-intelligence-v1
