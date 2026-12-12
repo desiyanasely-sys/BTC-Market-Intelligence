@@ -380,7 +380,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
- <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · 5x</span></div>
+ <div id="cloudSyncBox" style="margin:12px 0;padding:12px;border:1px solid #29445e;border-radius:12px;background:#091523"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Sinkronisasi Cloud</strong><span id="cloudSyncState" class="tag">Belum masuk</span></div><div id="cloudSignedOut" style="margin-top:9px"><div class="small">Masuk atau buat akun untuk menyinkronkan paper trade antar Safari dan Home Screen.</div><input id="cloudEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password (minimal 8 karakter)" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><div class="actions" style="margin-top:8px"><button class="btn" id="cloudSignIn" type="button">Masuk</button><button class="btn" id="cloudSignUp" type="button">Buat akun</button></div></div><div id="cloudSignedIn" style="display:none;margin-top:9px"><div class="small" id="cloudUserLabel"></div><div class="actions"><button class="btn" id="cloudSyncNow" type="button">Sinkronkan sekarang</button><button class="btn" id="cloudSignOut" type="button">Keluar</button></div></div><div class="small" id="cloudSyncMessage" style="margin-top:8px">Riwayat lokal tetap tersimpan.</div></div><div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · 5x</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
  <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
  <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 5x.</div>
@@ -472,6 +472,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 })();
 </script>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const BTC_NEWS_FEEDS=[
  {name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss/tag/bitcoin"},
@@ -795,7 +796,7 @@ const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1"
 let demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000);
 const DEMO_TAKER_FEE=0.0005,DEMO_SLIPPAGE=0.0002,DEMO_FUNDING_INTERVAL=8*60*60*1000;
 let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
-function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance))}
+function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance));if(window.BTC_SUPABASE_CLOUD_SYNC_V1)cloudQueueSync()}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
 function getDemoGrossUnrealizedPnl(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+(demoLivePrice-t.entryPrice)/t.entryPrice*Number(t.notional||0)*(t.side==="LONG"?1:-1),0)}
@@ -890,6 +891,24 @@ $("demoConfirm").addEventListener("click",confirmDemoPosition);
 $("demoModal").addEventListener("click",e=>{if(e.target.id==="demoModal")closeDemoModal()});
 renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 
+// BTC_SUPABASE_CLOUD_SYNC_V1
+const BTC_SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",BTC_SUPABASE_KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M";
+window.BTC_SUPABASE_CLOUD_SYNC_V1=true;let cloudClient=null,cloudUser=null,cloudBusy=false,cloudTimer=null;
+function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung"}
+function cloudQueueSync(){if(!cloudUser||!cloudClient)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSyncNow,1000)}
+async function cloudSyncNow(){if(!cloudUser||cloudBusy)return;cloudBusy=true;cloudMsg("Menyinkronkan transaksi…","Sync");
+try{const uid=cloudUser.id;const [tr,ac,ob]=await Promise.all([cloudClient.from("paper_trades").select("id,payload").eq("user_id",uid),cloudClient.from("paper_trade_accounts").select("balance").eq("user_id",uid).maybeSingle(),cloudClient.from("paper_observations").select("id,payload").eq("user_id",uid)]);for(const x of [tr,ac,ob])if(x.error)throw x.error;
+const local=[...demoTrades],map=new Map((tr.data||[]).map(x=>[String(x.id),x.payload]));local.forEach(x=>map.set(String(x.id),x));const merged=[...map.entries()].map(([id,payload])=>({user_id:uid,id,payload,updated_at:new Date().toISOString()}));if(merged.length){const x=await cloudClient.from("paper_trades").upsert(merged,{onConflict:"user_id,id"});if(x.error)throw x.error}
+demoTrades=[...map.values()].sort((a,b)=>Number(a.entryTime||0)-Number(b.entryTime||0));const localBal=Number(demoBalance||10000);if(!ac.data){const x=await cloudClient.from("paper_trade_accounts").upsert({user_id:uid,balance:localBal},{onConflict:"user_id"});if(x.error)throw x.error}else if(local.length===0)demoBalance=Number(ac.data.balance);else{const x=await cloudClient.from("paper_trade_accounts").upsert({user_id:uid,balance:localBal,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(x.error)throw x.error}
+localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance));
+const obs=JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),om=new Map((ob.data||[]).map(x=>[String(x.id),x.payload]));obs.forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));const ors=[...om.entries()].map(([id,payload])=>({user_id:uid,id,payload,updated_at:new Date().toISOString()}));if(ors.length){const x=await cloudClient.from("paper_observations").upsert(ors,{onConflict:"user_id,id"});if(x.error)throw x.error}
+renderDemoPosition();renderDemoJournal();renderDemoMarkers();cloudMsg("Sinkronisasi berhasil · "+demoTrades.length+" transaksi di cloud.","Tersinkron");
+}catch(e){console.error(e);cloudMsg("Gagal sinkron: "+e.message,"Error")}finally{cloudBusy=false}}
+function cloudSession(session){cloudUser=session?.user||null;$("cloudSignedOut").style.display=cloudUser?"none":"block";$("cloudSignedIn").style.display=cloudUser?"block":"none";$("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";if(cloudUser){cloudMsg("Akun aktif, memuat riwayat cloud…","Terhubung");cloudSyncNow()}else cloudMsg("Riwayat lokal aman. Login untuk sinkronisasi.","Belum masuk")}
+async function cloudInit(){if(!window.supabase){cloudMsg("Library Supabase gagal dimuat.","Offline");return}cloudClient=window.supabase.createClient(BTC_SUPABASE_URL,BTC_SUPABASE_KEY);const {data,error}=await cloudClient.auth.getSession();if(error)cloudMsg(error.message,"Error");cloudSession(data.session);cloudClient.auth.onAuthStateChange((_e,s)=>setTimeout(()=>cloudSession(s),0))}
+$("cloudSignIn").addEventListener("click",async()=>{const {error}=await cloudClient.auth.signInWithPassword({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)cloudMsg(error.message,"Login gagal")});
+$("cloudSignUp").addEventListener("click",async()=>{const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;if(password.length<8){cloudMsg("Password minimal 8 karakter.","Perlu data");return}const {data,error}=await cloudClient.auth.signUp({email,password});if(error)cloudMsg(error.message,"Daftar gagal");else cloudMsg(data.session?"Akun berhasil dibuat.":"Akun dibuat; periksa email untuk konfirmasi.","Periksa email")});
+$("cloudSyncNow").addEventListener("click",cloudSyncNow);$("cloudSignOut").addEventListener("click",async()=>{const {error}=await cloudClient.auth.signOut();if(error)cloudMsg(error.message,"Error")});cloudInit();
 $("exportJournal").addEventListener("click",()=>{const data={observations:JSON.parse(localStorage.getItem("btc-ti-journal")||"[]"),demoTrades:JSON.parse(localStorage.getItem(DEMO_KEY)||"[]"),demoBalance:Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000)};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="btc-trading-intelligence-journal.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearJournal").addEventListener("click",()=>{if(confirm("Hapus seluruh jurnal lokal pada browser ini?")){localStorage.removeItem("btc-ti-journal");demoTrades=[];demoBalance=10000;saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();$("journal").textContent="Jurnal lokal sudah kosong."}});
 // Try a secondary chart CDN if the primary CDN is blocked.
