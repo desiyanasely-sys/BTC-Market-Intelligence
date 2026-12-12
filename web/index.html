@@ -423,10 +423,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 </div>
 <p class="small rule-foot">Status menunjukkan pemetaan rule strategi. Rule #6 tetap menunggu konfirmasi teknikal; belum menjadi entry otomatis. Sinyal live dan jurnal entry tetap terpisah.</p>
 </section>
-<section class="section two">
-<div class="card"><div class="sectionhead"><h2>Rasio LONG/SHORT</h2><span class="tag">Batas yang disepakati</span></div><table><thead><tr><th>Rasio posisi</th><th>Interpretasi</th></tr></thead><tbody><tr><td>&gt; 1,20</td><td class="long">LONG dominan kuat</td></tr><tr><td>1,01–1,20</td><td class="long">LONG dominan</td></tr><tr><td>1,00</td><td>Seimbang</td></tr><tr><td>0,80–0,99</td><td class="short">SHORT dominan</td></tr><tr><td>&lt; 0,80</td><td class="short">SHORT dominan kuat</td></tr></tbody></table><p class="small">Panel rasio posisi dinonaktifkan sementara. Ambang ini hanya referensi historis dan tidak digunakan untuk menghasilkan sinyal selama feed tidak tersedia.</p></div>
 
-</section>
 <footer>Sumber live saat ini: Binance USDⓈ-M Futures public market data. Harga, OI, dan funding berlabel Binance-only. OI historis Binance dibatasi ketersediaan API; rasio top trader position dinonaktifkan dan tidak diperlukan untuk feed inti. Tab Aggregate OI dihapus karena belum tersedia sumber data multi-exchange yang dapat diverifikasi tanpa API key. Sistem ini bukan nasihat investasi dan tidak mengirim atau mengeksekusi transaksi.</footer>
 </main>
 <script>
@@ -457,7 +454,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  const secondary=document.createElement("div");secondary.className="metric-secondary";
  [aggregateCard,topCard,oiHistCard,nextFundCard].forEach(card=>{if(card)secondary.append(card)});
  const market=document.createElement("section");market.className="card market-summary";
- market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div><div class="market-ratio-head"><span>Rasio Long/Short · Binance Global</span><span id="marketRatioLabel">Memuat…</span></div><div class="market-ratio-values"><span class="long" id="marketLongPct">LONG —</span><span class="short" id="marketShortPct">SHORT —</span></div><div class="market-ratio-bar"><span id="marketLongBar" style="width:50%;background:#16d995"></span><span id="marketShortBar" style="width:50%;background:#ff637b"></span></div><div class="market-ratio-note" id="marketRatioNote">Akun Binance USDⓈ-M Futures · interval 1 jam.</div>';
+ market.innerHTML='<div class="sectionhead"><h2>Kondisi Pasar (Ringkas)</h2><span class="tag">24H</span></div><div class="market-bias" id="marketBias"><span class="market-animal" id="marketAnimal">◈</span><span id="marketBiasText">Menunggu data</span></div><div class="market-chips"><div class="market-chip" id="marketPriceChip">Harga · —</div><div class="market-chip" id="marketOiChip">OI · —</div><div class="market-chip" id="marketFundingChip">Funding · —</div></div>';
  left.append(price,metricStack,secondary);
  metrics.remove();
  center.append(chart);
@@ -933,5 +930,5 @@ $("cloudSyncNow").addEventListener("click",cloudSyncNow);$("cloudSignOut").addEv
 
 // Try a secondary chart CDN if the primary CDN is blocked.
 async function startCandleChart(){try{if(!window.LightweightCharts){await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js";script.onload=resolve;script.onerror=()=>reject(new Error("CDN cadangan chart gagal dimuat"));document.head.appendChild(script);setTimeout(()=>reject(new Error("Timeout memuat library chart")),10000)})}if(window.LightweightCharts)initCandleChart();else throw new Error("Library chart tidak tersedia")}catch(chartError){console.error("Chart initialization failed:",chartError);$("candleStatus").textContent="Chart gagal dimuat: "+chartError.message}}startCandleChart();
-refresh();loadGlobalLongShortRatio();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
+refresh();loadMultiExchangeRatio();loadBTCNews();setInterval(loadBTCNews,300000);setInterval(refresh,30000);setInterval(loadGlobalLongShortRatio,60000);setInterval(loadMultiExchangeRatio,60000);setInterval(loadCandles,15000);
 </script></body></html>
