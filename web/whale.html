@@ -281,13 +281,13 @@ async function loadTelegramConfirmation(){
   const log=await json("https://raw.githubusercontent.com/"+REPO+"/"+BRANCH+"/web/bot-events.json?ts="+Date.now());
   const events=(Array.isArray(log.events)?log.events:[]).slice().sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
   let candidate=null;
-  for(const e of events){const raw=String(e.summary||"")+" "+String(e.signal||""),m=raw.match(/signal\\s*[=:]\\s*(LONG|SHORT)_CONFIRMED/i)||raw.match(/(LONG|SHORT)\\s+TERKONFIRMASI/i);if(m){candidate={side:m[1].toUpperCase(),timestamp:e.timestamp,run_id:e.run_id,event:e};break}}
+  for(const e of events){const raw=String(e.summary||"")+" "+String(e.signal||""),m=raw.match(/signal\s*[=:]\s*(LONG|SHORT)_CONFIRMED/i)||raw.match(/(LONG|SHORT)\s+TERKONFIRMASI/i);if(m){candidate={side:m[1].toUpperCase(),timestamp:e.timestamp,run_id:e.run_id,event:e};break}}
   if(!candidate){setText("telegramSignalSide","Belum ada sinyal LONG/SHORT");setText("telegramSignalTime","Log Telegram belum memiliki sinyal yang dapat dianalisis.");setText("telegramRule","—");setText("telegramDecision","MENUNGGU","#f4bd4e");setText("telegramDecisionMeta","Menunggu notifikasi LONG/SHORT.");setText("telegramDecisionReason","Tidak ada sinyal Telegram kandidat pada log yang tersedia.");renderSignalSummary({headline:"MENUNGGU SINYAL TELEGRAM",price:"—",bot:"—",mrd:"—",rule:"—",explanation:"Belum ada sinyal LONG/SHORT yang bisa dievaluasi."});return}
   const snap=parseSignalSnapshot(candidate.event),sideColor=candidate.side==="LONG"?"#22d995":"#ff718b";
   setText("telegramSignalSide",candidate.side,sideColor);setText("telegramSignalTime",new Date(candidate.timestamp).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB · Run #"+candidate.run_id);
   const priceText=snap.price?regimeMoney(snap.price):"Tidak tersimpan";
   setText("confirmPrice24",priceText);
-  const ruleMatch=snap.rule?String(snap.rule).match(/(?:RULE\\s*#?|#)([1-8])/i):null;
+  const ruleMatch=snap.rule?String(snap.rule).match(/(?:RULE\s*#?|#)([1-8])/i):null;
   const ruleNumber=ruleMatch?Number(ruleMatch[1]):null;
   const ruleSide=ruleNumber&&[1,2].includes(ruleNumber)?"LONG":ruleNumber&&[7,8].includes(ruleNumber)?"SHORT":null;
   setText("telegramRule",ruleNumber?"RULE #"+ruleNumber:snap.rule||"Belum tersimpan");
