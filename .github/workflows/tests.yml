@@ -2,7 +2,7 @@ name: Validate BTC Intelligence MVP
 on:
   push:
     branches: [mvp/btc-trading-intelligence-v1]
-    paths: ["strategy/**", "tests/**", "web/**", ".github/workflows/tests.yml"]
+    paths: ["strategy/**", "tests/**", "web/**", "backtest.py", ".github/workflows/tests.yml"]
   pull_request:
     branches: [mvp/btc-trading-intelligence-v1]
   workflow_dispatch:
