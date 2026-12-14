@@ -58,6 +58,18 @@ jobs:
           signal=$(printf "%s\n" "$line" | awk -F'signal=|;' '{print $2}')
           echo "alert_sent=$sent" >> "$GITHUB_OUTPUT"
           echo "signal=$signal" >> "$GITHUB_OUTPUT"
+          price=$(printf "%s\\n" "$line" | sed -n 's/.*btc_price_snapshot=\\([^; ]*\\).*/\\1/p')
+          mrd=$(printf "%s\\n" "$line" | sed -n 's/.*mrd=\\([^;]*\\).*/\\1/p' | tr '_' ' ')
+          rule=$(printf "%s\\n" "$line" | sed -n 's/.*rule_8r=\\([^;]*\\).*/\\1/p' | tr '_' ' ')
+          oi24=$(printf "%s\\n" "$line" | sed -n 's/.*oi24h_pct=\\([^; ]*\\).*/\\1/p')
+          price24=$(printf "%s\\n" "$line" | sed -n 's/.*price24h_pct=\\([^; ]*\\).*/\\1/p')
+          funding=$(printf "%s\\n" "$line" | sed -n 's/.*funding_rate=\\([^; ]*\\).*/\\1/p')
+          echo "snapshot_price=${price:-unavailable}" >> "$GITHUB_OUTPUT"
+          echo "snapshot_mrd=${mrd:-unavailable}" >> "$GITHUB_OUTPUT"
+          echo "snapshot_rule=${rule:-unavailable}" >> "$GITHUB_OUTPUT"
+          echo "snapshot_oi24=${oi24:-unavailable}" >> "$GITHUB_OUTPUT"
+          echo "snapshot_price24=${price24:-unavailable}" >> "$GITHUB_OUTPUT"
+          echo "snapshot_funding=${funding:-unavailable}" >> "$GITHUB_OUTPUT"
           echo "summary=$line" >> "$GITHUB_OUTPUT"
           exit "$code"
 
@@ -75,12 +87,18 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           SIGNAL: ${{ steps.botcheck.outputs.signal }}
           SUMMARY: ${{ steps.botcheck.outputs.summary }}
+          SNAPSHOT_PRICE: ${{ steps.botcheck.outputs.snapshot_price }}
+          SNAPSHOT_MRD: ${{ steps.botcheck.outputs.snapshot_mrd }}
+          SNAPSHOT_RULE: ${{ steps.botcheck.outputs.snapshot_rule }}
+          SNAPSHOT_OI24: ${{ steps.botcheck.outputs.snapshot_oi24 }}
+          SNAPSHOT_PRICE24: ${{ steps.botcheck.outputs.snapshot_price24 }}
+          SNAPSHOT_FUNDING: ${{ steps.botcheck.outputs.snapshot_funding }}
         run: |
           git clone --depth 1 --branch mvp/btc-trading-intelligence-v1 https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git site
           cd site
           mkdir -p web
           test -f web/bot-events.json || printf '%s\n' '{"events":[]}' > web/bot-events.json
-          jq --arg id "$RUN_ID" --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg signal "$SIGNAL" --arg summary "$SUMMARY" '{events: ([{run_id:$id,timestamp:$ts,signal:$signal,summary:$summary}] + (.events // []))[:100]}' web/bot-events.json > web/bot-events.tmp
+          jq --arg id "$RUN_ID" --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg signal "$SIGNAL" --arg summary "$SUMMARY" --arg price "$SNAPSHOT_PRICE" --arg mrd "$SNAPSHOT_MRD" --arg rule "$SNAPSHOT_RULE" --arg oi24 "$SNAPSHOT_OI24" --arg price24 "$SNAPSHOT_PRICE24" --arg funding "$SNAPSHOT_FUNDING" '{events: ([{run_id:$id,timestamp:$ts,signal:$signal,summary:$summary,btc_price_snapshot:(try ($price|tonumber) catch null),mrd:$mrd,rule_8r:$rule,price24h_pct:(try ($price24|tonumber) catch null),oi24h_pct:(try ($oi24|tonumber) catch null),funding_rate:(try ($funding|tonumber) catch null),snapshot_status:(if $price != "unavailable" and $mrd != "unavailable" and $rule != "unavailable" then "complete" else "incomplete" end)}] + (.events // []))[:100]}' web/bot-events.json > web/bot-events.tmp
           mv web/bot-events.tmp web/bot-events.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
