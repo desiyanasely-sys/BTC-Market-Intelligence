@@ -1,0 +1,52 @@
+name: Binance Futures Egress Diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostics/binance-egress
+    paths:
+      - ".github/workflows/binance-connectivity-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-binance-futures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test official Binance Futures public endpoints
+        shell: bash
+        run: |
+          set -uo pipefail
+          endpoints=(
+            "https://fapi.binance.com/fapi/v1/time"
+            "https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=BTCUSDT"
+            "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT"
+            "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25"
+            "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=3"
+          )
+          failed=0
+          for url in "${endpoints[@]}"; do
+            code=$(curl --silent --show-error --location --max-time 15 \
+              --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" \
+              --header "Origin: https://www.binance.com" \
+              --header "Referer: https://www.binance.com/" \
+              --dump-header /tmp/binance-headers.txt \
+              --output /tmp/binance-body.txt \
+              --write-out "%{http_code}" "$url" 2>/tmp/curl-error.txt || true)
+            server=$(grep -i '^server:' /tmp/binance-headers.txt | tail -1 | tr -d '\r' || true)
+            cache=$(grep -i '^x-cache:' /tmp/binance-headers.txt | tail -1 | tr -d '\r' || true)
+            printf 'HTTP %s | %s | %s | %s\n' "${code:-000}" "$url" "$server" "$cache"
+            if [[ "$code" != "200" ]]; then
+              failed=1
+              head -c 180 /tmp/binance-body.txt 2>/dev/null || cat /tmp/curl-error.txt
+              printf '\n'
+            fi
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "BINANCE_FUTURES_CONNECTIVITY=FAILED"
+            exit 1
+          fi
+          echo "BINANCE_FUTURES_CONNECTIVITY=OK"
