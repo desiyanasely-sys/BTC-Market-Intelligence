@@ -293,6 +293,88 @@ def send_telegram_photo(image, caption):
         raise RuntimeError(f"Telegram photo API error: {result}")
 
 
+
+def _oi_history_value(row):
+    """Normalize OKX open-interest-history rows (object or positional array)."""
+    if isinstance(row, dict):
+        value = row.get("oiUsd") or row.get("oi") or row.get("oiCcy")
+        stamp = row.get("ts") or row.get("timestamp")
+    elif isinstance(row, (list, tuple)) and len(row) >= 2:
+        stamp = row[0]
+        value = row[3] if len(row) > 3 and row[3] not in (None, "") else row[1]
+    else:
+        raise RuntimeError("Unrecognized OKX OI-history row")
+    if value in (None, ""):
+        raise RuntimeError("OKX OI history is missing its value")
+    return int(stamp), float(value)
+
+
+def fetch_signal_snapshot(market):
+    """Freeze BTC price, MRD and the strict 24h Price/OI/Funding 8R at signal time."""
+    candles_15m = fetch_candles("15m", limit=110)
+    candles_1h = fetch_candles("1H", limit=220)
+    if len(candles_15m) < 97:
+        raise RuntimeError("Not enough closed 15m candles for a 24h price comparison")
+    price_now = float(market["price"])
+    price_24h_ago = float(candles_15m[-97]["close"])
+    if price_24h_ago <= 0:
+        raise RuntimeError("Invalid 24h reference price")
+    price_change_24h = (price_now - price_24h_ago) / price_24h_ago * 100
+
+    def regime(candles, timeframe):
+        closes = [float(item["close"]) for item in candles]
+        e20, e50 = ema(closes, 20), ema(closes, 50)
+        e200 = ema(closes, 200) if timeframe == "1H" else None
+        rsi_value, close = calculate_rsi(closes), closes[-1]
+        if close > e20 > e50 and rsi_value >= 50:
+            strong = (e50 > e200 and close > e200 and rsi_value >= 55) if timeframe == "1H" else rsi_value >= 60
+            return "Bullish kuat" if strong else "Bullish ringan", "bullish"
+        if close < e20 < e50 and rsi_value <= 50:
+            strong = (e50 < e200 and close < e200 and rsi_value <= 45) if timeframe == "1H" else rsi_value <= 40
+            return "Bearish kuat" if strong else "Bearish ringan", "bearish"
+        return "Sideways", "sideways"
+
+    mrd15, dir15 = regime(candles_15m, "15m")
+    mrd1h, dir1h = regime(candles_1h, "1H")
+    mrd = mrd15 if mrd15 == mrd1h else mrd15 + " / " + mrd1h
+
+    query = urlencode({"instId": "BTC-USDT-SWAP", "period": "1H", "limit": "25"})
+    oi_payload = get_json("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?" + query)
+    oi_rows = oi_payload.get("data", [])
+    if not isinstance(oi_rows, list) or len(oi_rows) < 25:
+        raise RuntimeError("OKX OI history does not cover the required 24 hours")
+    normalized = sorted((_oi_history_value(row) for row in oi_rows), key=lambda item: item[0])
+    first_ts, first_oi = normalized[0]
+    last_ts, last_oi = normalized[-1]
+    if last_ts - first_ts < 23 * 60 * 60 * 1000 or first_oi <= 0:
+        raise RuntimeError("OKX OI history is shorter than 24 hours")
+    oi_change_24h = (last_oi - first_oi) / first_oi * 100
+
+    funding = float(market["funding_rate"])
+    price_dir = "up" if price_change_24h > 0 else "down" if price_change_24h < 0 else "flat"
+    oi_dir = "up" if oi_change_24h > 0 else "down" if oi_change_24h < 0 else "flat"
+    funding_dir = "positive" if funding > 0 else "negative" if funding < 0 else "neutral"
+    rule_map = {
+        ("up", "up", "positive"): 1, ("up", "up", "negative"): 2,
+        ("up", "down", "positive"): 3, ("up", "down", "negative"): 4,
+        ("down", "down", "negative"): 5, ("down", "down", "positive"): 6,
+        ("down", "up", "negative"): 7, ("down", "up", "positive"): 8,
+    }
+    rule = rule_map.get((price_dir, oi_dir, funding_dir))
+    return {
+        "btc_price_snapshot": round(price_now, 2),
+        "mrd": mrd,
+        "mrd_15m": mrd15,
+        "mrd_1h": mrd1h,
+        "rule_8r": "Rule #" + str(rule) if rule else "Netral",
+        "price24h_pct": round(price_change_24h, 6),
+        "oi24h_pct": round(oi_change_24h, 6),
+        "funding_rate": funding,
+        "captured_at": datetime.now(timezone.utc).isoformat(),
+        "source": "OKX public market data",
+    }
+
+
 def main():
     data = fetch()
     market = analyze_market()
@@ -322,6 +404,13 @@ def main():
         crowding_note = "PERHATIAN: posisi akun Long sangat padat; risiko long squeeze meningkat."
     elif kind == "SHORT_CONFIRMED" and short_crowded:
         crowding_note = "PERHATIAN: posisi akun Short sangat padat; risiko short squeeze meningkat."
+
+    signal_snapshot = None
+    if kind:
+        try:
+            signal_snapshot = fetch_signal_snapshot(market)
+        except Exception as snapshot_error:
+            print(f"Signal snapshot unavailable: {snapshot_error}", file=sys.stderr)
 
     alerts = state.get("last_alerts") or {}
     sent = False
@@ -360,13 +449,23 @@ def main():
     }
     state["last_alerts"] = alerts
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    snapshot_log = (
+        f"btc_price_snapshot={signal_snapshot['btc_price_snapshot']:.2f}; "
+        f"mrd={signal_snapshot['mrd'].replace(' ', '_')}; "
+        f"rule_8r={signal_snapshot['rule_8r'].replace(' ', '_')}; "
+        f"price24h_pct={signal_snapshot['price24h_pct']}; "
+        f"oi24h_pct={signal_snapshot['oi24h_pct']}; "
+        f"funding_rate={signal_snapshot['funding_rate']}"
+        if signal_snapshot else
+        "btc_price_snapshot=unavailable; mrd=unavailable; rule_8r=unavailable"
+    )
     print(
         f"BTC ratio={data['ratio']:.4f}; price={market['price']:.2f}; "
         f"RSI={market['rsi']:.2f}; volume_ratio={market['volume_ratio']:.2f}; "
         f"OI_USD={market['oi_usd']:.0f}; OI_change={market['oi_change_pct']}; "
         f"funding={market['funding_rate']}; "
         f"long_score={market['long_score']}; short_score={market['short_score']}; "
-        f"signal={kind or 'none'}; alert_sent={sent}"
+        f"signal={kind or 'none'}; alert_sent={sent}; {snapshot_log}"
     )
 
 
