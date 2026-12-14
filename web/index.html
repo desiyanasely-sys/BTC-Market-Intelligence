@@ -545,16 +545,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <div class="card"><div class="sectionhead"><h2>BTC Price vs Binance Open Interest</h2><span class="tag">5 hari · 1H</span></div><div class="legend"><span><i></i>Harga BTC (indeks)</span><span><i class="oi"></i>Open Interest (indeks)</span></div><div id="historyChart" class="chart"><div>Memuat data historis yang timestamp-nya disejajarkan…</div></div><p class="small">Kedua garis dinormalisasi ke 100 pada titik awal agar arah perubahan dapat dibandingkan. Ini bukan skala harga dan USD OI mentah.</p></div>
 <div class="card market-state-card"><div class="sectionhead"><h2>Market state · 24H</h2><span class="tag">Data Binance saja</span></div><div class="market-state-table-wrap"><table class="market-state-table"><tbody><tr><td>Arah harga</td><td id="priceDir">—</td></tr><tr><td>Arah OI</td><td id="oiDir">—</td></tr><tr><td>Funding sign</td><td id="fundDir">—</td></tr><tr><td>Δ funding antar-refresh (30 dtk)</td><td id="fundChange">—</td></tr><tr><td>Kombinasi Price–OI–Funding</td><td id="comboState">Menunggu data lengkap</td></tr><tr><td>Top Trader Position Ratio</td><td id="topRatioState">—</td></tr><tr><td>Status konfirmasi regime</td><td class="pending" id="strategyStatus">Menunggu data regime 15M/1H</td></tr></tbody></table></div><p class="small">Rasio Top Trader dinonaktifkan dan tidak menjadi syarat. Klasifikasi inti tetap memakai delapan kombinasi Price–OI–Funding; sinyal aktif menunggu validasi definisi funding dan jurnal/backtest.</p></div>
 </section>
-<section class="section card market-state-card" id="marketRegimePanel">
- <div class="sectionhead"><h2>Market Regime · Konfirmasi Teknikal</h2><span class="tag">Binance Futures · candle tertutup</span></div>
- <div id="regimeOverall" class="small" style="padding:10px;border:1px solid #34465c;border-radius:9px;background:#101b2b">Mengambil candle 15M dan 1H dari Binance…</div>
- <div class="grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px">
-  <div class="stat"><label>Regime 15 Menit</label><strong id="regime15m">—</strong><div class="small" id="regime15mMeta">EMA20 · EMA50 · RSI14</div></div>
-  <div class="stat"><label>Regime 1 Jam</label><strong id="regime1h">—</strong><div class="small" id="regime1hMeta">EMA20 · EMA50 · RSI14</div></div>
- </div>
- <p class="small" id="regimeUpdated" style="margin-top:9px">Belum diperbarui.</p>
- <p class="small">Regime hanya konfirmasi teknikal. Arah inti strategi tetap dihitung dari perubahan harga 24 jam, OI 24 jam, dan tanda funding.</p>
-</section>
+
 <section class="section card rule-terminal" id="ruleTerminal">
 <div class="sectionhead"><h2>Status Rule <span class="rule-subtitle">(Harga – OI – Funding)</span></h2><span class="rule-info" title="Status klasifikasi strategi, bukan sinyal entry live">i</span></div>
 <div class="rule-rows">
@@ -810,7 +801,7 @@ function renderRuleRegimeGuard(){
  else{el.textContent="Rule "+currentRuleNumber+" · 1H mendukung, 15M campuran · hanya leverage rendah 2x";el.className="pending"}
 }
 async function loadMarketRegime(){
- const overall=$("regimeOverall");if(!overall)return;
+ const overall=$("regimeOverall");
  try{
   const [r15,r1h]=await Promise.all([
    get("/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=100"),
@@ -820,18 +811,17 @@ async function loadMarketRegime(){
   const aligned=a.regime===b.regime&&a.regime!=="mixed";
   const direction=a.regime==="bullish"&&b.regime==="bullish"?"Bullish":a.regime==="bearish"&&b.regime==="bearish"?"Bearish":"Campuran / belum selaras";
   regimeSnapshot={regime:aligned?a.regime:"mixed",alignment:aligned?"aligned":b.regime!=="mixed"?"15m_countertrend":"no_clear_1h_trend",timeframe_15m:a,timeframe_1h:b};
-  const paint=(id,value)=>{const el=$(id);el.textContent=value;el.style.color=value==="Bullish"?"#22d995":value==="Bearish"?"#ff718b":"#f4bd4e"};
+  const paint=(id,value)=>{const el=$(id);if(!el)return;el.textContent=value;el.style.color=value==="Bullish"?"#22d995":value==="Bearish"?"#ff718b":"#f4bd4e"};
   paint("regime15m",a.regime==="bullish"?"Bullish":a.regime==="bearish"?"Bearish":"Campuran");
   paint("regime1h",b.regime==="bullish"?"Bullish":b.regime==="bearish"?"Bearish":"Campuran");
   $("regime15mMeta").textContent="EMA20 "+money(a.ema20)+" · EMA50 "+money(a.ema50)+" · RSI "+a.rsi14.toFixed(1)+" · VOL "+(a.volumeRatio===null?"—":a.volumeRatio.toFixed(2)+"x");
   $("regime1hMeta").textContent="EMA20 "+money(b.ema20)+" · EMA50 "+money(b.ema50)+" · RSI "+b.rsi14.toFixed(1)+" · VOL "+(b.volumeRatio===null?"—":b.volumeRatio.toFixed(2)+"x");
-  overall.textContent="Regime gabungan: "+direction+" · "+(aligned?"15M dan 1H searah":b.regime!=="mixed"?"15M belum searah dengan filter 1H":"belum ada arah 1H yang jelas");
-  overall.style.color=aligned?(a.regime==="bullish"?"#22d995":"#ff718b"):"#f4bd4e";
-  $("regimeUpdated").textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" WIB · "+a.candles+" candle tertutup 15M dan "+b.candles+" candle tertutup 1H.";
+  if(overall){overall.textContent="Regime gabungan: "+direction+" · "+(aligned?"15M dan 1H searah":b.regime!=="mixed"?"15M belum searah dengan filter 1H":"belum ada arah 1H yang jelas");overall.style.color=aligned?(a.regime==="bullish"?"#22d995":"#ff718b"):"#f4bd4e";}
+  const updated=$("regimeUpdated");if(updated)updated.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" WIB · "+a.candles+" candle tertutup 15M dan "+b.candles+" candle tertutup 1H.";
   renderRuleRegimeGuard();
  }catch(e){
-  overall.textContent="Regime belum tersedia: "+e.message;
-  $("regimeUpdated").textContent="Data 15M/1H tidak lengkap; status sinyal tidak boleh dianggap terkonfirmasi.";
+  if(overall)overall.textContent="Regime belum tersedia: "+e.message;
+  const updated=$("regimeUpdated");if(updated)updated.textContent="Data 15M/1H tidak lengkap; status sinyal tidak boleh dianggap terkonfirmasi.";
   regimeSnapshot=null;renderRuleRegimeGuard();
  }
 }
