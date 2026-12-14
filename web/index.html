@@ -806,7 +806,7 @@ function renderRuleRegimeGuard(){
  const newsBlocked=side==="LONG"&&(currentNewsSentiment==="bearish"||currentNewsSentiment==="neutral")||side==="SHORT"&&currentNewsSentiment==="bullish";
  if(newsBlocked){el.textContent="Rule "+currentRuleNumber+" · kandidat "+side+" ditahan oleh filter berita "+currentNewsSentiment;el.className="pending"}
  else if(htfOpposite||m15Opposite){el.textContent="Rule "+currentRuleNumber+" · kandidat "+side+" ditahan; regime timeframe berlawanan";el.className="pending"}
- else if(m15===wanted&&m1h===wanted){el.textContent="Rule "+currentRuleNumber+" · konfirmasi "+side+" selaras 15M/1H · leverage cap 5x";el.className="long"}
+ else if(m15===wanted&&m1h===wanted){el.textContent="Rule "+currentRuleNumber+" · konfirmasi "+side+" selaras 15M/1H · leverage cap 5x";el.className=side==="LONG"?"long":"short"}
  else{el.textContent="Rule "+currentRuleNumber+" · 1H mendukung, 15M campuran · hanya leverage rendah 2x";el.className="pending"}
 }
 async function loadMarketRegime(){
@@ -1198,6 +1198,7 @@ $("demoCancel").addEventListener("click",closeDemoModal);
 $("demoConfirm").addEventListener("click",confirmDemoPosition);
 $("demoModal").addEventListener("click",e=>{if(e.target.id==="demoModal")closeDemoModal()});
 renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+$("demoRiskPct").addEventListener("input",updateDemoSizingPreview);
 
 // BTC_SUPABASE_CLOUD_SYNC_V1
 const BTC_SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",BTC_SUPABASE_KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M";
