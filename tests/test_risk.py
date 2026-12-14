@@ -1,6 +1,6 @@
 import unittest
 
-from strategy.risk import calculate_position_size
+from strategy.risk import calculate_position_size, select_leverage_cap
 
 
 class PositionSizingTests(unittest.TestCase):
@@ -16,6 +16,21 @@ class PositionSizingTests(unittest.TestCase):
         self.assertTrue(result["capped_by_margin_or_leverage"])
         self.assertAlmostEqual(result["notional"], 2000)
         self.assertAlmostEqual(result["margin_required"], 200)
+
+    def test_regime_aligned_uses_full_cap(self):
+        result = select_leverage_cap("bullish", "bullish", "LONG")
+        self.assertTrue(result["allowed"])
+        self.assertEqual(result["leverage_cap"], 5.0)
+
+    def test_mixed_regime_reduces_cap(self):
+        result = select_leverage_cap("mixed", "bullish", "LONG")
+        self.assertTrue(result["allowed"])
+        self.assertEqual(result["leverage_cap"], 2.0)
+
+    def test_opposing_one_hour_regime_blocks(self):
+        result = select_leverage_cap("bullish", "bearish", "LONG")
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["leverage_cap"], 0.0)
 
     def test_invalid_inputs_rejected(self):
         with self.assertRaises(ValueError):
