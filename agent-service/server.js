@@ -61,15 +61,46 @@ const server = http.createServer(async (req, res) => {
     if (upstream.pathname === "/futures/data/openInterestHist" &&
         (upstream.searchParams.get("period") !== "1h" || Number(upstream.searchParams.get("limit")) > 25))
       return json(res, 400, { error: "Invalid open-interest history parameters" });
-    try {
-      const response = await fetch(upstream.toString(), { headers: { "accept": "application/json", "user-agent": "BTC-AI-Trader-Railway-Relay/1.0" }, signal: AbortSignal.timeout(8000) });
-      const raw = await response.text();
-      if (!response.ok) return json(res, 502, { error: "Binance upstream error", status: response.status, detail: raw.slice(0, 180) });
-      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" });
-      return res.end(raw);
-    } catch (error) {
-      return json(res, 502, { error: "Binance relay request failed", detail: error.message });
+    const hosts = [
+      "https://fapi.binance.com",
+      "https://fapi1.binance.com",
+      "https://fapi2.binance.com",
+      "https://fapi3.binance.com"
+    ];
+    const attempts = [];
+    for (const host of hosts) {
+      const target = new URL(upstream.pathname + upstream.search, host);
+      try {
+        const response = await fetch(target.toString(), {
+          headers: {
+            "accept": "application/json",
+            "user-agent": "Mozilla/5.0 (compatible; BTC-AI-Trader-Railway-Relay/1.1)"
+          },
+          signal: AbortSignal.timeout(10000)
+        });
+        const raw = await response.text();
+        if (response.ok) {
+          res.writeHead(200, {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+            "access-control-allow-origin": "*"
+          });
+          return res.end(raw);
+        }
+        attempts.push({ host, status: response.status, detail: raw.slice(0, 240) });
+      } catch (error) {
+        attempts.push({ host, error: error.message });
+      }
     }
+    console.error("Binance relay upstream failures", JSON.stringify({
+      path: upstream.pathname,
+      attempts
+    }));
+    return json(res, 502, {
+      error: "All Binance Futures upstreams failed",
+      path: upstream.pathname,
+      attempts
+    });
   }
 
   if (req.method === "GET" && url.pathname === "/health") {
