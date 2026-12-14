@@ -1,6 +1,6 @@
 import unittest
 
-from strategy.engine import classify_ratio, detect_rule, qualify_signal
+from strategy.engine import classify_ratio, detect_rule, qualify_signal, qualify_entry_candidate
 
 
 class StrategyRulesTest(unittest.TestCase):
@@ -36,6 +36,45 @@ class StrategyRulesTest(unittest.TestCase):
     def test_crowded_long_is_recorded_but_not_qualified(self):
         result = qualify_signal(detect_rule("up", "up", "positive"), 1.50)
         self.assertEqual(result["raw_signal"]["rule"], 1)
+        self.assertFalse(result["qualified"])
+
+    def test_candidate_requires_both_regimes_aligned(self):
+        result = qualify_entry_candidate(
+            detect_rule("up", "up", "positive"),
+            regime_15m="bullish", regime_1h="mixed", news_sentiment="bullish"
+        )
+        self.assertFalse(result["qualified"])
+
+    def test_news_blocks_long_when_bearish_or_neutral(self):
+        for sentiment in ("bearish", "neutral"):
+            result = qualify_entry_candidate(
+                detect_rule("up", "up", "positive"),
+                regime_15m="bullish", regime_1h="bullish",
+                news_sentiment=sentiment
+            )
+            self.assertFalse(result["qualified"])
+
+    def test_second_pullback_blocked_until_previous_high_breaks(self):
+        rule = detect_rule("up", "up", "negative")
+        blocked = qualify_entry_candidate(
+            rule, regime_15m="bullish", regime_1h="bullish",
+            news_sentiment="bullish", cycle_state="second_pullback",
+            prior_opportunity_taken=True, broke_previous_extreme=False
+        )
+        allowed = qualify_entry_candidate(
+            rule, regime_15m="bullish", regime_1h="bullish",
+            news_sentiment="bullish", cycle_state="second_pullback",
+            prior_opportunity_taken=True, broke_previous_extreme=True
+        )
+        self.assertFalse(blocked["qualified"])
+        self.assertTrue(allowed["qualified"])
+
+    def test_bullish_news_blocks_short(self):
+        result = qualify_entry_candidate(
+            detect_rule("down", "up", "positive"),
+            regime_15m="bearish", regime_1h="bearish",
+            news_sentiment="bullish"
+        )
         self.assertFalse(result["qualified"])
 
     def test_moderate_ratio_does_not_block_candidate(self):
