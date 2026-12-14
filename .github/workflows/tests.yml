@@ -28,7 +28,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path("web/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.I | re.S)
           inline = [script for script in scripts if script.strip()]
           if not inline:
               raise SystemExit("No inline JavaScript found")
