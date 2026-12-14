@@ -814,8 +814,8 @@ async function loadMarketRegime(){
   const paint=(id,value)=>{const el=$(id);if(!el)return;el.textContent=value;el.style.color=value==="Bullish"?"#22d995":value==="Bearish"?"#ff718b":"#f4bd4e"};
   paint("regime15m",a.regime==="bullish"?"Bullish":a.regime==="bearish"?"Bearish":"Campuran");
   paint("regime1h",b.regime==="bullish"?"Bullish":b.regime==="bearish"?"Bearish":"Campuran");
-  $("regime15mMeta").textContent="EMA20 "+money(a.ema20)+" · EMA50 "+money(a.ema50)+" · RSI "+a.rsi14.toFixed(1)+" · VOL "+(a.volumeRatio===null?"—":a.volumeRatio.toFixed(2)+"x");
-  $("regime1hMeta").textContent="EMA20 "+money(b.ema20)+" · EMA50 "+money(b.ema50)+" · RSI "+b.rsi14.toFixed(1)+" · VOL "+(b.volumeRatio===null?"—":b.volumeRatio.toFixed(2)+"x");
+  const meta15=$("regime15mMeta");if(meta15)meta15.textContent="EMA20 "+money(a.ema20)+" · EMA50 "+money(a.ema50)+" · RSI "+a.rsi14.toFixed(1)+" · VOL "+(a.volumeRatio===null?"—":a.volumeRatio.toFixed(2)+"x");
+  const meta1h=$("regime1hMeta");if(meta1h)meta1h.textContent="EMA20 "+money(b.ema20)+" · EMA50 "+money(b.ema50)+" · RSI "+b.rsi14.toFixed(1)+" · VOL "+(b.volumeRatio===null?"—":b.volumeRatio.toFixed(2)+"x");
   if(overall){overall.textContent="Regime gabungan: "+direction+" · "+(aligned?"15M dan 1H searah":b.regime!=="mixed"?"15M belum searah dengan filter 1H":"belum ada arah 1H yang jelas");overall.style.color=aligned?(a.regime==="bullish"?"#22d995":"#ff718b"):"#f4bd4e";}
   const updated=$("regimeUpdated");if(updated)updated.textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" WIB · "+a.candles+" candle tertutup 15M dan "+b.candles+" candle tertutup 1H.";
   renderRuleRegimeGuard();
