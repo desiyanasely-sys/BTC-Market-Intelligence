@@ -44,6 +44,34 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   if (!authorized(req)) return json(res, 401, { error: "Unauthorized: invalid Agent access token" });
 
+  if (req.method === "GET" && url.pathname === "/binance") {
+    const path = url.searchParams.get("path") || "";
+    let upstream;
+    try { upstream = new URL("https://fapi.binance.com" + path); }
+    catch { return json(res, 400, { error: "Invalid Binance path" }); }
+    const allowed = ["/fapi/v1/ticker/24hr","/fapi/v1/premiumIndex","/fapi/v1/openInterest","/fapi/v1/ticker/price","/fapi/v1/klines","/futures/data/openInterestHist"];
+    if (!allowed.includes(upstream.pathname) || upstream.searchParams.get("symbol") !== "BTCUSDT" || path.length > 500)
+      return json(res, 400, { error: "Unsupported Binance endpoint or symbol" });
+    if (upstream.pathname === "/fapi/v1/klines") {
+      const interval = upstream.searchParams.get("interval");
+      const limit = Number(upstream.searchParams.get("limit") || 160);
+      if (!["1m","5m","15m","1h","4h","1d"].includes(interval) || !Number.isInteger(limit) || limit < 50 || limit > 300)
+        return json(res, 400, { error: "Invalid klines parameters" });
+    }
+    if (upstream.pathname === "/futures/data/openInterestHist" &&
+        (upstream.searchParams.get("period") !== "1h" || Number(upstream.searchParams.get("limit")) > 25))
+      return json(res, 400, { error: "Invalid open-interest history parameters" });
+    try {
+      const response = await fetch(upstream.toString(), { headers: { "accept": "application/json", "user-agent": "BTC-AI-Trader-Railway-Relay/1.0" }, signal: AbortSignal.timeout(8000) });
+      const raw = await response.text();
+      if (!response.ok) return json(res, 502, { error: "Binance upstream error", status: response.status, detail: raw.slice(0, 180) });
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" });
+      return res.end(raw);
+    } catch (error) {
+      return json(res, 502, { error: "Binance relay request failed", detail: error.message });
+    }
+  }
+
   if (req.method === "GET" && url.pathname === "/health") {
     return json(res, 200, { ok: true, service: "bit-ai-agent", mode: "read-only", model: MODEL });
   }
