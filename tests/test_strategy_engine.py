@@ -1,6 +1,6 @@
 import unittest
 
-from strategy.engine import classify_ratio, detect_rule, qualify_signal, qualify_entry_candidate
+from strategy.engine import (classify_ratio, detect_rule, qualify_signal,\n                              qualify_telegram_signal, append_rejected_signal)
 
 
 class StrategyRulesTest(unittest.TestCase):
@@ -38,90 +38,44 @@ class StrategyRulesTest(unittest.TestCase):
         self.assertEqual(result["raw_signal"]["rule"], 1)
         self.assertFalse(result["qualified"])
 
-    def test_candidate_requires_both_regimes_aligned(self):
-        result = qualify_entry_candidate(
-            detect_rule("up", "up", "positive"),
-            regime_15m="bullish", regime_1h="mixed", news_sentiment="bullish"
-        )
-        self.assertFalse(result["qualified"])
-
-    def test_news_blocks_long_when_bearish_or_neutral(self):
-        for sentiment in ("bearish", "neutral"):
-            result = qualify_entry_candidate(
-                detect_rule("up", "up", "positive"),
-                regime_15m="bullish", regime_1h="bullish",
-                news_sentiment=sentiment
-            )
-            self.assertFalse(result["qualified"])
-
-    def test_second_pullback_blocked_until_previous_high_breaks(self):
-        rule = detect_rule("up", "up", "negative")
-        blocked = qualify_entry_candidate(
-            rule, regime_15m="bullish", regime_1h="bullish",
-            news_sentiment="bullish", cycle_state="second_pullback",
-            prior_opportunity_taken=True, broke_previous_extreme=False
-        )
-        allowed = qualify_entry_candidate(
-            rule, regime_15m="bullish", regime_1h="bullish",
-            news_sentiment="bullish", cycle_state="second_pullback",
-            prior_opportunity_taken=True, broke_previous_extreme=True
-        )
-        self.assertFalse(blocked["qualified"])
-        self.assertTrue(allowed["qualified"])
-
-    def test_rule_2_first_pullback_is_allowed(self):
-        result = qualify_entry_candidate(
-            detect_rule("up", "up", "negative"),
-            regime_15m="bullish", regime_1h="bullish",
-            news_sentiment="bullish", cycle_state="first_pullback",
-            prior_opportunity_taken=False
-        )
-        self.assertTrue(result["qualified"])
-
-    def test_rule_7_first_rebound_is_allowed(self):
-        result = qualify_entry_candidate(
-            detect_rule("down", "up", "negative"),
-            regime_15m="bearish", regime_1h="bearish",
-            news_sentiment="bearish", cycle_state="first_rebound",
-            prior_opportunity_taken=False
-        )
-        self.assertTrue(result["qualified"])
-
-    def test_rule_7_second_rebound_blocked_until_previous_low_breaks(self):
+    def test_reject_only_when_both_confirmation_layers_strongly_oppose(self):
         rule = detect_rule("down", "up", "negative")
-        blocked = qualify_entry_candidate(
-            rule, regime_15m="bearish", regime_1h="bearish",
-            news_sentiment="bearish", cycle_state="second_rebound",
-            prior_opportunity_taken=True, broke_previous_extreme=False
-        )
-        allowed = qualify_entry_candidate(
-            rule, regime_15m="bearish", regime_1h="bearish",
-            news_sentiment="bearish", cycle_state="second_rebound",
-            prior_opportunity_taken=True, broke_previous_extreme=True
-        )
-        self.assertFalse(blocked["qualified"])
-        self.assertTrue(allowed["qualified"])
+        result = qualify_telegram_signal("LONG", rule, regime_15m="bearish", regime_1h="bearish")
+        self.assertEqual(result["status"], "REJECTED")
+        self.assertTrue(result["rejected"])
 
-    def test_rule_8_fresh_low_candidate_is_allowed(self):
-        result = qualify_entry_candidate(
-            detect_rule("down", "up", "positive"),
-            regime_15m="bearish", regime_1h="bearish",
-            news_sentiment="bearish", cycle_state="fresh",
-            prior_opportunity_taken=False
-        )
+    def test_one_opposing_confirmation_is_warning_not_rejection(self):
+        rule = detect_rule("down", "up", "negative")
+        result = qualify_telegram_signal("LONG", rule, regime_15m="bearish", regime_1h="mixed")
+        self.assertEqual(result["status"], "CONFIRMED")
+        self.assertFalse(result["rejected"])
+
+    def test_mixed_regime_does_not_block_telegram_trigger(self):
+        rule = detect_rule("up", "up", "negative")
+        result = qualify_telegram_signal("LONG", rule, regime_15m="bullish", regime_1h="mixed")
         self.assertTrue(result["qualified"])
 
-    def test_bullish_news_blocks_short(self):
-        result = qualify_entry_candidate(
-            detect_rule("down", "up", "positive"),
-            regime_15m="bearish", regime_1h="bearish",
-            news_sentiment="bullish"
-        )
-        self.assertFalse(result["qualified"])
+    def test_rejected_signal_journal_is_separate_and_deduplicated(self):
+        import tempfile, sqlite3
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            record = {"timestamp":"2026-12-14T02:00:00Z","side":"LONG","status":"REJECTED",
+                      "rejected":True,"reason":"Both layers oppose","event_id":"reject-1"}
+            path = Path(folder) / "rejected.sqlite3"
+            append_rejected_signal(record, path)
+            append_rejected_signal(record, path)
+            with sqlite3.connect(path) as db:
+                count = db.execute("SELECT COUNT(*) FROM rejected_signal_journal").fetchone()[0]
+            self.assertEqual(count, 1)
 
-    def test_moderate_ratio_does_not_block_candidate(self):
-        result = qualify_signal(detect_rule("up", "up", "negative"), 1.05)
-        self.assertTrue(result["qualified"])
+    def test_rejected_journal_refuses_confirmed_signal(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                append_rejected_signal({"timestamp":"2026-12-14T02:00:00Z","side":"LONG",
+                    "status":"CONFIRMED","reason":"Not rejected"}, Path(folder) / "rejected.sqlite3")
+
 
 
 if __name__ == "__main__":
