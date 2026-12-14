@@ -74,6 +74,37 @@ def qualify_signal(rule_result: dict[str, Any] | None,
     }
 
 
+
+def qualify_entry_candidate(rule_result: dict[str, Any] | None, *,
+                            regime_15m: str, regime_1h: str,
+                            news_sentiment: str = "unknown",
+                            cycle_state: str = "fresh",
+                            prior_opportunity_taken: bool = False,
+                            broke_previous_extreme: bool = False) -> dict[str, Any]:
+    """Apply technical, news, and cycle guards after the immutable 24h rule.
+
+    cycle_state is one of fresh, first_pullback, second_pullback,
+    first_rebound, or second_rebound. The caller supplies verified cycle state.
+    """
+    if not rule_result:
+        return {"qualified": False, "reason": "No complete 24h rule"}
+    number = int(rule_result["rule"])
+    side = "LONG" if number in (1, 2) else "SHORT" if number in (7, 8) else None
+    if side is None:
+        return {"qualified": False, "reason": "Rule is not a primary entry candidate"}
+    wanted = "bullish" if side == "LONG" else "bearish"
+    if regime_1h in ("bullish", "bearish") and regime_1h != wanted:
+        return {"qualified": False, "side": side, "reason": "1h regime opposes candidate"}
+    if regime_15m != wanted or regime_1h != wanted:
+        return {"qualified": False, "side": side, "reason": "15m and 1h confirmation not aligned"}
+    if side == "LONG" and news_sentiment in ("bearish", "neutral"):
+        return {"qualified": False, "side": side, "reason": "LONG blocked by bearish/neutral news"}
+    if side == "SHORT" and news_sentiment == "bullish":
+        return {"qualified": False, "side": side, "reason": "SHORT blocked by bullish news"}
+    if cycle_state in ("second_pullback", "second_rebound") and prior_opportunity_taken and not broke_previous_extreme:
+        return {"qualified": False, "side": side, "reason": "Second cycle attempt blocked until previous extreme breaks"}
+    return {"qualified": True, "side": side, "reason": "24h rule, regime, news, and cycle guards passed"}
+
 def make_signal_event(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Build a reproducible event record from one timestamped market snapshot."""
     required = ("timestamp", "symbol", "price", "price_direction",
