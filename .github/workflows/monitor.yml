@@ -55,7 +55,7 @@ jobs:
           line=$(grep -E "alert_sent=(True|False)" bot-run.log | tail -n 1 || true)
           sent=false
           if [[ "$line" == *"alert_sent=True"* ]]; then sent=true; fi
-          signal=$(printf "%s\n" "$line" | awk -F'signal=|;' '{print $2}')
+          signal=$(printf "%s\n" "$line" | sed -n 's/.*signal=\([^; ]*\).*/\1/p')
           echo "alert_sent=$sent" >> "$GITHUB_OUTPUT"
           echo "signal=$signal" >> "$GITHUB_OUTPUT"
           price=$(printf "%s\\n" "$line" | sed -n 's/.*btc_price_snapshot=\([^; ]*\).*/\1/p')
