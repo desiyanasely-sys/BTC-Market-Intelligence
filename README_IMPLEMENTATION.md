@@ -33,7 +33,7 @@ Run: `python -m unittest discover -s tests -v`
 ## Historical backtest
 - The existing 350-day baseline backtest can now run on the isolated MVP branch.
 - It tests Rule 1 LONG and Rule 8 SHORT using completed 24-hour data; OKX provides price/OI history and Binance Vision provides funding history.
-- It reports actual common data coverage and refuses to present a full-period result if coverage is below the configured minimum.
+- The latest successful run aligned 336 daily bars (2025-12-29 through 2026-11-30 UTC), 14 days short of the requested 350 days. Price and OI are OKX; funding is Binance Vision.\n- Baseline combined Rule 1/8 result: 9 closed trades, 2 wins, 7 losses, 22.22% win rate, profit factor 0.575. One position remained unresolved at data end.\n- A separate compounded risk-sized curve uses 1% equity risk per trade with the existing 50%-of-margin stop: starting equity 100 ended at 96.9686 (−3.03%), maximum drawdown 4.02%. This is a simplified reference calculation, not a live-account forecast.\n- It reports actual common data coverage and refuses to present a full-period result if coverage is below the configured minimum.
 - This baseline does not yet apply the 15M/1H regime, latest-news filter, or automatic cycle tracking to historical trades.
 
 ## Not included
