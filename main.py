@@ -434,17 +434,19 @@ def main():
     }
     state["last_alerts"] = alerts
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    snapshot_log = (
+        f"btc_price_snapshot={signal_snapshot['btc_price_snapshot']:.2f}; "
+        f"mrd={signal_snapshot['mrd']}; rule_8r={signal_snapshot['rule_8r']}"
+        if signal_snapshot else
+        "btc_price_snapshot=unavailable; mrd=unavailable; rule_8r=unavailable"
+    )
     print(
         f"BTC ratio={data['ratio']:.4f}; price={market['price']:.2f}; "
         f"RSI={market['rsi']:.2f}; volume_ratio={market['volume_ratio']:.2f}; "
         f"OI_USD={market['oi_usd']:.0f}; OI_change={market['oi_change_pct']}; "
         f"funding={market['funding_rate']}; "
         f"long_score={market['long_score']}; short_score={market['short_score']}; "
-        f"signal={kind or 'none'}; alert_sent={sent}; "
-        f"btc_price_snapshot={signal_snapshot['btc_price_snapshot']:.2f}; "
-        f"mrd={signal_snapshot['mrd']}; rule_8r={signal_snapshot['rule_8r']}"
-        if signal_snapshot else
-        f"signal={kind or 'none'}; alert_sent={sent}; btc_price_snapshot=unavailable; mrd=unavailable; rule_8r=unavailable"
+        f"signal={kind or 'none'}; alert_sent={sent}; {snapshot_log}"
     )
 
 
