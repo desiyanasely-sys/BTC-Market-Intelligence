@@ -290,7 +290,7 @@ function parseSignalSnapshot(event){
  const rule=event.rule_8r??event.rule??event.snapshot?.rule_8r??pick("rule_8r");
  return {price:Number.isFinite(price)&&price>0?price:null,mrd:mrd&&mrd!=="unavailable"?String(mrd):null,rule:rule&&rule!=="unavailable"?String(rule):null};
 }
-function botValue(e,key,pattern){if(e?.[key]!==undefined&&e[key]!==null&&e[key]!=="")return Number(e[key]);const raw=String(e?.summary||"");const m=raw.match(pattern||new RegExp("(?:^|[;\\s])"+key+"\\s*[=:]\\s*([^;\\s]+)","i"));return m?Number(m[1]):null}
+function botValue(e,key,pattern){if(e?.[key]!==undefined&&e[key]!==null&&e[key]!=="")return Number(e[key]);const raw=String(e?.summary||"");const m=raw.match(pattern||new RegExp("(?:^|[;\s])"+key+"\s*[=:]\s*([^;\s]+)","i"));return m?Number(m[1]):null}
 function botMetric(id,value,format){const el=$(id);if(!el)return;el.textContent=value===null||!Number.isFinite(value)?"—":format(value)}
 async function loadBotSnapshot(){
  const state=$("botSnapshotState");if(state)state.textContent="Menyinkronkan…";
@@ -299,14 +299,14 @@ async function loadBotSnapshot(){
   const events=(Array.isArray(log.events)?log.events:[]).slice().sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
   const event=events.find(e=>!/^TEST$/i.test(String(e.signal||""))&&(e.price!=null||/price\\s*[=:]/i.test(String(e.summary||""))));
   if(!event)throw new Error("Belum ada snapshot Bot yang valid");
-  const price=botValue(event,"price",/(?:price|harga(?:\\s*btc)?)\\s*[=:]\\s*\\$?\\s*([\\d,.]+)/i);
-  const rsi=botValue(event,"rsi",/RSI\\s*[=:]\\s*([\\d.]+)/i);
-  const volume=botValue(event,"volume_ratio",/volume_ratio\\s*[=:]\\s*([\\d.]+)/i);
-  const oi=botValue(event,"oi_usd",/OI_USD\\s*[=:]\\s*([\\d.]+)/i);
-  const oiChange=botValue(event,"oi_change_pct",/OI_change\\s*[=:]\\s*(-?[\\d.]+)/i);
-  const funding=botValue(event,"funding_rate",/funding\\s*[=:]\\s*(-?[\\d.eE+-]+)/i);
-  const long=botValue(event,"long_score",/long_score\\s*[=:]\\s*(\\d+)/i);
-  const short=botValue(event,"short_score",/short_score\\s*[=:]\\s*(\\d+)/i);
+  const price=botValue(event,"price",/(?:price|harga(?:\s*btc)?)\s*[=:]\s*\$?\s*([\d,.]+)/i);
+  const rsi=botValue(event,"rsi",/RSI\s*[=:]\s*([\d.]+)/i);
+  const volume=botValue(event,"volume_ratio",/volume_ratio\s*[=:]\s*([\d.]+)/i);
+  const oi=botValue(event,"oi_usd",/OI_USD\s*[=:]\s*([\d.]+)/i);
+  const oiChange=botValue(event,"oi_change_pct",/OI_change\s*[=:]\s*(-?[\d.]+)/i);
+  const funding=botValue(event,"funding_rate",/funding\s*[=:]\s*(-?[\d.eE+-]+)/i);
+  const long=botValue(event,"long_score",/long_score\s*[=:]\s*(\d+)/i);
+  const short=botValue(event,"short_score",/short_score\s*[=:]\s*(\d+)/i);
   botMetric("botSnapPrice",price,v=>regimeMoney(v));
   botMetric("botSnapRsi",rsi,v=>v.toFixed(2));
   botMetric("botSnapVolume",volume,v=>v.toFixed(2)+"x");
