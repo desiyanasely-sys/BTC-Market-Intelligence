@@ -370,6 +370,7 @@ def summarize(trades, coverage):
             "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(t["net_margin_return_pct"] for t in items), 4)
         }
     returns = [t["net_margin_return_pct"] for t in closed]
+    risk_equity = risk_sized_equity(trades, risk_pct=1.0, sl_margin_pct=50.0)
     wins, losses = [x for x in returns if x > 0], [x for x in returns if x <= 0]
     gp, gl = sum(wins), abs(sum(losses))
     equity, peak, max_dd = 100.0, 100.0, 0.0
@@ -409,6 +410,7 @@ def summarize(trades, coverage):
         "total_net_margin_return_pct_fixed_margin_per_trade": round(sum(returns), 4),
         "reference_equity_start": 100.0, "reference_equity_end": round(equity, 4),
         "max_drawdown_pct_fixed_margin_equity": round(max_dd, 4), "equity_curve": equity_curve,
+        "risk_sized_equity": risk_equity,
         "long": side_stats([t for t in closed if t["side"] == "LONG"]),
         "short": side_stats([t for t in closed if t["side"] == "SHORT"]),
         "take_profits": sum(t["exit_reason"] == "TAKE_PROFIT" for t in closed),
