@@ -314,7 +314,8 @@ function parseSignalSnapshot(event){
  const raw=String(event.summary||"")+" "+String(event.signal||"");
  const pick=(key)=>{const m=raw.match(new RegExp("(?:^|[;\\s])"+key+"\\s*[=:]\\s*([^;\\s]+)","i"));return m?m[1]:null};
  const price=Number(event.btc_price_snapshot??event.price??pick("btc_price_snapshot")??pick("price"));
- const id=String(event.run_id||"")+"|"+String(event.timestamp||"")+"|"+String(event.signal||"");
+ const eventSide=String(event.signal||"").toUpperCase().startsWith("LONG")?"LONG":String(event.signal||"").toUpperCase().startsWith("SHORT")?"SHORT":"";
+ const id=String(event.run_id||"")+"|"+String(event.timestamp||"")+"|"+eventSide;
  const saved=readSignalSnapshots()[id];
  const mrd=saved?.mrd_label??event.mrd??event.snapshot?.mrd??pick("mrd");
  const rule=saved?.rule_8r??event.rule_8r??event.rule??event.snapshot?.rule_8r??pick("rule_8r");
