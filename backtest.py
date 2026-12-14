@@ -313,6 +313,46 @@ def simulate(bars, funding, allowed_sides=None):
     return trades, open_position
 
 
+
+def risk_sized_equity(trades, risk_pct=1.0, sl_margin_pct=50.0):
+    """Compound account equity while risking a fixed percent at the modeled stop."""
+    if not 0 < risk_pct <= 5 or not 0 < sl_margin_pct <= 100:
+        raise ValueError("risk_pct must be 0-5 and sl_margin_pct must be 0-100")
+    margin_pct = risk_pct / (sl_margin_pct / 100.0)
+    equity, peak, max_dd = 100.0, 100.0, 0.0
+    curve = []
+    for trade in trades:
+        if trade.get("status") != "CLOSED":
+            continue
+        margin = equity * margin_pct / 100.0
+        net_return = float(trade["net_margin_return_pct"])
+        pnl = margin * net_return / 100.0
+        equity += pnl
+        peak = max(peak, equity)
+        drawdown = (peak - equity) / peak * 100.0 if peak > 0 else 100.0
+        max_dd = max(max_dd, drawdown)
+        curve.append({
+            "exit_time_utc": trade["exit_time_utc"],
+            "side": trade["side"],
+            "equity_before": round(equity - pnl, 6),
+            "margin_used": round(margin, 6),
+            "risk_budget": round((equity - pnl) * risk_pct / 100.0, 6),
+            "trade_net_return_pct_of_margin": net_return,
+            "cash_pnl": round(pnl, 6),
+            "equity_after": round(equity, 6),
+            "drawdown_pct": round(drawdown, 6),
+        })
+    return {
+        "risk_pct_of_equity_per_trade": risk_pct,
+        "stop_loss_pct_of_margin": sl_margin_pct,
+        "margin_pct_of_equity_at_risk_budget": round(margin_pct, 6),
+        "equity_start": 100.0,
+        "equity_end": round(equity, 6),
+        "net_return_pct": round(equity - 100.0, 6),
+        "max_drawdown_pct": round(max_dd, 6),
+        "equity_curve": curve,
+    }
+
 def summarize(trades, coverage):
     closed = [t for t in trades if t["status"] == "CLOSED"]
     def side_stats(items):
@@ -356,7 +396,7 @@ def summarize(trades, coverage):
             "fee_per_side_pct_notional": FEE_PER_SIDE * 100,
             "slippage_per_side_pct_notional_assumption": SLIPPAGE_PER_SIDE * 100,
             "funding_payments_included": True,
-            "equity_curve_assumption": "Fixed margin per trade, reference equity starts at 100 units; no compounding."
+            "equity_curve_assumption": "Legacy fixed-margin reference curve is shown for comparison; risk_sized_equity uses 1% equity risk per trade, derived from the 50% margin stop."
         },
         "closed_trades": len(closed),
         "open_unresolved_positions": sum(t["status"] == "OPEN_UNRESOLVED" for t in trades),
