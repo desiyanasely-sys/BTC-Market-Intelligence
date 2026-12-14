@@ -1,6 +1,7 @@
 import unittest
 
-from strategy.engine import (classify_ratio, detect_rule, qualify_signal,\n                              qualify_telegram_signal, append_rejected_signal)
+from strategy.engine import (classify_ratio, detect_rule, qualify_signal,
+                              qualify_telegram_signal, append_rejected_signal)
 
 
 class StrategyRulesTest(unittest.TestCase):
