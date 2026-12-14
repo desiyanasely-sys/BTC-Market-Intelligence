@@ -63,8 +63,46 @@ const server = http.createServer(async (req, res) => {
         body: JSON.stringify({ model: MODEL, instructions, input, max_output_tokens: 1200, store: false })
       });
       const result = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) return json(res, 502, { error: result.error?.message || "OpenAI API request failed" });
-      return json(res, 200, { reply: result.output_text || "Maaf, belum ada teks jawaban dari model.", model: result.model || MODEL });
+
+      if (!upstream.ok) {
+        console.error("OpenAI API error:", {
+          status: upstream.status,
+          error: result.error?.message || "Unknown OpenAI error"
+        });
+        return json(res, 502, {
+          error: result.error?.message || "OpenAI API request failed",
+          status: upstream.status
+        });
+      }
+
+      // The raw Responses API returns text inside output[].content[].
+      // output_text is an SDK convenience property and is not guaranteed
+      // to exist in the raw HTTP JSON response.
+      const reply = (result.output || [])
+        .filter(item => item.type === "message")
+        .flatMap(item => item.content || [])
+        .filter(part => part.type === "output_text" && typeof part.text === "string")
+        .map(part => part.text)
+        .join("\n")
+        .trim();
+
+      console.log("OpenAI response:", {
+        status: result.status,
+        model: result.model || MODEL,
+        outputItems: result.output?.length || 0,
+        hasText: Boolean(reply),
+        incompleteDetails: result.incomplete_details || null
+      });
+
+      if (!reply) {
+        return json(res, 502, {
+          error: "OpenAI tidak mengembalikan teks jawaban.",
+          response_status: result.status || "unknown",
+          incomplete_details: result.incomplete_details || null
+        });
+      }
+
+      return json(res, 200, { reply, model: result.model || MODEL });
     } catch (error) {
       return json(res, 400, { error: error.message || "Invalid request" });
     }
