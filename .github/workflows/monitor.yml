@@ -54,3 +54,12 @@ jobs:
         with:
           path: state.json
           key: btc-long-short-state-${{ runner.os }}-${{ github.run_id }}
+
+      - name: Archive Telegram alert images
+        if: always() && hashFiles('telegram-archive/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-alert-images-${{ github.run_id }}
+          path: telegram-archive/*.png
+          if-no-files-found: ignore
+          retention-days: 90
