@@ -297,69 +297,6 @@ def send_telegram_photo(image, caption):
         raise RuntimeError(f"Telegram photo API error: {result}")
 
 
-
-def fetch_signal_snapshot():
-    """Capture Binance BTC price, MRD and 24h 8R at the alert decision time."""
-    def binance(path):
-        req = Request("https://fapi.binance.com" + path,
-                      headers={"User-Agent": "BTC-Market-Intelligence/1.0"})
-        with urlopen(req, timeout=12) as response:
-            return json.loads(response.read().decode("utf-8"))
-
-    ticker, oi_rows, premium, k15, k1h = (
-        binance("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
-        binance("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25"),
-        binance("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
-        binance("/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=100"),
-        binance("/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=260"),
-    )
-    price = float(ticker["lastPrice"])
-    price_change = float(ticker["priceChangePercent"])
-    oi_rows = sorted(oi_rows, key=lambda row: int(row["timestamp"]))
-    if len(oi_rows) < 24 or int(oi_rows[-1]["timestamp"]) - int(oi_rows[0]["timestamp"]) < 23 * 60 * 60 * 1000:
-        raise RuntimeError("Binance OI history is shorter than 24h")
-    oi_first, oi_last = float(oi_rows[0]["sumOpenInterest"]), float(oi_rows[-1]["sumOpenInterest"])
-    oi_change = (oi_last - oi_first) / oi_first * 100 if oi_first else 0.0
-    funding = float(premium["lastFundingRate"])
-
-    def regime(rows, timeframe):
-        now_ms = int(time.time() * 1000)
-        closed = [row for row in rows if int(row[6]) < now_ms]
-        closes = [float(row[4]) for row in closed]
-        if len(closes) < (201 if timeframe == "1h" else 51):
-            raise RuntimeError("Not enough closed Binance candles for " + timeframe)
-        e20, e50 = ema(closes, 20), ema(closes, 50)
-        e200 = ema(closes, 200) if timeframe == "1h" else None
-        rsi_value, close = calculate_rsi(closes), closes[-1]
-        if close > e20 > e50 and rsi_value >= 50:
-            strong = (e50 > e200 and close > e200 and rsi_value >= 55) if timeframe == "1h" else rsi_value >= 60
-            return "bullish", "Bullish kuat" if strong else "Bullish ringan"
-        if close < e20 < e50 and rsi_value <= 50:
-            strong = (e50 < e200 and close < e200 and rsi_value <= 45) if timeframe == "1h" else rsi_value <= 40
-            return "bearish", "Bearish kuat" if strong else "Bearish ringan"
-        return "sideways", "Sideways"
-
-    r15, r1h = regime(k15, "15m"), regime(k1h, "1h")
-    mrd = r15[1] + " / " + r1h[1]
-    if r15[0] == r1h[0]:
-        mrd = r15[1] if r15[1] == r1h[1] else r15[1] + " / " + r1h[1]
-    p_dir = "up" if price_change > 0 else "down" if price_change < 0 else "flat"
-    oi_dir = "up" if oi_change > 0.01 else "down" if oi_change < -0.01 else "flat"
-    f_dir = "positive" if funding > 0 else "negative" if funding < 0 else "neutral"
-    rule_map = {
-        ("up", "up", "positive"): 1, ("up", "up", "negative"): 2,
-        ("up", "down", "positive"): 3, ("up", "down", "negative"): 4,
-        ("down", "down", "negative"): 5, ("down", "down", "positive"): 6,
-        ("down", "up", "negative"): 7, ("down", "up", "positive"): 8,
-    }
-    rule = rule_map.get((p_dir, oi_dir, f_dir))
-    return {"btc_price_snapshot": price, "mrd": mrd,
-            "rule_8r": "Rule #" + str(rule) if rule else "Netral",
-            "price24h_pct": price_change, "oi24h_pct": oi_change,
-            "funding_rate": funding}
-
-
-
 def main():
     data = fetch()
     market = analyze_market()
@@ -389,13 +326,6 @@ def main():
         crowding_note = "PERHATIAN: posisi akun Long sangat padat; risiko long squeeze meningkat."
     elif kind == "SHORT_CONFIRMED" and short_crowded:
         crowding_note = "PERHATIAN: posisi akun Short sangat padat; risiko short squeeze meningkat."
-
-    signal_snapshot = None
-    if kind:
-        try:
-            signal_snapshot = fetch_signal_snapshot()
-        except Exception as snapshot_error:
-            print(f"Signal snapshot unavailable: {snapshot_error}", file=sys.stderr)
 
     alerts = state.get("last_alerts") or {}
     sent = False
@@ -434,19 +364,13 @@ def main():
     }
     state["last_alerts"] = alerts
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
-    snapshot_log = (
-        f"btc_price_snapshot={signal_snapshot['btc_price_snapshot']:.2f}; "
-        f"mrd={signal_snapshot['mrd']}; rule_8r={signal_snapshot['rule_8r']}"
-        if signal_snapshot else
-        "btc_price_snapshot=unavailable; mrd=unavailable; rule_8r=unavailable"
-    )
     print(
         f"BTC ratio={data['ratio']:.4f}; price={market['price']:.2f}; "
         f"RSI={market['rsi']:.2f}; volume_ratio={market['volume_ratio']:.2f}; "
         f"OI_USD={market['oi_usd']:.0f}; OI_change={market['oi_change_pct']}; "
         f"funding={market['funding_rate']}; "
         f"long_score={market['long_score']}; short_score={market['short_score']}; "
-        f"signal={kind or 'none'}; alert_sent={sent}; {snapshot_log}"
+        f"signal={kind or 'none'}; alert_sent={sent}"
     )
 
 
