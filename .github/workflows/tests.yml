@@ -2,7 +2,7 @@ name: Validate BTC Intelligence MVP
 on:
   push:
     branches: [mvp/btc-trading-intelligence-v1]
-    paths: ["strategy/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["strategy/**", "tests/**", "web/**", ".github/workflows/tests.yml"]
   pull_request:
     branches: [mvp/btc-trading-intelligence-v1]
   workflow_dispatch:
@@ -18,3 +18,22 @@ jobs:
           python-version: "3.12"
       - name: Run strategy unit tests
         run: python -m unittest discover -s tests -v
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check inline dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          for index, script in enumerate(inline):
+              Path(f"/tmp/inline-{index}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(inline)} inline scripts")
+          PY
+          for file in /tmp/inline-*.js; do node --check "$file"; done
