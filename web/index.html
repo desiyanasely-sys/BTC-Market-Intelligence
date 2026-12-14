@@ -623,7 +623,8 @@ const BTC_NEWS_FEEDS=[
  {name:"Bitcoin Magazine",url:"https://bitcoinmagazine.com/feed"},
  {name:"The Block",url:"https://www.theblock.co/rss.xml"}
 ];
-let currentNewsSentiment="neutral";\nconst BTC_NEWS_MATCH=new RegExp("\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b","i");
+let currentNewsSentiment="neutral";
+const BTC_NEWS_MATCH=new RegExp("\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b","i");
 function btcNewsText(html){const d=new DOMParser().parseFromString(String(html||""),"text/html");return(d.body.textContent||"").replace(new RegExp("\\s+","g")," ").trim()}
 async function btcNewsTranslate(text){if(!text)return "";try{const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q="+encodeURIComponent(text);const response=await fetch(endpoint,{cache:"no-store"});if(!response.ok)throw new Error("translation HTTP "+response.status);const data=await response.json();return Array.isArray(data[0])?data[0].map(part=>part[0]||"").join(""):text}catch(e){return text}}
 function btcNewsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?"Waktu tidak tersedia":d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
