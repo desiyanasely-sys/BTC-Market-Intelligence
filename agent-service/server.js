@@ -80,12 +80,20 @@ const server = http.createServer(async (req, res) => {
         });
         const raw = await response.text();
         if (response.ok) {
-          res.writeHead(200, {
-            "content-type": "application/json; charset=utf-8",
-            "cache-control": "no-store",
-            "access-control-allow-origin": "*"
-          });
-          return res.end(raw);
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed === null || (typeof parsed !== "object" && typeof parsed !== "number" && typeof parsed !== "string"))
+              throw new Error("Unexpected JSON payload");
+            res.writeHead(200, {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-store",
+              "access-control-allow-origin": "*"
+            });
+            return res.end(JSON.stringify(parsed));
+          } catch (error) {
+            attempts.push({ host, status: response.status, error: "Binance returned empty or invalid JSON", detail: raw.slice(0, 240) });
+            continue;
+          }
         }
         attempts.push({ host, status: response.status, detail: raw.slice(0, 240) });
       } catch (error) {
