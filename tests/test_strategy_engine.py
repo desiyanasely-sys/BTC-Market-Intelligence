@@ -69,6 +69,48 @@ class StrategyRulesTest(unittest.TestCase):
         self.assertFalse(blocked["qualified"])
         self.assertTrue(allowed["qualified"])
 
+    def test_rule_2_first_pullback_is_allowed(self):
+        result = qualify_entry_candidate(
+            detect_rule("up", "up", "negative"),
+            regime_15m="bullish", regime_1h="bullish",
+            news_sentiment="bullish", cycle_state="first_pullback",
+            prior_opportunity_taken=False
+        )
+        self.assertTrue(result["qualified"])
+
+    def test_rule_7_first_rebound_is_allowed(self):
+        result = qualify_entry_candidate(
+            detect_rule("down", "up", "negative"),
+            regime_15m="bearish", regime_1h="bearish",
+            news_sentiment="bearish", cycle_state="first_rebound",
+            prior_opportunity_taken=False
+        )
+        self.assertTrue(result["qualified"])
+
+    def test_rule_7_second_rebound_blocked_until_previous_low_breaks(self):
+        rule = detect_rule("down", "up", "negative")
+        blocked = qualify_entry_candidate(
+            rule, regime_15m="bearish", regime_1h="bearish",
+            news_sentiment="bearish", cycle_state="second_rebound",
+            prior_opportunity_taken=True, broke_previous_extreme=False
+        )
+        allowed = qualify_entry_candidate(
+            rule, regime_15m="bearish", regime_1h="bearish",
+            news_sentiment="bearish", cycle_state="second_rebound",
+            prior_opportunity_taken=True, broke_previous_extreme=True
+        )
+        self.assertFalse(blocked["qualified"])
+        self.assertTrue(allowed["qualified"])
+
+    def test_rule_8_fresh_low_candidate_is_allowed(self):
+        result = qualify_entry_candidate(
+            detect_rule("down", "up", "positive"),
+            regime_15m="bearish", regime_1h="bearish",
+            news_sentiment="bearish", cycle_state="fresh",
+            prior_opportunity_taken=False
+        )
+        self.assertTrue(result["qualified"])
+
     def test_bullish_news_blocks_short(self):
         result = qualify_entry_candidate(
             detect_rule("down", "up", "positive"),
