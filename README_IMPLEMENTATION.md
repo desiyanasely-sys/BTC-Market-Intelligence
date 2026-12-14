@@ -25,8 +25,8 @@ All changes in this update are isolated to `mvp/btc-trading-intelligence-v1`. Th
 ## Telegram image archive access
 - The existing Bot Monitor notification record layout and Telegram message formatting are preserved.
 - A small image/archive icon is added to records whose workflow log confirms a photo alert was sent.
-- The icon opens the matching GitHub Actions run, where the notification image artifact is available for the existing 90-day retention period.
-- This is an archive link, not an inline image preview; it remains associated with its originating workflow run.
+- The image icon is enabled only when the matching, unexpired `telegram-alert-images` artifact exists for that workflow run; otherwise it is shown disabled.
+- When available, the icon opens the matching GitHub Actions run. The artifact is a downloadable archive, not an inline image preview, and remains associated with its originating run.
 
 ## Backtest removal
 - Historical backtest code, its unit test, and workflow references are removed from this MVP branch.
