@@ -58,13 +58,13 @@ jobs:
           signal=$(printf "%s\n" "$line" | awk -F'signal=|;' '{print $2}')
           echo "alert_sent=$sent" >> "$GITHUB_OUTPUT"
           echo "signal=$signal" >> "$GITHUB_OUTPUT"
-          price=$(printf "%s\\n" "$line" | sed -n 's/.*btc_price_snapshot=\\([^; ]*\\).*/\\1/p')
-          mrd=$(printf "%s\\n" "$line" | sed -n 's/.*mrd=\\([^;]*\\).*/\\1/p' | tr '_' ' ')
-          rule=$(printf "%s\\n" "$line" | sed -n 's/.*rule_8r=\\([^;]*\\).*/\\1/p' | tr '_' ' ')
-          oi24=$(printf "%s\\n" "$line" | sed -n 's/.*oi24h_pct=\\([^; ]*\\).*/\\1/p')
-          price24=$(printf "%s\\n" "$line" | sed -n 's/.*price24h_pct=\\([^; ]*\\).*/\\1/p')
-          funding=$(printf "%s\\n" "$line" | sed -n 's/.*funding_rate=\\([^; ]*\\).*/\\1/p')
-          snapshot_time=$(printf "%s\\n" "$line" | sed -n 's/.*snapshot_time=\\([^; ]*\\).*/\\1/p')
+          price=$(printf "%s\\n" "$line" | sed -n 's/.*btc_price_snapshot=\([^; ]*\).*/\1/p')
+          mrd=$(printf "%s\\n" "$line" | sed -n 's/.*mrd=\([^;]*\).*/\1/p' | tr '_' ' ')
+          rule=$(printf "%s\\n" "$line" | sed -n 's/.*rule_8r=\([^;]*\).*/\1/p' | tr '_' ' ')
+          oi24=$(printf "%s\\n" "$line" | sed -n 's/.*oi24h_pct=\([^; ]*\).*/\1/p')
+          price24=$(printf "%s\\n" "$line" | sed -n 's/.*price24h_pct=\([^; ]*\).*/\1/p')
+          funding=$(printf "%s\\n" "$line" | sed -n 's/.*funding_rate=\([^; ]*\).*/\1/p')
+          snapshot_time=$(printf "%s\\n" "$line" | sed -n 's/.*snapshot_time=\([^; ]*\).*/\1/p')
           echo "snapshot_price=${price:-unavailable}" >> "$GITHUB_OUTPUT"
           echo "snapshot_mrd=${mrd:-unavailable}" >> "$GITHUB_OUTPUT"
           echo "snapshot_rule=${rule:-unavailable}" >> "$GITHUB_OUTPUT"
