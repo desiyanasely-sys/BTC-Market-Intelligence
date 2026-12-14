@@ -527,7 +527,9 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 </div>
 <div class="demo-modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
  <div class="demo-dialog"><h3 id="demoModalTitle">Buka posisi demo</h3><div class="small" id="demoModalInfo">Harga entry mengikuti harga BTC live saat konfirmasi.</div>
- <label for="demoSize">Margin yang digunakan (USD) · leverage 5x</label><input id="demoSize" type="number" min="10" max="10000" step="10" value="1000">
+ <label for="demoRiskPct">Risiko maksimum dari equity (%)</label><input id="demoRiskPct" type="number" min="0.1" max="5" step="0.1" value="1">
+ <div class="small" id="demoSizingPreview">Menghitung ukuran posisi berdasarkan regime dan batas risiko…</div>
+ <label for="demoSize">Margin yang digunakan (USD) · rekomendasi otomatis</label><input id="demoSize" type="number" min="10" max="10000" step="10" value="100">
  <label for="demoReason">Alasan membuka posisi</label><textarea id="demoReason" placeholder="Tuliskan alasan LONG/SHORT berdasarkan analisis Anda…" required></textarea>
  <div class="actions"><button class="btn" id="demoCancel">Batal</button><button class="btn" id="demoConfirm">Konfirmasi posisi</button></div></div>
 </div>
@@ -621,7 +623,7 @@ const BTC_NEWS_FEEDS=[
  {name:"Bitcoin Magazine",url:"https://bitcoinmagazine.com/feed"},
  {name:"The Block",url:"https://www.theblock.co/rss.xml"}
 ];
-const BTC_NEWS_MATCH=new RegExp("\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b","i");
+let currentNewsSentiment="neutral";\nconst BTC_NEWS_MATCH=new RegExp("\\b(bitcoin|btc|satoshi|bitcoin\\s+etf|lightning network|bitcoin mining|halving)\\b","i");
 function btcNewsText(html){const d=new DOMParser().parseFromString(String(html||""),"text/html");return(d.body.textContent||"").replace(new RegExp("\\s+","g")," ").trim()}
 async function btcNewsTranslate(text){if(!text)return "";try{const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q="+encodeURIComponent(text);const response=await fetch(endpoint,{cache:"no-store"});if(!response.ok)throw new Error("translation HTTP "+response.status);const data=await response.json();return Array.isArray(data[0])?data[0].map(part=>part[0]||"").join(""):text}catch(e){return text}}
 function btcNewsDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?"Waktu tidak tersedia":d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" WIB"}
@@ -797,11 +799,13 @@ function renderRuleRegimeGuard(){
  const side=currentRuleNumber===1||currentRuleNumber===2?"LONG":[7,8].includes(currentRuleNumber)?"SHORT":null;
  if(!side){el.textContent="Rule "+currentRuleNumber+" terdeteksi · bukan kandidat entry utama";el.className="pending";return}
  const wanted=side==="LONG"?"bullish":"bearish";
- const confirmed=regimeSnapshot.timeframe_15m.regime===wanted&&regimeSnapshot.timeframe_1h.regime===wanted;
- const htfOpposite=regimeSnapshot.timeframe_1h.regime!=="mixed"&&regimeSnapshot.timeframe_1h.regime!==wanted;
- if(confirmed){el.textContent="Rule "+currentRuleNumber+" · konfirmasi "+side+" selaras pada 15M dan 1H";el.className="long"}
- else if(htfOpposite){el.textContent="Rule "+currentRuleNumber+" · tahan kandidat "+side+"; regime 1H berlawanan";el.className="pending"}
- else{el.textContent="Rule "+currentRuleNumber+" · konfirmasi "+side+" belum lengkap; tunggu keselarasan 15M/1H";el.className="pending"}
+ const m15=regimeSnapshot.timeframe_15m.regime,m1h=regimeSnapshot.timeframe_1h.regime;
+ const htfOpposite=m1h!=="mixed"&&m1h!==wanted,m15Opposite=m15!=="mixed"&&m15!==wanted;
+ const newsBlocked=side==="LONG"&&(currentNewsSentiment==="bearish"||currentNewsSentiment==="neutral")||side==="SHORT"&&currentNewsSentiment==="bullish";
+ if(newsBlocked){el.textContent="Rule "+currentRuleNumber+" · kandidat "+side+" ditahan oleh filter berita "+currentNewsSentiment;el.className="pending"}
+ else if(htfOpposite||m15Opposite){el.textContent="Rule "+currentRuleNumber+" · kandidat "+side+" ditahan; regime timeframe berlawanan";el.className="pending"}
+ else if(m15===wanted&&m1h===wanted){el.textContent="Rule "+currentRuleNumber+" · konfirmasi "+side+" selaras 15M/1H · leverage cap 5x";el.className="long"}
+ else{el.textContent="Rule "+currentRuleNumber+" · 1H mendukung, 15M campuran · hanya leverage rendah 2x";el.className="pending"}
 }
 async function loadMarketRegime(){
  const overall=$("regimeOverall");if(!overall)return;
@@ -1120,18 +1124,48 @@ function renderDemoJournal(){
  el.innerHTML=rows.length?rows.map(t=>'<div class="demo-entry"><strong class="'+(t.side==="LONG"?"long":"short")+'">'+(t.side==="LONG"?"L · LONG":"S · SHORT")+'</strong> · '+new Date(t.entryTime).toLocaleString("id-ID")+' · Entry '+usd(t.entryPrice)+' · '+(t.status==="OPEN"?'<span class="pending">Terbuka</span>':"Ditutup "+usd(t.exitPrice)+' · PnL <b class="'+(t.pnl>=0?"long":"short")+'">'+(t.pnl>=0?"+":"")+usd(t.pnl)+'</b>')+'<br><span class="meta">ID '+escapeDemo(t.id)+' · Margin '+usd(t.margin??t.notional)+' · Posisi '+usd(t.notional)+' · Fee entry '+usd(t.entryFee||0)+(t.exitFee?' · Fee exit '+usd(t.exitFee):"")+(t.fundingPnl?' · Funding '+(t.fundingPnl>=0?"+":"−")+usd(Math.abs(t.fundingPnl)):"")+(t.closeReason?' · '+escapeDemo(t.closeReason):"")+'</span></div>').join(""):'<div class="small">Belum ada transaksi demo. Entry L/S akan tercatat di sini dan diberi penanda pada chart.</div>';
 }
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function calculateDemoSizing(side){
+ const equity=getDemoEquity(),riskPct=Number($("demoRiskPct")?.value||1);
+ if(!regimeSnapshot)return {allowed:false,reason:"Data regime 15M/1H belum tersedia."};
+ const wanted=side==="LONG"?"bullish":"bearish",m15=regimeSnapshot.timeframe_15m.regime,m1h=regimeSnapshot.timeframe_1h.regime;
+ if(![1,2,7,8].includes(currentRuleNumber)||((side==="LONG")!==([1,2].includes(currentRuleNumber))))return {allowed:false,reason:"Arah posisi tidak sesuai kandidat Rule 1/2/7/8 saat ini."};
+ if(m1h!==wanted)return {allowed:false,reason:"Regime 1H tidak mendukung arah "+side+"."};
+ if(m15!=="mixed"&&m15!==wanted)return {allowed:false,reason:"Regime 15M berlawanan dengan arah "+side+"."};
+ if(side==="LONG"&&(currentNewsSentiment==="bearish"||currentNewsSentiment==="neutral"))return {allowed:false,reason:"LONG ditahan oleh filter berita bearish/netral."};
+ if(side==="SHORT"&&currentNewsSentiment==="bullish")return {allowed:false,reason:"SHORT ditahan oleh filter berita bullish."};
+ if(!Number.isFinite(riskPct)||riskPct<0.1||riskPct>5)return {allowed:false,reason:"Risiko harus antara 0,1% dan 5% equity."};
+ const leverage=m15===wanted?5:2,riskAmount=equity*riskPct/100;
+ // Existing paper-trade stop remains 50% of margin. Thus price stop distance = 50/leverage percent.
+ const stopDistancePct=50/leverage,rawNotional=riskAmount/(stopDistancePct/100);
+ const marginCap=equity*0.10,maxNotional=marginCap*leverage,notional=Math.min(rawNotional,maxNotional);
+ const margin=notional/leverage,effectiveRisk=notional*stopDistancePct/100;
+ return {allowed:true,leverage,riskPct,riskAmount,stopDistancePct,notional,margin,maxMargin:marginCap,effectiveRisk,effectiveRiskPct:effectiveRisk/equity*100,capHit:notional<rawNotional,reason:m15===wanted?"15M dan 1H searah":"1H searah; 15M campuran sehingga leverage dibatasi 2x"};
+}
+function updateDemoSizingPreview(){
+ if(!demoPendingSide)return;
+ const sizing=calculateDemoSizing(demoPendingSide),preview=$("demoSizingPreview"),size=$("demoSize");
+ if(!sizing.allowed){preview.textContent=sizing.reason;preview.style.color="#ff718b";size.value="";return}
+ preview.textContent="Leverage cap "+sizing.leverage+"x · risiko efektif "+sizing.effectiveRiskPct.toFixed(2)+"% equity · estimasi notional "+usd(sizing.notional)+" · margin rekomendasi "+usd(sizing.margin)+" · batas margin 10% equity. "+sizing.reason+(sizing.capHit?" Ukuran dibatasi oleh batas margin.":"");
+ preview.style.color="#22d995";size.value=sizing.margin.toFixed(2);size.max=sizing.margin.toFixed(2);
+}
 function openDemoModal(side){
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
- demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";$("demoModalInfo").textContent="Harga BTC saat ini: "+usd(demoLivePrice)+". Leverage 5x. Margin tersedia: "+usd(getAvailableDemoMargin())+". Nilai posisi = margin × 5. Entry baru akan mengubah average entry dan TP/SL gabungan sisi "+side+".";
- $("demoReason").value="";$("demoSize").value=Math.min(1000,getAvailableDemoMargin()).toFixed(2);$("demoModal").classList.add("open");
+ demoPendingSide=side;const sizing=calculateDemoSizing(side);
+ $("demoModalTitle").textContent="Buka posisi "+side+" demo";
+ $("demoModalInfo").textContent="Harga BTC: "+usd(demoLivePrice)+". Entry hanya untuk kandidat 8 Rules yang lolos filter berita dan regime. SL/TP paper trading yang berlaku tidak diubah.";
+ $("demoRiskPct").value="1";updateDemoSizingPreview();
+ if(!sizing.allowed){alert(sizing.reason);demoPendingSide=null;return}
+ $("demoReason").value="";$("demoModal").classList.add("open");
 }
 function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
 function confirmDemoPosition(){
- const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),leverage=5,notional=margin*leverage;
+ const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),side=demoPendingSide,sizing=calculateDemoSizing(side);
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
- if(!Number.isFinite(margin)||margin<10||margin>getAvailableDemoMargin()){alert("Margin minimal $10 dan total margin seluruh posisi terbuka tidak boleh melebihi saldo virtual tersedia ("+usd(getAvailableDemoMargin())+").");return}
- const now=Date.now(),side=demoPendingSide,entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE),entryFee=notional*DEMO_TAKER_FEE;
- const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
+ if(!sizing.allowed){alert(sizing.reason);return}
+ if(!Number.isFinite(margin)||margin<10||margin>sizing.margin+0.01||margin>getAvailableDemoMargin()){alert("Margin harus minimal $10 dan tidak boleh melebihi rekomendasi risiko "+usd(sizing.margin)+" atau margin tersedia "+usd(getAvailableDemoMargin())+".");return}
+ const leverage=sizing.leverage,notional=margin*leverage;
+ const now=Date.now(),entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE),entryFee=notional*DEMO_TAKER_FEE;
+ const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,riskPct:sizing.riskPct,riskAmount:sizing.effectiveRisk,stopDistancePct:sizing.stopDistancePct,ruleAtEntry:currentRuleNumber,regime15m:regimeSnapshot.timeframe_15m.regime,regime1h:regimeSnapshot.timeframe_1h.regime,newsSentiment:currentNewsSentiment,entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
  demoBalance-=entryFee;demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoMarkers();
 }
 function closeDemoAtPrice(trade,exitPrice,reason){
