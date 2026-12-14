@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
+from strategy.telegram_archive import archive_alert_image
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -260,6 +261,9 @@ def send_telegram_photo(image, caption):
     if not token or not chat_id:
         raise RuntimeError("Tambahkan secret TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID di GitHub.")
 
+    # Keep a timestamped copy in the runner workspace; workflow uploads it as an artifact.
+    archive_alert_image(image, directory=os.getenv("TELEGRAM_ARCHIVE_DIR", "telegram-archive"),
+                        label="btc-long-short-alert")
     photo = BytesIO()
     image.save(photo, format="PNG", optimize=True)
     boundary = "----BTCMarketIntelligenceBoundary7MA4YWxkTrZu0gW"
