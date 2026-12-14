@@ -200,22 +200,7 @@ header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7
 <a class="journal-nav-btn bot-nav-btn" href="bot.html" aria-label="Bot Monitor" title="Bot Monitor"><span>🤖</span></a>
 </nav></header>
 <section class="head"><h1>Market Regime</h1><div class="muted">Konfirmasi teknikal BTC pada timeframe 15 menit dan 1 jam.</div><div class="status" id="updated">Mengambil data publik Binance Futures…</div></section>
-<section class="panel wide" id="botSnapshotPanel" style="margin-top:12px">
-  <div class="panelhead"><h2>DATA TERBARU DARI BOT</h2><span class="tag" id="botSnapshotState">Memuat…</span></div>
-  <div class="stats" style="margin-top:10px">
-   <div class="stat"><label>BTC PRICE</label><strong id="botSnapPrice">—</strong></div>
-   <div class="stat"><label>RSI</label><strong id="botSnapRsi">—</strong></div>
-   <div class="stat"><label>VOLUME RATIO</label><strong id="botSnapVolume">—</strong></div>
-   <div class="stat"><label>OPEN INTEREST</label><strong id="botSnapOi">—</strong></div>
-   <div class="stat"><label>PERUBAHAN OI</label><strong id="botSnapOiChange">—</strong></div>
-   <div class="stat"><label>FUNDING RATE</label><strong id="botSnapFunding">—</strong></div>
-   <div class="stat"><label>SKOR LONG</label><strong id="botSnapLong">—</strong></div>
-   <div class="stat"><label>SKOR SHORT</label><strong id="botSnapShort">—</strong></div>
-  </div>
-  <p class="status" id="botSnapshotUpdated">Menunggu snapshot Bot.</p>
-  <p class="status">Sumber: log yang sama dengan halaman Bot Monitor. Halaman ini hanya membaca; tidak mengubah data atau aturan Bot.</p>
- </section>
- <section class="panel wide" id="telegramConfirmationPanel" style="margin-top:12px">
+<section class="panel wide" id="telegramConfirmationPanel" style="margin-top:12px">
  <div class="panelhead"><h2>STATUS SIGNAL TERAKHIR</h2><button class="refresh" id="signalRefresh" type="button">Perbarui analisis</button></div>
  <div class="stat" style="margin-top:10px;border-color:#80652c;background:#211c12">
   <label>Status konfirmasi</label><strong id="signalHeadline" class="gold">MEMUAT ANALISIS…</strong>
@@ -290,35 +275,6 @@ function parseSignalSnapshot(event){
  const rule=event.rule_8r??event.rule??event.snapshot?.rule_8r??pick("rule_8r");
  return {price:Number.isFinite(price)&&price>0?price:null,mrd:mrd&&mrd!=="unavailable"?String(mrd):null,rule:rule&&rule!=="unavailable"?String(rule):null};
 }
-function botValue(e,key,pattern){if(e?.[key]!==undefined&&e[key]!==null&&e[key]!=="")return Number(e[key]);const raw=String(e?.summary||"");const m=raw.match(pattern||new RegExp("(?:^|[;\s])"+key+"\s*[=:]\s*([^;\s]+)","i"));return m?Number(m[1]):null}
-function botMetric(id,value,format){const el=$(id);if(!el)return;el.textContent=value===null||!Number.isFinite(value)?"—":format(value)}
-async function loadBotSnapshot(){
- const state=$("botSnapshotState");if(state)state.textContent="Menyinkronkan…";
- try{
-  const log=await json("https://raw.githubusercontent.com/"+REPO+"/"+BRANCH+"/web/bot-events.json?ts="+Date.now());
-  const events=(Array.isArray(log.events)?log.events:[]).slice().sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
-  const event=events.find(e=>!/^TEST$/i.test(String(e.signal||""))&&(e.price!=null||/price\\s*[=:]/i.test(String(e.summary||""))));
-  if(!event)throw new Error("Belum ada snapshot Bot yang valid");
-  const price=botValue(event,"price",/(?:price|harga(?:\s*btc)?)\s*[=:]\s*\$?\s*([\d,.]+)/i);
-  const rsi=botValue(event,"rsi",/RSI\s*[=:]\s*([\d.]+)/i);
-  const volume=botValue(event,"volume_ratio",/volume_ratio\s*[=:]\s*([\d.]+)/i);
-  const oi=botValue(event,"oi_usd",/OI_USD\s*[=:]\s*([\d.]+)/i);
-  const oiChange=botValue(event,"oi_change_pct",/OI_change\s*[=:]\s*(-?[\d.]+)/i);
-  const funding=botValue(event,"funding_rate",/funding\s*[=:]\s*(-?[\d.eE+-]+)/i);
-  const long=botValue(event,"long_score",/long_score\s*[=:]\s*(\d+)/i);
-  const short=botValue(event,"short_score",/short_score\s*[=:]\s*(\d+)/i);
-  botMetric("botSnapPrice",price,v=>regimeMoney(v));
-  botMetric("botSnapRsi",rsi,v=>v.toFixed(2));
-  botMetric("botSnapVolume",volume,v=>v.toFixed(2)+"x");
-  botMetric("botSnapOi",oi,v=>regimeMoney(v));
-  botMetric("botSnapOiChange",oiChange,v=>(v>0?"+":"")+v.toFixed(3)+"%");
-  botMetric("botSnapFunding",funding,v=>(v*100).toFixed(5)+"%");
-  botMetric("botSnapLong",long,v=>String(v));
-  botMetric("botSnapShort",short,v=>String(v));
-  if(state)state.textContent=String(event.signal||"Snapshot Bot");
-  $("botSnapshotUpdated").textContent="Data Bot diperbarui "+new Date(event.timestamp).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB · Run #"+(event.run_id||"—");
- }catch(e){if(state)state.textContent="Tidak tersedia";$("botSnapshotUpdated").textContent="Gagal membaca data Bot: "+e.message}
-}
 async function loadTelegramConfirmation(){
  setText("telegramSignalSide","Memuat…");setText("telegramDecision","MENUNGGU","#f4bd4e");
  try{
@@ -354,6 +310,6 @@ async function loadTelegramConfirmation(){
   renderSignalSummary({headline,price:priceText,bot:candidate.side+" terkonfirmasi",mrd:snap.mrd||"Belum tersimpan",rule:ruleNumber?"Rule #"+ruleNumber:snap.rule||"Belum tersimpan",time:new Date(candidate.timestamp).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB · Run #"+candidate.run_id,explanation,color:headline.includes("KUAT")?"#22d995":"#f4bd4e"});
  }catch(e){setText("telegramDecision","DATA TIDAK LENGKAP","#f4bd4e");setText("telegramDecisionMeta","Catatan sinyal tidak dapat dibaca.");setText("telegramDecisionReason",e.message);renderSignalSummary({headline:"DATA TIDAK LENGKAP",bot:"Tidak tersedia",mrd:"—",rule:"—",explanation:"Tidak dapat membaca snapshot sinyal: "+e.message,color:"#f4bd4e"})}
 }
-async function refreshAll(){await Promise.all([loadMarketRegime(),loadBotSnapshot(),loadTelegramConfirmation()])}
+async function refreshAll(){await Promise.all([loadMarketRegime(),loadTelegramConfirmation()])}
 $("signalRefresh").addEventListener("click",refreshAll);renderRejectedTelegramSignals();refreshAll();setInterval(refreshAll,60000);
 </script></body></html>
