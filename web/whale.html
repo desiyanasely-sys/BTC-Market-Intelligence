@@ -267,13 +267,58 @@ const REJECTED_SIGNAL_KEY="btc-ti-rejected-signal-journal-v1";
 function getRejectedTelegramSignals(){try{const rows=JSON.parse(localStorage.getItem(REJECTED_SIGNAL_KEY)||"[]");return Array.isArray(rows)?rows:[]}catch(_){return []}}
 function renderRejectedTelegramSignals(){const rows=getRejectedTelegramSignals().sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));setText("rejectedSignalCount",rows.length+" sinyal");$("rejectedSignalJournal").innerHTML=rows.length?rows.slice(0,50).map(x=>'<article class="ratio-card"><div class="ratio-head"><b>'+x.side+' · DITOLAK</b><span class="gold">'+new Date(x.timestamp).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+' WIB</span></div><div class="small">Rule '+(x.rule??"—")+' · Regime 15M '+x.regime15m+' / 1H '+x.regime1h+'</div><div class="small">'+x.reason+'</div></article>').join(""):'<div class="empty">Belum ada sinyal yang ditolak.</div>'}
 function saveRejectedTelegramSignal(candidate,rule,reason){const rows=getRejectedTelegramSignals(),id=String(candidate.run_id||"")+"|"+String(candidate.timestamp||"")+"|"+candidate.side;if(rows.some(x=>x.id===id))return;rows.unshift({id,side:candidate.side,timestamp:candidate.timestamp||new Date().toISOString(),run_id:candidate.run_id,rule:rule.rule,regime15m:currentRegime.timeframe_15m.label,regime1h:currentRegime.timeframe_1h.label,reason});localStorage.setItem(REJECTED_SIGNAL_KEY,JSON.stringify(rows.slice(0,200)));renderRejectedTelegramSignals()}
+
+const SIGNAL_SNAPSHOT_KEY="btc-ti-bot-signal-snapshots-v1";
+const SIGNAL_BASELINE_KEY="btc-ti-bot-signal-baseline-v1";
+function readSignalSnapshots(){try{return JSON.parse(localStorage.getItem(SIGNAL_SNAPSHOT_KEY)||"{}")}catch(_){return {}}}
+function signalEventId(candidate){return String(candidate.run_id||"")+"|"+String(candidate.timestamp||"")+"|"+candidate.side}
+async function captureHistoricalSignalSnapshot(candidate){
+ const eventTime=Date.parse(candidate.timestamp);if(!Number.isFinite(eventTime))throw new Error("Waktu event Bot tidak valid");
+ const base="https://fapi.binance.com";
+ const [k15,k1h,oiRaw,fundRaw]=await Promise.all([
+  json(base+"/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=100&endTime="+eventTime),
+  json(base+"/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=260&endTime="+eventTime),
+  json(base+"/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=30"),
+  json(base+"/fapi/v1/fundingRate?symbol=BTCUSDT&endTime="+eventTime+"&limit=1000")
+ ]);
+ const closed15=k15.filter(k=>Number(k[6])<eventTime),closed1h=k1h.filter(k=>Number(k[6])<eventTime);
+ const a=analyzeRegimeCandles(closed15,"15m"),b=analyzeRegimeCandles(closed1h,"1h");
+ const oiRows=(Array.isArray(oiRaw)?oiRaw:[]).map(x=>({t:Number(x.timestamp),v:Number(x.sumOpenInterest)})).filter(x=>x.t<=eventTime).sort((x,y)=>x.t-y.t);
+ const oiNow=oiRows[oiRows.length-1],oiThen=oiRows.filter(x=>x.t<=eventTime-24*60*60*1000).slice(-1)[0];
+ if(!oiNow||!oiThen||eventTime-oiNow.t>2*60*60*1000||eventTime-24*60*60*1000-oiThen.t>2*60*60*1000)throw new Error("Riwayat OI 24H tidak cukup dekat dengan waktu sinyal");
+ const priceNow=closed1h[closed1h.length-1],priceThen=closed1h.filter(k=>Number(k[6])<=eventTime-24*60*60*1000).slice(-1)[0];
+ if(!priceNow||!priceThen)throw new Error("Riwayat harga 24H tidak tersedia");
+ const funding=(Array.isArray(fundRaw)?fundRaw:[]).filter(x=>Number(x.fundingTime)<=eventTime).sort((x,y)=>Number(x.fundingTime)-Number(y.fundingTime)).slice(-1)[0];
+ if(!funding)throw new Error("Riwayat funding pada waktu sinyal tidak tersedia");
+ const p=Number(priceNow[4])>=Number(priceThen[4])?"up":"down";
+ const o=oiNow.v>=oiThen.v?"up":"down";
+ const fr=Number(funding.fundingRate),fd=fr>0?"positive":fr<0?"negative":null;
+ if(!fd)throw new Error("Funding netral; 8R tidak dapat diklasifikasikan");
+ const rule=ruleFromSnapshot(p,o,fd);
+ return {event_id:signalEventId(candidate),timestamp:candidate.timestamp,price:Number(candidate.event.price)||null,
+  mrd:{timeframe_15m:a,timeframe_1h:b},mrd_label:a.label+" / "+b.label,
+  rule_8r:rule.rule?"RULE #"+rule.rule:"Tidak ada rule",price_direction:p,oi_direction:o,
+  funding_direction:fd,funding_rate:fr,oi_change_24h_pct:(oiNow.v/oiThen.v-1)*100,
+  price_change_24h_pct:(Number(priceNow[4])/Number(priceThen[4])-1)*100,
+  source:"Binance Futures historical data",captured_at:new Date().toISOString()};
+}
+async function ensureNextSignalSnapshot(candidate){
+ const id=signalEventId(candidate),snapshots=readSignalSnapshots(),baseline=localStorage.getItem(SIGNAL_BASELINE_KEY);
+ if(!baseline){localStorage.setItem(SIGNAL_BASELINE_KEY,id);return;}
+ if(id===baseline||snapshots[id])return;
+ const snapshot=await captureHistoricalSignalSnapshot(candidate);
+ snapshots[id]=snapshot;localStorage.setItem(SIGNAL_SNAPSHOT_KEY,JSON.stringify(snapshots));
+ localStorage.setItem(SIGNAL_BASELINE_KEY,id);
+}
 function parseSignalSnapshot(event){
  const raw=String(event.summary||"")+" "+String(event.signal||"");
  const pick=(key)=>{const m=raw.match(new RegExp("(?:^|[;\\s])"+key+"\\s*[=:]\\s*([^;\\s]+)","i"));return m?m[1]:null};
  const price=Number(event.btc_price_snapshot??event.price??pick("btc_price_snapshot")??pick("price"));
- const mrd=event.mrd??event.snapshot?.mrd??pick("mrd");
- const rule=event.rule_8r??event.rule??event.snapshot?.rule_8r??pick("rule_8r");
- return {price:Number.isFinite(price)&&price>0?price:null,mrd:mrd&&mrd!=="unavailable"?String(mrd):null,rule:rule&&rule!=="unavailable"?String(rule):null};
+ const id=String(event.run_id||"")+"|"+String(event.timestamp||"")+"|"+String(event.signal||"");
+ const saved=readSignalSnapshots()[id];
+ const mrd=saved?.mrd_label??event.mrd??event.snapshot?.mrd??pick("mrd");
+ const rule=saved?.rule_8r??event.rule_8r??event.rule??event.snapshot?.rule_8r??pick("rule_8r");
+ return {price:Number.isFinite(price)&&price>0?price:null,mrd:mrd&&mrd!=="unavailable"?String(mrd):null,rule:rule&&rule!=="unavailable"?String(rule):null,saved};
 }
 async function loadTelegramConfirmation(){
  setText("telegramSignalSide","Memuat…");setText("telegramDecision","MENUNGGU","#f4bd4e");
@@ -283,6 +328,7 @@ async function loadTelegramConfirmation(){
   let candidate=null;
   for(const e of events){const raw=String(e.summary||"")+" "+String(e.signal||""),m=raw.match(/signal\s*[=:]\s*(LONG|SHORT)_CONFIRMED/i)||raw.match(/(LONG|SHORT)\s+TERKONFIRMASI/i);if(m){candidate={side:m[1].toUpperCase(),timestamp:e.timestamp,run_id:e.run_id,event:e};break}}
   if(!candidate){setText("telegramSignalSide","Belum ada sinyal LONG/SHORT");setText("telegramSignalTime","Log Telegram belum memiliki sinyal yang dapat dianalisis.");setText("telegramRule","—");setText("telegramDecision","MENUNGGU","#f4bd4e");setText("telegramDecisionMeta","Menunggu notifikasi LONG/SHORT.");setText("telegramDecisionReason","Tidak ada sinyal Telegram kandidat pada log yang tersedia.");renderSignalSummary({headline:"MENUNGGU SINYAL TELEGRAM",price:"—",bot:"—",mrd:"—",rule:"—",explanation:"Belum ada sinyal LONG/SHORT yang bisa dievaluasi."});return}
+  try{await ensureNextSignalSnapshot(candidate)}catch(snapshotError){console.warn("Snapshot sinyal belum lengkap:",snapshotError.message)}
   const snap=parseSignalSnapshot(candidate.event),sideColor=candidate.side==="LONG"?"#22d995":"#ff718b";
   setText("telegramSignalSide",candidate.side,sideColor);setText("telegramSignalTime",new Date(candidate.timestamp).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB · Run #"+candidate.run_id);
   const priceText=snap.price?regimeMoney(snap.price):"Tidak tersimpan";
