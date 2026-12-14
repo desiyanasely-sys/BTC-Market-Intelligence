@@ -3,80 +3,197 @@
     {
       "run_id": "49250388846",
       "timestamp": "2026-12-14T09:04:59Z",
-      "signal": " price=47040.70",
-      "summary": "BTC ratio=2.1100; price=47040.70; RSI=36.30; volume_ratio=1.06; OI_USD=1512332356; OI_change=-0.6050426238327254; funding=9.0866783636e-06; long_score=0; short_score=40; signal=SHORT_CONFIRMED; alert_sent=True"
+      "signal": "SHORT_CONFIRMED",
+      "summary": "BTC ratio=2.1100; price=47040.70; RSI=36.30; volume_ratio=1.06; OI_USD=1512332356; OI_change=-0.6050426238327254; funding=9.0866783636e-06; long_score=0; short_score=40; signal=SHORT_CONFIRMED; alert_sent=True",
+      "price": 47040.7,
+      "rsi": 36.3,
+      "volume_ratio": 1.06,
+      "oi_usd": 1512332356,
+      "oi_change_pct": -0.6050426238327254,
+      "funding_rate": 0.0000090866783636,
+      "long_score": 0,
+      "short_score": 40,
+      "alert_sent": true
     },
     {
       "run_id": "49186782368",
       "timestamp": "2026-12-14T00:42:36Z",
-      "signal": " price=47896.30",
-      "summary": "BTC ratio=2.1300; price=47896.30; RSI=52.99; volume_ratio=3.57; OI_USD=1556396431; OI_change=1.5565854467645663; funding=-6.31988081169e-05; long_score=50; short_score=5; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.1300; price=47896.30; RSI=52.99; volume_ratio=3.57; OI_USD=1556396431; OI_change=1.5565854467645663; funding=-6.31988081169e-05; long_score=50; short_score=5; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 47896.3,
+      "rsi": 52.99,
+      "volume_ratio": 3.57,
+      "oi_usd": 1556396431,
+      "oi_change_pct": 1.5565854467645663,
+      "funding_rate": -0.0000631988081169,
+      "long_score": 50,
+      "short_score": 5,
+      "alert_sent": true
     },
     {
       "run_id": "49125604964",
       "timestamp": "2026-12-13T15:06:58Z",
-      "signal": " price=47972.40",
-      "summary": "BTC ratio=2.1900; price=47972.40; RSI=52.24; volume_ratio=0.28; OI_USD=1577641994; OI_change=1.4357974312626225; funding=-2.07283736361e-05; long_score=35; short_score=20; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.1900; price=47972.40; RSI=52.24; volume_ratio=0.28; OI_USD=1577641994; OI_change=1.4357974312626225; funding=-2.07283736361e-05; long_score=35; short_score=20; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 47972.4,
+      "rsi": 52.24,
+      "volume_ratio": 0.28,
+      "oi_usd": 1577641994,
+      "oi_change_pct": 1.4357974312626225,
+      "funding_rate": -0.0000207283736361,
+      "long_score": 35,
+      "short_score": 20,
+      "alert_sent": true
     },
     {
       "run_id": "49118854833",
       "timestamp": "2026-12-13T14:02:08Z",
-      "signal": " price=47890.20",
-      "summary": "BTC ratio=2.1800; price=47890.20; RSI=47.69; volume_ratio=2.10; OI_USD=1555310880; OI_change=0.03806353254924017; funding=2.3547837486e-06; long_score=15; short_score=45; signal=SHORT_CONFIRMED; alert_sent=True"
+      "signal": "SHORT_CONFIRMED",
+      "summary": "BTC ratio=2.1800; price=47890.20; RSI=47.69; volume_ratio=2.10; OI_USD=1555310880; OI_change=0.03806353254924017; funding=2.3547837486e-06; long_score=15; short_score=45; signal=SHORT_CONFIRMED; alert_sent=True",
+      "price": 47890.2,
+      "rsi": 47.69,
+      "volume_ratio": 2.1,
+      "oi_usd": 1555310880,
+      "oi_change_pct": 0.03806353254924017,
+      "funding_rate": 0.0000023547837486,
+      "long_score": 15,
+      "short_score": 45,
+      "alert_sent": true
     },
     {
       "run_id": "49089138980",
       "timestamp": "2026-12-13T08:49:15Z",
-      "signal": " price=48442.20",
-      "summary": "BTC ratio=2.0400; price=48442.20; RSI=57.04; volume_ratio=0.32; OI_USD=1586732776; OI_change=0.09702578440525714; funding=-2.2799117584e-06; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.0400; price=48442.20; RSI=57.04; volume_ratio=0.32; OI_USD=1586732776; OI_change=0.09702578440525714; funding=-2.2799117584e-06; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 48442.2,
+      "rsi": 57.04,
+      "volume_ratio": 0.32,
+      "oi_usd": 1586732776,
+      "oi_change_pct": 0.09702578440525714,
+      "funding_rate": -0.0000022799117584,
+      "long_score": 40,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "49067524364",
       "timestamp": "2026-12-13T04:37:45Z",
-      "signal": " price=47960.20",
-      "summary": "BTC ratio=1.9000; price=47960.20; RSI=55.69; volume_ratio=0.19; OI_USD=1595216155; OI_change=1.723898628793048; funding=-3.44188832271e-05; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=1.9000; price=47960.20; RSI=55.69; volume_ratio=0.19; OI_USD=1595216155; OI_change=1.723898628793048; funding=-3.44188832271e-05; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 47960.2,
+      "rsi": 55.69,
+      "volume_ratio": 0.19,
+      "oi_usd": 1595216155,
+      "oi_change_pct": 1.723898628793048,
+      "funding_rate": -0.0000344188832271,
+      "long_score": 50,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "49058721959",
       "timestamp": "2026-12-13T02:54:12Z",
-      "signal": " price=47937.60",
-      "summary": "BTC ratio=2.0100; price=47937.60; RSI=57.95; volume_ratio=0.75; OI_USD=1568182282; OI_change=1.0355800359633591; funding=-7.66718800145e-05; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.0100; price=47937.60; RSI=57.95; volume_ratio=0.75; OI_USD=1568182282; OI_change=1.0355800359633591; funding=-7.66718800145e-05; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 47937.6,
+      "rsi": 57.95,
+      "volume_ratio": 0.75,
+      "oi_usd": 1568182282,
+      "oi_change_pct": 1.0355800359633591,
+      "funding_rate": -0.0000766718800145,
+      "long_score": 50,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "49036991772",
       "timestamp": "2026-12-12T22:54:31Z",
-      "signal": " price=48067.50",
-      "summary": "BTC ratio=2.0500; price=48067.50; RSI=59.90; volume_ratio=0.47; OI_USD=1583631780; OI_change=0.12487371235726184; funding=-2.45065354577e-05; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.0500; price=48067.50; RSI=59.90; volume_ratio=0.47; OI_USD=1583631780; OI_change=0.12487371235726184; funding=-2.45065354577e-05; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 48067.5,
+      "rsi": 59.9,
+      "volume_ratio": 0.47,
+      "oi_usd": 1583631780,
+      "oi_change_pct": 0.12487371235726184,
+      "funding_rate": -0.0000245065354577,
+      "long_score": 40,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "49031208785",
       "timestamp": "2026-12-12T21:55:46Z",
-      "signal": " price=48082.70",
-      "summary": "BTC ratio=2.0500; price=48082.70; RSI=64.68; volume_ratio=0.75; OI_USD=1581656707; OI_change=0.18288176286187738; funding=-2.9100579229e-05; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.0500; price=48082.70; RSI=64.68; volume_ratio=0.75; OI_USD=1581656707; OI_change=0.18288176286187738; funding=-2.9100579229e-05; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 48082.7,
+      "rsi": 64.68,
+      "volume_ratio": 0.75,
+      "oi_usd": 1581656707,
+      "oi_change_pct": 0.18288176286187738,
+      "funding_rate": -0.000029100579229,
+      "long_score": 40,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "49005504890",
       "timestamp": "2026-12-12T17:43:40Z",
-      "signal": " price=47888.40",
-      "summary": "BTC ratio=2.0300; price=47888.40; RSI=48.22; volume_ratio=1.43; OI_USD=1581766973; OI_change=-0.47273956852803645; funding=-3.7056058548e-06; long_score=45; short_score=15; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.0300; price=47888.40; RSI=48.22; volume_ratio=1.43; OI_USD=1581766973; OI_change=-0.47273956852803645; funding=-3.7056058548e-06; long_score=45; short_score=15; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 47888.4,
+      "rsi": 48.22,
+      "volume_ratio": 1.43,
+      "oi_usd": 1581766973,
+      "oi_change_pct": -0.47273956852803645,
+      "funding_rate": -0.0000037056058548,
+      "long_score": 45,
+      "short_score": 15,
+      "alert_sent": true
     },
     {
       "run_id": "48999276460",
       "timestamp": "2026-12-12T16:43:31Z",
-      "signal": " price=48248.70",
-      "summary": "BTC ratio=2.1900; price=48248.70; RSI=68.89; volume_ratio=0.54; OI_USD=1589280129; OI_change=1.2644719212059836; funding=5.8559836486e-06; long_score=35; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.1900; price=48248.70; RSI=68.89; volume_ratio=0.54; OI_USD=1589280129; OI_change=1.2644719212059836; funding=5.8559836486e-06; long_score=35; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 48248.7,
+      "rsi": 68.89,
+      "volume_ratio": 0.54,
+      "oi_usd": 1589280129,
+      "oi_change_pct": 1.2644719212059836,
+      "funding_rate": 0.0000058559836486,
+      "long_score": 35,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "48992993346",
       "timestamp": "2026-12-12T15:42:14Z",
-      "signal": " price=48208.60",
-      "summary": "BTC ratio=2.2200; price=48208.60; RSI=71.11; volume_ratio=1.75; OI_USD=1569435063; OI_change=0.1610309103335173; funding=9.3709777835e-06; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.2200; price=48208.60; RSI=71.11; volume_ratio=1.75; OI_USD=1569435063; OI_change=0.1610309103335173; funding=9.3709777835e-06; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 48208.6,
+      "rsi": 71.11,
+      "volume_ratio": 1.75,
+      "oi_usd": 1569435063,
+      "oi_change_pct": 0.1610309103335173,
+      "funding_rate": 0.0000093709777835,
+      "long_score": 40,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "48986885326",
       "timestamp": "2026-12-12T14:41:43Z",
-      "signal": " price=48147.70",
-      "summary": "BTC ratio=2.2400; price=48147.70; RSI=74.68; volume_ratio=5.98; OI_USD=1566911851; OI_change=2.850684423939813; funding=1.63459264696e-05; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.2400; price=48147.70; RSI=74.68; volume_ratio=5.98; OI_USD=1566911851; OI_change=2.850684423939813; funding=1.63459264696e-05; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 48147.7,
+      "rsi": 74.68,
+      "volume_ratio": 5.98,
+      "oi_usd": 1566911851,
+      "oi_change_pct": 2.850684423939813,
+      "funding_rate": 0.0000163459264696,
+      "long_score": 50,
+      "short_score": 0,
+      "alert_sent": true
     },
     {
       "run_id": "48961908734",
@@ -87,8 +204,17 @@
     {
       "run_id": "48955491227",
       "timestamp": "2026-12-12T09:02:39Z",
-      "signal": " price=47575.00",
-      "summary": "BTC ratio=2.2500; price=47575.00; RSI=57.25; volume_ratio=0.31; OI_USD=1545254122; OI_change=0.646845435405859; funding=-2.3001068332e-05; long_score=40; short_score=10; signal=LONG_CONFIRMED; alert_sent=True"
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.2500; price=47575.00; RSI=57.25; volume_ratio=0.31; OI_USD=1545254122; OI_change=0.646845435405859; funding=-2.3001068332e-05; long_score=40; short_score=10; signal=LONG_CONFIRMED; alert_sent=True",
+      "price": 47575,
+      "rsi": 57.25,
+      "volume_ratio": 0.31,
+      "oi_usd": 1545254122,
+      "oi_change_pct": 0.646845435405859,
+      "funding_rate": -0.000023001068332,
+      "long_score": 40,
+      "short_score": 10,
+      "alert_sent": true
     }
   ]
 }
