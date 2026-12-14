@@ -1,0 +1,74 @@
+import http from "node:http";
+import { timingSafeEqual } from "node:crypto";
+
+const PORT = Number(process.env.PORT || 3000);
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const AGENT_API_TOKEN = process.env.AGENT_API_TOKEN;
+const MODEL = process.env.OPENAI_MODEL || "gpt-6.3-astra";
+const MAX_BODY = 32_000;
+
+const instructions = `You are BIT AI Assistant, the read-only analysis assistant for the BTC Intelligence website.
+Speak Indonesian by default. Help explain the website, BTC market concepts, diagnostics, and the user's documented strategy.
+The user's 8 Rule framework is based strictly on 24-hour price direction, 24-hour open-interest direction, and funding-rate sign. EMA, RSI, CHOCH, and chart structure are confirmation only; do not redefine or silently alter the eight rules.
+Focus on Rule 1 LONG and Rule 8 SHORT, while respecting the user's cycle refinements and news filters when they are explicitly provided in the conversation.
+You do not have live market data unless the user supplies it in the message. Never invent live prices, funding, OI, status checks, or deployment results.
+This service is READ-ONLY. You cannot execute commands, edit repositories, deploy software, change settings, change trading rules, change Auto Paper Trade, or place orders. If asked to do so, explain that you can prepare a proposal but require a separate authorized workflow and explicit user approval.
+Never request or expose API keys, passwords, access tokens, or other secrets. Do not claim you are connected to Binance, GitHub, Cloudflare, Railway, Telegram, or the website's private data unless data is explicitly supplied to you.`;
+
+function json(res, status, body) {
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET,POST,OPTIONS",
+    "access-control-allow-headers": "Content-Type, Authorization"
+  });
+  res.end(JSON.stringify(body));
+}
+function authorized(req) {
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!AGENT_API_TOKEN || !supplied) return false;
+  const a = Buffer.from(supplied), b = Buffer.from(AGENT_API_TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+async function readBody(req) {
+  let data = "";
+  for await (const chunk of req) {
+    data += chunk;
+    if (Buffer.byteLength(data) > MAX_BODY) throw new Error("Request too large");
+  }
+  return JSON.parse(data || "{}");
+}
+const server = http.createServer(async (req, res) => {
+  if (req.method === "OPTIONS") return json(res, 204, {});
+  const url = new URL(req.url, "http://localhost");
+  if (!authorized(req)) return json(res, 401, { error: "Unauthorized: invalid Agent access token" });
+
+  if (req.method === "GET" && url.pathname === "/health") {
+    return json(res, 200, { ok: true, service: "bit-ai-agent", mode: "read-only", model: MODEL });
+  }
+  if (req.method === "POST" && url.pathname === "/chat") {
+    if (!OPENAI_API_KEY) return json(res, 503, { error: "OPENAI_API_KEY belum dikonfigurasi di Railway" });
+    try {
+      const body = await readBody(req);
+      const message = typeof body.message === "string" ? body.message.trim() : "";
+      if (!message || message.length > 8000) return json(res, 400, { error: "Pesan wajib diisi dan maksimal 8.000 karakter" });
+      const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+      const safeHistory = history.filter(x => x && ["user", "assistant"].includes(x.role) && typeof x.content === "string")
+        .map(x => ({ role: x.role, content: x.content.slice(0, 8000) }));
+      const input = [...safeHistory.slice(0, -1), { role: "user", content: message }];
+      const upstream = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: MODEL, instructions, input, max_output_tokens: 1200, store: false })
+      });
+      const result = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) return json(res, 502, { error: result.error?.message || "OpenAI API request failed" });
+      return json(res, 200, { reply: result.output_text || "Maaf, belum ada teks jawaban dari model.", model: result.model || MODEL });
+    } catch (error) {
+      return json(res, 400, { error: error.message || "Invalid request" });
+    }
+  }
+  return json(res, 404, { error: "Not found" });
+});
+server.listen(PORT, "0.0.0.0", () => console.log(`BIT AI Agent listening on ${PORT}`));
