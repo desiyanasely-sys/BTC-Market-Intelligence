@@ -36,3 +36,26 @@ def calculate_position_size(
         "effective_risk_pct": effective_risk / equity * 100,
         "capped_by_margin_or_leverage": notional < raw_notional,
     }
+
+
+def select_leverage_cap(regime_15m: str, regime_1h: str, side: str,
+                        *, aligned_cap: float = 5.0,
+                        mixed_cap: float = 2.0) -> dict[str, float | str | bool]:
+    """Choose a conservative paper-sizing cap from regime alignment.
+
+    Opposing 1h regime blocks the candidate. Mixed/unclear regime reduces the
+    leverage cap. This is a sizing guard, not a prediction or exchange setting.
+    """
+    if side not in ("LONG", "SHORT"):
+        raise ValueError("side must be LONG or SHORT")
+    if aligned_cap <= 0 or mixed_cap <= 0 or mixed_cap > aligned_cap:
+        raise ValueError("Leverage caps must be positive and mixed <= aligned")
+    wanted = "bullish" if side == "LONG" else "bearish"
+    if regime_1h in ("bullish", "bearish") and regime_1h != wanted:
+        return {"allowed": False, "leverage_cap": 0.0,
+                "reason": "1h regime opposes trade direction"}
+    if regime_15m == wanted and regime_1h == wanted:
+        return {"allowed": True, "leverage_cap": aligned_cap,
+                "reason": "15m and 1h regimes aligned"}
+    return {"allowed": True, "leverage_cap": mixed_cap,
+            "reason": "regime mixed or not fully aligned; leverage reduced"}
