@@ -634,9 +634,10 @@ function btcNewsSentiment(text){
  return pos&&!neg?"positive":neg&&!pos?"negative":"neutral";
 }
 function updateMarketNewsIndicator(item){
- const el=$("marketNewsChip");if(!el)return;
- if(!item){el.className="market-chip news-neutral";el.innerHTML='<span class="news-dot">●</span> News · Netral';el.title="Belum ada berita BTC yang berhasil dimuat";return}
- const sentiment=btcNewsSentiment(item.title+" "+item.summary);
+ const el=$("marketNewsChip");
+ if(!item){currentNewsSentiment="neutral";if(!el)return;el.className="market-chip news-neutral";el.innerHTML='<span class="news-dot">●</span> News · Netral';el.title="Belum ada berita BTC yang berhasil dimuat";return}
+ const sentiment=btcNewsSentiment(item.title+" "+item.summary);currentNewsSentiment=sentiment;
+ if(!el)return;
  const label=sentiment==="positive"?"Positif":sentiment==="negative"?"Negatif":"Netral";
  el.className="market-chip "+(sentiment==="positive"?"news-positive":sentiment==="negative"?"news-negative":"news-neutral");
  el.innerHTML='<span class="news-dot">●</span> News · '+label;
