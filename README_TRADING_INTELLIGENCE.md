@@ -49,7 +49,6 @@ The pre-existing `main.py` and `.github/workflows/monitor.yml` are intentionally
 - Live aggregated multi-exchange market-data ingestion.
 - Verified Top Trader position-ratio feed.
 - Dashboard authentication and protected/private access.
-- Historical backtest and outcome tracking (TP/SL).
 - Automated order execution (out of scope until validated).
 
 
@@ -74,4 +73,4 @@ The Pages build can succeed while this secret is absent; in that case the dashbo
 
 ### Remaining integration work
 - Aggregate OI across exchanges with aligned timestamps and consistent USD notional conversion.
-- Validate all eight rule definitions against the final agreed funding interpretation and run the full historical backtest with fees, slippage, TP/SL, and no arbitrary holding-time cap.
+- Validate all eight rule definitions against the final agreed funding interpretation and maintain the live data-source checks.
