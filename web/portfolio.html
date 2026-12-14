@@ -248,7 +248,9 @@ async function refreshAutoPortfolio(){
   document.getElementById("autoInitial").textContent=autoMoney(s.initialBalance);
   document.getElementById("autoCount").textContent=ps.length+" trade · "+opened.length+" terbuka";
   const err=s.lastError?.message?" · Error terakhir: "+s.lastError.message:"";
-  const cfg=s.config||{};\n  const leverage=Number(cfg.leverage)||10,marginPct=Number(cfg.marginPct)||50,sl=Number(cfg.sl)||20,tp=Number(cfg.tp)||40;\n  document.getElementById("autoEngineMeta").textContent="Paper-only · "+leverage+"x · margin "+marginPct+"% · SL "+sl+"% / TP "+tp+"% dari margin · heartbeat "+(s.lastHeartbeat?new Date(s.lastHeartbeat).toLocaleString("id-ID"):"menunggu siklus pertama")+err;
+  const cfg=s.config||{};
+  const leverage=Number(cfg.leverage)||10,marginPct=Number(cfg.marginPct)||50,sl=Number(cfg.sl)||20,tp=Number(cfg.tp)||40;
+  document.getElementById("autoEngineMeta").textContent="Paper-only · "+leverage+"x · margin "+marginPct+"% · SL "+sl+"% / TP "+tp+"% dari margin · heartbeat "+(s.lastHeartbeat?new Date(s.lastHeartbeat).toLocaleString("id-ID"):"menunggu siklus pertama")+err;
   const recent=(Array.isArray(s.events)?s.events:[]).slice(0,5);
   document.getElementById("autoTradeEvents").innerHTML=recent.length?'<div class="small" style="font-weight:800;margin-bottom:5px">Aktivitas Auto Trade terbaru</div>'+recent.map(e=>'<div class="trade"><div class="tradehead"><b>'+String(e.type||"EVENT").replaceAll("_"," ")+'</b><span class="meta">'+new Date(e.at).toLocaleString("id-ID")+'</span></div><div class="meta">'+(e.side||"")+" · "+(e.reason||e.closeReason||"")+(e.pnl!=null?" · PnL "+autoSigned(e.pnl):"")+'</div></div>').join(""):'<div class="empty">Menunggu sinyal Telegram baru. Sinyal lama tidak digunakan untuk entry.</div>';
  }catch(e){statusEl.textContent="BELUM TERHUBUNG";statusEl.className="negative";document.getElementById("autoEngineMeta").textContent="Worker belum dapat dibaca: "+e.message; }
