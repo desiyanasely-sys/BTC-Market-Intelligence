@@ -519,17 +519,17 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
- <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · 5x</span></div>
+ <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · LEVERAGE MANUAL</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
  <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
- <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan, leverage 5x.</div>
+ <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan; leverage dipilih manual.</div>
  <a class="btn" href="portfolio.html" style="display:block;text-align:center;margin-top:10px">Buka riwayat trade & grafik portofolio →</a>
 </div>
 <div class="demo-modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
  <div class="demo-dialog"><h3 id="demoModalTitle">Buka posisi demo</h3><div class="small" id="demoModalInfo">Harga entry mengikuti harga BTC live saat konfirmasi.</div>
- <label for="demoRiskPct">Risiko maksimum dari equity (%)</label><input id="demoRiskPct" type="number" min="0.1" max="5" step="0.1" value="1">
- <div class="small" id="demoSizingPreview">Menghitung ukuran posisi berdasarkan regime dan batas risiko…</div>
- <label for="demoSize">Margin yang digunakan (USD) · rekomendasi otomatis</label><input id="demoSize" type="number" min="10" max="10000" step="10" value="100">
+ <label for="demoLeverage">Leverage</label><select id="demoLeverage"><option value="5">5x</option><option value="10">10x</option><option value="15">15x</option><option value="20">20x</option></select>
+ <div class="small" id="demoSizingPreview">Pilih leverage dan masukkan margin. Sistem akan memeriksa Free Margin.</div>
+ <label for="demoSize">Margin yang digunakan (USD) · nominal bebas</label><input id="demoSize" type="number" min="0" step="any" inputmode="decimal" value="100">
  <label for="demoReason">Alasan membuka posisi</label><textarea id="demoReason" placeholder="Tuliskan alasan LONG/SHORT berdasarkan analisis Anda…" required></textarea>
  <div class="actions"><button class="btn" id="demoCancel">Batal</button><button class="btn" id="demoConfirm">Konfirmasi posisi</button></div></div>
 </div>
@@ -1091,7 +1091,7 @@ function renderDemoMarkers(){
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
- const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){detail.textContent="Modal setelah fee entry "+usd(demoBalance)+" · PnL bersih terbuka "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Est. biaya tutup "+usd(getDemoEstimatedCloseCosts());detail.style.color=unrealized>=0?"#24d987":"#f46b75"}if(!box)return;
+ const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Balance "+usd(demoBalance)+" · Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
@@ -1117,47 +1117,45 @@ function renderDemoJournal(){
 }
 function escapeDemo(v){return String(v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function calculateDemoSizing(side){
- const equity=getDemoEquity(),riskPct=Number($("demoRiskPct")?.value||1);
- if(!regimeSnapshot)return {allowed:false,reason:"Data regime 15M/1H belum tersedia."};
- const wanted=side==="LONG"?"bullish":"bearish",m15=regimeSnapshot.timeframe_15m.regime,m1h=regimeSnapshot.timeframe_1h.regime;
- if(![1,2,7,8].includes(currentRuleNumber)||((side==="LONG")!==([1,2].includes(currentRuleNumber))))return {allowed:false,reason:"Arah posisi tidak sesuai kandidat Rule 1/2/7/8 saat ini."};
- if(m1h!==wanted)return {allowed:false,reason:"Regime 1H tidak mendukung arah "+side+"."};
- if(m15!=="mixed"&&m15!==wanted)return {allowed:false,reason:"Regime 15M berlawanan dengan arah "+side+"."};
- if(side==="LONG"&&(currentNewsSentiment==="bearish"||currentNewsSentiment==="neutral"))return {allowed:false,reason:"LONG ditahan oleh filter berita bearish/netral."};
- if(side==="SHORT"&&currentNewsSentiment==="bullish")return {allowed:false,reason:"SHORT ditahan oleh filter berita bullish."};
- if(!Number.isFinite(riskPct)||riskPct<0.1||riskPct>5)return {allowed:false,reason:"Risiko harus antara 0,1% dan 5% equity."};
- const leverage=m15===wanted?5:2,riskAmount=equity*riskPct/100;
- // Existing paper-trade stop remains 50% of margin. Thus price stop distance = 50/leverage percent.
- const stopDistancePct=50/leverage,rawNotional=riskAmount/(stopDistancePct/100);
- const marginCap=equity*0.10,maxNotional=marginCap*leverage,notional=Math.min(rawNotional,maxNotional);
- const margin=notional/leverage,effectiveRisk=notional*stopDistancePct/100;
- return {allowed:true,leverage,riskPct,riskAmount,stopDistancePct,notional,margin,maxMargin:marginCap,effectiveRisk,effectiveRiskPct:effectiveRisk/equity*100,capHit:notional<rawNotional,reason:m15===wanted?"15M dan 1H searah":"1H searah; 15M campuran sehingga leverage dibatasi 2x"};
+ const available=getAvailableDemoMargin(),leverage=Number($("demoLeverage")?.value||5);
+ if(!["LONG","SHORT"].includes(side))return {allowed:false,reason:"Arah posisi tidak valid."};
+ if(![5,10,15,20].includes(leverage))return {allowed:false,reason:"Pilih leverage 5x, 10x, 15x, atau 20x."};
+ if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return {allowed:false,reason:"Harga BTC live belum tersedia."};
+ if(available<=0)return {allowed:false,reason:"Free Margin tidak tersedia. Tutup posisi atau tambah saldo paper trading."};
+ const margin=Number($("demoSize")?.value||0),m15=regimeSnapshot?.timeframe_15m?.regime||"unknown",m1h=regimeSnapshot?.timeframe_1h?.regime||"unknown",wanted=side==="LONG"?"bullish":"bearish";
+ const regimeHint=m15===wanted&&m1h===wanted?"Regime 15M/1H searah":m15==="unknown"||m1h==="unknown"?"Data regime belum tersedia; posisi manual tetap diizinkan":"Regime belum sepenuhnya searah; evaluasi risiko secara mandiri";
+ return {allowed:true,leverage,available,margin,notional:margin>0?margin*leverage:0,stopDistancePct:50/leverage,riskAmount:margin*.5,regimeHint};
 }
 function updateDemoSizingPreview(){
  if(!demoPendingSide)return;
- const sizing=calculateDemoSizing(demoPendingSide),preview=$("demoSizingPreview"),size=$("demoSize");
- if(!sizing.allowed){preview.textContent=sizing.reason;preview.style.color="#ff718b";size.value="";return}
- preview.textContent="Leverage cap "+sizing.leverage+"x · risiko efektif "+sizing.effectiveRiskPct.toFixed(2)+"% equity · estimasi notional "+usd(sizing.notional)+" · margin rekomendasi "+usd(sizing.margin)+" · batas margin 10% equity. "+sizing.reason+(sizing.capHit?" Ukuran dibatasi oleh batas margin.":"");
- preview.style.color="#22d995";size.value=sizing.margin.toFixed(2);size.max=sizing.margin.toFixed(2);
+ const sizing=calculateDemoSizing(demoPendingSide),preview=$("demoSizingPreview"),size=$("demoSize"),free=getAvailableDemoMargin(),margin=Number(size.value),leverage=Number($("demoLeverage").value||5);
+ size.max=String(free);
+ if(!sizing.allowed){preview.textContent=sizing.reason;preview.style.color="#ff718b";return}
+ if(!Number.isFinite(margin)||margin<=0){preview.textContent="Masukkan margin lebih besar dari 0. Free Margin tersedia "+usd(free)+".";preview.style.color="#f4bd4e";return}
+ if(margin>free){preview.textContent="Margin melebihi Free Margin. Maksimum saat ini "+usd(free)+".";preview.style.color="#ff718b";return}
+ preview.textContent="Leverage "+leverage+"x · Margin "+usd(margin)+" · Estimasi nilai posisi "+usd(margin*leverage)+" · Free Margin setelah entry "+usd(Math.max(0,free-margin))+". SL 50% margin / TP 100% margin. "+sizing.regimeHint+".";
+ preview.style.color="#22d995";
 }
 function openDemoModal(side){
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
- demoPendingSide=side;const sizing=calculateDemoSizing(side);
- $("demoModalTitle").textContent="Buka posisi "+side+" demo";
- $("demoModalInfo").textContent="Harga BTC: "+usd(demoLivePrice)+". Entry hanya untuk kandidat 8 Rules yang lolos filter berita dan regime. SL/TP paper trading yang berlaku tidak diubah.";
- $("demoRiskPct").value="1";updateDemoSizingPreview();
- if(!sizing.allowed){alert(sizing.reason);demoPendingSide=null;return}
- $("demoReason").value="";$("demoModal").classList.add("open");
+ const available=getAvailableDemoMargin();if(available<=0){alert("Free Margin tidak tersedia.");return}
+ demoPendingSide=side;$("demoModalTitle").textContent="Buka posisi "+side+" demo";
+ $("demoModalInfo").textContent="Entry manual pada harga BTC "+usd(demoLivePrice)+". Pilihan leverage dan nominal margin bebas; posisi hanya dibatasi oleh Free Margin. Tidak ada auto-trade.";
+ $("demoLeverage").value=["5","10","15","20"].includes($("demoLeverage").value)?$("demoLeverage").value:"5";
+ $("demoSize").value=Math.min(100,available).toFixed(2);$("demoReason").value="";
+ $("demoModal").classList.add("open");updateDemoSizingPreview();
 }
 function closeDemoModal(){$("demoModal").classList.remove("open");demoPendingSide=null}
 function confirmDemoPosition(){
- const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),side=demoPendingSide,sizing=calculateDemoSizing(side);
+ const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),side=demoPendingSide,sizing=calculateDemoSizing(side),leverage=Number($("demoLeverage").value),free=getAvailableDemoMargin();
  if(!reason){alert("Tuliskan alasan membuka posisi terlebih dahulu.");return}
  if(!sizing.allowed){alert(sizing.reason);return}
- if(!Number.isFinite(margin)||margin<10||margin>sizing.margin+0.01||margin>getAvailableDemoMargin()){alert("Margin harus minimal $10 dan tidak boleh melebihi rekomendasi risiko "+usd(sizing.margin)+" atau margin tersedia "+usd(getAvailableDemoMargin())+".");return}
- const leverage=sizing.leverage,notional=margin*leverage;
- const now=Date.now(),entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE),entryFee=notional*DEMO_TAKER_FEE;
- const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,riskPct:sizing.riskPct,riskAmount:sizing.effectiveRisk,stopDistancePct:sizing.stopDistancePct,ruleAtEntry:currentRuleNumber,regime15m:regimeSnapshot.timeframe_15m.regime,regime1h:regimeSnapshot.timeframe_1h.regime,newsSentiment:currentNewsSentiment,entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
+ if(!Number.isFinite(margin)||margin<=0){alert("Margin harus lebih besar dari 0.");return}
+ if(margin>free+1e-8){alert("Margin melebihi Free Margin yang tersedia: "+usd(free)+".");return}
+ const notional=margin*leverage,entryFee=notional*DEMO_TAKER_FEE;
+ if(entryFee>demoBalance){alert("Saldo tidak cukup untuk membayar estimasi biaya entry.");return}
+ const now=Date.now(),entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE);
+ const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,riskPct:getDemoEquity()>0?(margin*.5/getDemoEquity()*100):0,riskAmount:margin*.5,stopDistancePct:50/leverage,ruleAtEntry:currentRuleNumber,regime15m:regimeSnapshot?.timeframe_15m?.regime||"unknown",regime1h:regimeSnapshot?.timeframe_1h?.regime||"unknown",newsSentiment:currentNewsSentiment||"unknown",entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
  demoBalance-=entryFee;demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoMarkers();
 }
 function closeDemoAtPrice(trade,exitPrice,reason){
@@ -1188,7 +1186,8 @@ $("demoCancel").addEventListener("click",closeDemoModal);
 $("demoConfirm").addEventListener("click",confirmDemoPosition);
 $("demoModal").addEventListener("click",e=>{if(e.target.id==="demoModal")closeDemoModal()});
 renderDemoPosition();renderDemoJournal();renderDemoMarkers();
-$("demoRiskPct").addEventListener("input",updateDemoSizingPreview);
+$("demoLeverage").addEventListener("change",updateDemoSizingPreview);
+$("demoSize").addEventListener("input",updateDemoSizingPreview);
 
 // BTC_SUPABASE_CLOUD_SYNC_V1
 const BTC_SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",BTC_SUPABASE_KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M";
