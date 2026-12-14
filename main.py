@@ -455,7 +455,8 @@ def main():
         f"rule_8r={signal_snapshot['rule_8r'].replace(' ', '_')}; "
         f"price24h_pct={signal_snapshot['price24h_pct']}; "
         f"oi24h_pct={signal_snapshot['oi24h_pct']}; "
-        f"funding_rate={signal_snapshot['funding_rate']}"
+        f"funding_rate={signal_snapshot['funding_rate']}; "
+        f"snapshot_time={signal_snapshot['captured_at']}"
         if signal_snapshot else
         "btc_price_snapshot=unavailable; mrd=unavailable; rule_8r=unavailable"
     )
