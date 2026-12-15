@@ -1,4 +1,4 @@
-const UPSTREAM = "https://btc-ai-trader-worker.desiyasely.workers.dev";
+const UPSTREAM = "https://btc-ai-trader-worker.desiyanasely.workers.dev";
 const PREFIX = "/api/btc-ai-trader";
 const ALLOWED = new Set([
   "/api/paper/state",
