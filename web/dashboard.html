@@ -1970,10 +1970,10 @@ let cloudInitBusy=false,cloudLastLoadedAt=0;
 async function cloudInit(){
  if(cloudInitBusy)return;cloudInitBusy=true;
  try{
-  const session=await BITAuth.me();
+  // Fetch identity and portfolio concurrently instead of waiting for two serial network round-trips.
+  const [session,remote]=await Promise.all([BITAuth.me(),BITAuth.getPortfolio()]);
   if(!session?.user){cloudSession(null);return}
   cloudUser=session.user;
-  const remote=await BITAuth.getPortfolio();
   demoBalance=Number(remote.account?.balance??10000);
   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   cloudReady=true;cloudLastLoadedAt=Date.now();
