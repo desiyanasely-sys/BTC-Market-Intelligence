@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Account | BIT</title>
+<style>
+:root{color-scheme:dark;--bg:#070d17;--panel:#101d2d;--line:#30465f;--text:#eef5ff;--muted:#9aadc3;--green:#20d6a0;--red:#ff7188}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#193652,transparent 48%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:620px;margin:auto;padding:20px 15px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}.logo{width:48px;height:48px;border:1px solid #60748b;border-radius:13px;background:#000;display:grid;place-items:center;font-weight:900;font-style:italic}.top strong{font-size:17px;letter-spacing:.04em}.muted{color:var(--muted);font-size:13px}.card{background:linear-gradient(145deg,#12243a,#0a1523);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.state{border:1px solid #3c5671;border-radius:20px;padding:5px 10px;font-size:11px;color:#c4d7ed}.field{width:100%;padding:13px;margin-top:10px;border:1px solid #3a526d;border-radius:9px;background:#081321;color:#fff;font-size:16px}.actions{display:flex;gap:9px;margin-top:12px}.btn{flex:1;padding:12px;border:1px solid #3a5b7c;border-radius:9px;background:#17304a;color:#eef6ff;font-weight:700;font-size:14px}.btn.primary{background:#075b48;border-color:#1a9e7b}.btn:disabled{opacity:.55}.metric{font-size:26px;font-weight:850;margin-top:9px}.status{font-size:13px;line-height:1.5;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}.good{color:var(--green)}.bad{color:var(--red)}a{color:#9bcaff}
+</style></head><body><main>
+<header class="top"><div class="logo">BIT</div><div><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="muted">Account & Cloudflare Sync</div></div></header>
+<div class="card"><div class="head"><strong>Akun Cloudflare</strong><span id="state" class="state">Memeriksa sesi…</span></div>
+<div id="signedOut"><p class="muted">Masuk atau buat akun untuk menyimpan paper trade pada Cloudflare dan menyinkronkannya antar perangkat.</p>
+<input class="field" id="email" type="email" autocomplete="email" placeholder="Email">
+<input class="field" id="password" type="password" autocomplete="current-password" placeholder="Password (minimal 8 karakter)">
+<div class="actions"><button class="btn primary" id="login">Masuk</button><button class="btn" id="signup">Buat akun</button></div></div>
+<div id="signedIn" hidden><div class="muted" id="user"></div><div class="actions"><button class="btn primary" id="sync">Sinkronkan sekarang</button><button class="btn" id="logout">Keluar</button></div></div>
+<div id="message" class="status">Menghubungkan…</div></div>
+<div class="card"><strong>Portofolio Paper Trading</strong><div class="muted">Data dibaca langsung dari Cloudflare D1</div><div class="metric" id="balance">—</div><div class="muted">Saldo akun tersimpan</div><div class="status" id="portfolioInfo">Login untuk memuat portofolio.</div></div>
+<p class="muted"><a href="dashboard.html">← Kembali ke Market</a></p>
+</main><script src="./bit-auth.js"></script><script>
+const $=id=>document.getElementById(id);let currentUser=null,busy=false;
+function say(message,kind){$("message").textContent=message;$("message").className="status "+(kind||"")}
+function session(user){currentUser=user||null;$("signedOut").hidden=!!user;$("signedIn").hidden=!user;$("state").textContent=user?"Login aktif":"Belum login";$("user").textContent=user?"Masuk sebagai "+user.email:"";if(user)loadPortfolio();else{$("balance").textContent="—";$("portfolioInfo").textContent="Login untuk memuat portofolio.";say("Login diperlukan untuk membaca portofolio.")}}
+async function loadPortfolio(){if(!currentUser||busy)return;busy=true;say("Mengambil data portofolio dari Cloudflare D1…");try{const data=await BITAuth.getPortfolio();const trades=(data.trades||[]).map(x=>x.payload).filter(Boolean);const balance=Number(data.account?.balance??10000);$("balance").textContent=balance.toLocaleString("en-US",{style:"currency",currency:"USD"});const open=trades.filter(t=>t.status==="OPEN").length;const closed=trades.filter(t=>t.status==="CLOSED").length;$("portfolioInfo").textContent=trades.length+" transaksi tersimpan · "+open+" terbuka · "+closed+" ditutup. Data berhasil dibaca dari Cloudflare D1." ;say("Portofolio berhasil dimuat dari Cloudflare D1.","good")}catch(e){say("Gagal memuat portofolio: "+e.message,"bad");$("portfolioInfo").textContent="Data belum berhasil dibaca."}finally{busy=false}}
+$("login").onclick=async()=>{try{const d=await BITAuth.login($("email").value.trim(),$("password").value);session(d.user);say("Login berhasil.","good")}catch(e){say(e.message,"bad")}};
+$("signup").onclick=async()=>{try{const d=await BITAuth.signup($("email").value.trim(),$("password").value);session(d.user);say("Akun berhasil dibuat.","good")}catch(e){say(e.message,"bad")}};
+$("sync").onclick=loadPortfolio;
+$("logout").onclick=async()=>{try{await BITAuth.logout();session(null)}catch(e){say(e.message,"bad")}};
+(async()=>{try{const d=await BITAuth.me();session(d.user)}catch{session(null)}})();
+</script></body></html>
