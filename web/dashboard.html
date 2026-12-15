@@ -1988,8 +1988,10 @@ async function cloudInit(){
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  }finally{cloudInitBusy=false}
 }
-window.addEventListener("pageshow",()=>{if(Date.now()-cloudLastLoadedAt>5000)cloudInit()});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-cloudLastLoadedAt>5000)cloudInit()});
+// Always refresh the portfolio when Safari restores this page from its back-forward cache.
+window.addEventListener("pageshow",()=>{cloudInit()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")cloudInit()});
+window.addEventListener("focus",()=>cloudInit());
 $("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Login berhasil. Memuat portofolio…","Terhubung")}catch(e){cloudMsg(e.message,"Login gagal")}});
 $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Akun berhasil dibuat di Cloudflare.","Terhubung")}catch(e){cloudMsg(e.message,"Gagal daftar")}});
 $("cloudSyncNow").addEventListener("click",()=>cloudSyncNow(false));
