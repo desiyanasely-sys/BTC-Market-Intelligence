@@ -653,6 +653,21 @@ header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7
   .top.top-stack>.top-nav>.journal-nav-btn .nav-label{font-size:11px!important}
 }
 </style>
+<style id="desktop-sticky-header-v1">
+/* Desktop-only sticky navigation; mobile header behavior is unchanged. */
+@media screen and (min-width:1100px){
+  .top.top-stack{
+    position:sticky!important;
+    top:0!important;
+    z-index:1000!important;
+    background:rgba(6,16,27,.96)!important;
+    -webkit-backdrop-filter:blur(14px)!important;
+    backdrop-filter:blur(14px)!important;
+    border-bottom:1px solid rgba(110,145,180,.22)!important;
+    box-shadow:0 8px 22px rgba(0,0,0,.22)!important;
+  }
+}
+</style>
 </head><body><main class="wrap"><header class="top top-stack"><div class="brand"><div class="coin"><span class="coin-mobile">₿</span><span class="coin-desktop">BIT</span></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
 <a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span class="nav-label">Dashboard</span></a>
 <a class="journal-nav-btn news-nav-btn" href="news.html" aria-label="Berita BTC" title="Berita BTC"><span class="nav-label">News</span></a>
