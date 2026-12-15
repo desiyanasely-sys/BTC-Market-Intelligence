@@ -1182,6 +1182,9 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .bit-icon-nav>.cloud-account #cloudSyncBox{display:none;position:fixed!important;left:12px!important;right:12px!important;top:145px!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 170px)!important;overflow:auto!important;margin:0!important;padding:13px!important;z-index:10000!important;box-sizing:border-box!important}
 .bit-icon-nav>.cloud-account #cloudSyncBox.open{display:block!important}
 @media(max-width:700px){.top.top-stack{margin:0 -12px 10px!important;padding:9px 12px 7px!important;gap:8px!important}.top-stack>.brand .coin{flex:0 0 38px!important;width:38px!important;height:38px!important}.top-stack>.brand .brand-copy strong{font-size:12px!important}.top-stack>.brand .brand-copy .sub{font-size:9px!important}.top-stack>.bit-icon-nav{justify-content:flex-start!important;gap:10px!important}.bit-icon-nav>.bit-icon-link{flex:0 0 48px!important}.bit-icon-tile{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:10px!important}.bit-icon-label{font-size:9px!important}}
+
+/* Expand the Account touch target on phones; keep the popover interactive. */
+.cloud-account{cursor:pointer;touch-action:manipulation}.cloud-account>.bit-icon-label{cursor:pointer;pointer-events:auto}.cloud-account-btn{pointer-events:auto;touch-action:manipulation}
 </style>
 
 
@@ -1946,8 +1949,9 @@ function cloudSession(user){
  if(cloudUser){cloudMsg("Akun Cloudflare aktif. Memuat portofolio…","Terhubung");cloudSyncNow()}
  else cloudMsg("Login diperlukan. Tidak ada data trade yang disimpan di browser.","Perlu login");
 }
-const cloudToggle=$("cloudAccountToggle"),cloudBox=$("cloudSyncBox");
-cloudToggle.addEventListener("click",()=>{const open=cloudBox.classList.toggle("open");cloudToggle.setAttribute("aria-expanded",String(open))});
+const cloudToggle=$("cloudAccountToggle"),cloudBox=$("cloudSyncBox"),cloudWrap=cloudToggle.closest(".cloud-account");
+// Make the complete Account control (icon and label) a reliable touch target on mobile.
+cloudWrap.addEventListener("click",e=>{if(cloudBox.contains(e.target))return;const open=cloudBox.classList.toggle("open");cloudToggle.setAttribute("aria-expanded",String(open))});
 document.addEventListener("click",e=>{if(!e.target.closest(".cloud-account")){cloudBox.classList.remove("open");cloudToggle.setAttribute("aria-expanded","false")}});
 async function cloudInit(){try{const d=await BITAuth.me();cloudSession(d.user)}catch{cloudSession(null)}}
 $("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Login berhasil. Memuat portofolio…","Terhubung")}catch(e){cloudMsg(e.message,"Login gagal")}});
