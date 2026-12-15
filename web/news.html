@@ -174,16 +174,260 @@ header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7
  header.top.top-stack .brand strong{font-size:clamp(14px,3.5vw,16px)!important;letter-spacing:.045em!important;line-height:1.2!important}
 }
 </style>
+<style id="desktop-pro-terminal-header-v1">
+/* Desktop-only horizontal trading-terminal header. Mobile layout remains unchanged. */
+@media screen and (min-width:1100px){
+  .top.top-stack{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:clamp(14px,1.5vw,26px)!important;
+    min-height:68px;
+    padding:10px 0 12px!important;
+    margin-bottom:12px!important;
+  }
+  .top-stack .brand{
+    display:flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    gap:10px!important;
+    width:auto!important;
+    min-width:0;
+    white-space:nowrap;
+  }
+  .top-stack .coin{width:40px;height:40px;flex:0 0 40px;border-radius:11px;font-size:23px}
+  .top-stack .brand-mark{
+    display:inline-block;
+    color:#f2f7ff;
+    font-size:27px;
+    line-height:1;
+    font-weight:900;
+    letter-spacing:-.06em;
+  }
+  .top-stack .brand-divider{height:31px;width:1px;background:#53667d;display:block;margin:0 2px}
+  .top-stack .brand-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .top-stack .brand-copy strong{font-size:clamp(11px,1vw,14px)!important;letter-spacing:.055em!important;line-height:1.15;white-space:nowrap}
+  .top-stack .brand-copy .sub{font-size:8px;margin:0;white-space:nowrap}
+  .top-stack .top-nav{
+    display:flex!important;
+    flex:1 1 auto!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    gap:clamp(8px,.9vw,16px)!important;
+    flex-wrap:nowrap!important;
+    width:auto!important;
+    max-width:none!important;
+    min-width:0;
+  }
+  .top-nav>.journal-nav-btn{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:6px;
+    width:auto!important;
+    min-width:0!important;
+    height:38px!important;
+    aspect-ratio:auto!important;
+    padding:0 2px!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    color:#c8d5e5!important;
+    white-space:nowrap;
+    text-decoration:none;
+    box-shadow:none!important;
+    transition:color .18s ease;
+  }
+  .top-nav>.journal-nav-btn:hover{color:#fff!important}
+  .top-nav>.journal-nav-btn .nav-label{
+    display:inline!important;
+    font-size:clamp(10px,.83vw,12px);
+    line-height:1;
+    font-weight:650;
+    letter-spacing:.01em;
+  }
+  .top-nav>.journal-nav-btn svg{width:17px!important;height:17px!important;flex:0 0 17px}
+  .top-nav .news-nav-btn{font-size:inherit!important;letter-spacing:0!important}
+  .top-nav .rules-nav-btn .rules-icon-eight{font-size:20px!important;line-height:1}
+  .top-nav>.dashboard-nav-btn{position:relative;color:#55baff!important}
+  .top-nav>.dashboard-nav-btn:after{
+    content:"";position:absolute;left:0;right:0;bottom:-8px;height:2px;
+    border-radius:2px;background:#36aaff;box-shadow:0 0 9px #36aaff55;
+  }
+  .top-nav>.bot-nav-btn{font-size:inherit!important;color:#c8d5e5!important}
+  .top-nav>.bot-nav-btn span:first-child{font-size:16px!important;line-height:1}
+  .top-nav>.cloud-account{
+    display:flex;align-items:center;flex:0 0 auto;margin-left:2px!important;
+    padding-left:13px;border-left:1px solid #34465b;
+  }
+  .top-nav .cloud-account-btn{
+    width:35px!important;height:35px!important;min-width:35px!important;
+    border-radius:50%!important;background:#14243a!important;border:1px solid #344b65!important;
+  }
+  .top-nav .cloud-account-btn svg{width:18px!important;height:18px!important}
+  .top-nav .cloud-account #cloudSyncBox{top:44px}
+}
+@media screen and (min-width:1100px) and (max-width:1280px){
+  .top-stack .brand{gap:7px!important}
+  .top-stack .brand-mark{font-size:23px}
+  .top-stack .brand-copy strong{font-size:10px!important;letter-spacing:.025em!important}
+  .top-nav{gap:7px!important}
+  .top-nav>.journal-nav-btn .nav-label{font-size:9px}
+}
+@media screen and (max-width:1099px){
+  .brand-mark,.brand-divider,.nav-label{display:none!important}
+}
+</style>
+<style id="desktop-pro-terminal-header-fix-v2">
+/* Strong desktop-only header layout override: brand left, all nav items evenly aligned in one row. */
+@media screen and (min-width:1100px){
+  .top.top-stack{
+    display:grid!important;
+    grid-template-columns:minmax(300px,auto) minmax(0,1fr)!important;
+    align-items:center!important;
+    justify-content:stretch!important;
+    column-gap:clamp(16px,2vw,30px)!important;
+    row-gap:0!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:68px!important;
+    padding:10px 0 12px!important;
+  }
+  .top.top-stack>.brand{
+    grid-column:1!important;
+    grid-row:1!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    flex-wrap:nowrap!important;
+    width:max-content!important;
+    max-width:100%!important;
+    min-width:0!important;
+    flex:none!important;
+    gap:9px!important;
+    white-space:nowrap!important;
+  }
+  .top.top-stack>.brand .coin{flex:0 0 40px!important}
+  .top.top-stack>.brand .brand-mark{flex:0 0 auto!important}
+  .top.top-stack>.brand .brand-divider{flex:0 0 1px!important}
+  .top.top-stack>.brand .brand-copy{flex:0 0 auto!important;width:auto!important;min-width:0!important}
+  .top.top-stack>.top-nav{
+    grid-column:2!important;
+    grid-row:1!important;
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    flex-wrap:nowrap!important;
+    gap:clamp(7px,.75vw,13px)!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    flex:none!important;
+    overflow:visible!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn{
+    display:inline-flex!important;
+    flex:0 1 auto!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:5px!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:38px!important;
+    min-height:38px!important;
+    aspect-ratio:auto!important;
+    padding:0!important;
+    margin:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn .nav-label{
+    display:inline-block!important;
+    visibility:visible!important;
+    white-space:nowrap!important;
+    font-size:clamp(10px,.78vw,12px)!important;
+    line-height:1!important;
+    font-weight:650!important;
+    letter-spacing:0!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn svg{
+    display:block!important;
+    flex:0 0 17px!important;
+    width:17px!important;
+    height:17px!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn .rules-icon-eight{
+    flex:0 0 auto!important;
+    font-size:20px!important;
+  }
+  .top.top-stack>.top-nav>.news-nav-btn{font-size:12px!important;letter-spacing:0!important}
+  .top.top-stack>.top-nav>.dashboard-nav-btn{color:#55baff!important;position:relative!important}
+  .top.top-stack>.top-nav>.dashboard-nav-btn:after{
+    content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:-8px!important;
+    height:2px!important;border-radius:2px!important;background:#36aaff!important;
+  }
+  .top.top-stack>.top-nav>.cloud-account{
+    display:flex!important;
+    flex:0 0 35px!important;
+    grid-column:auto!important;
+    grid-row:auto!important;
+    width:35px!important;
+    min-width:35px!important;
+    max-width:35px!important;
+    margin:0 0 0 5px!important;
+    padding:0 0 0 10px!important;
+    border-left:1px solid #34465b!important;
+    position:relative!important;
+  }
+  .top.top-stack>.top-nav>.cloud-account .cloud-account-btn{
+    display:grid!important;
+    width:34px!important;
+    min-width:34px!important;
+    height:34px!important;
+    aspect-ratio:1/1!important;
+    padding:0!important;
+    border:1px solid #344b65!important;
+    border-radius:50%!important;
+    background:#14243a!important;
+  }
+  .top.top-stack>.top-nav>.cloud-account .cloud-account-btn svg{width:18px!important;height:18px!important}
+  .top.top-stack>.top-nav>.bot-nav-btn{flex:0 0 auto!important}
+  .top.top-stack>.top-nav>.bot-nav-btn span:first-child{font-size:16px!important}
+}
+@media screen and (min-width:1100px) and (max-width:1240px){
+  .top.top-stack{grid-template-columns:minmax(270px,auto) minmax(0,1fr)!important;column-gap:12px!important}
+  .top.top-stack>.brand .brand-mark{font-size:22px!important}
+  .top.top-stack>.brand .brand-copy strong{font-size:10px!important;letter-spacing:.02em!important}
+  .top.top-stack>.top-nav{gap:5px!important}
+  .top.top-stack>.top-nav>.journal-nav-btn .nav-label{font-size:9px!important}
+}
+</style>
+<style id="desktop-swap-bot-account-order-v1">
+/* Desktop only: put Bot immediately before the account control. */
+@media screen and (min-width:1100px){
+  .top.top-stack>.top-nav>.bot-nav-btn{order:10!important}
+  .top.top-stack>.top-nav>.cloud-account{order:11!important}
+}
+</style>
 </head><body><main class="wrap">
-<header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BITCOIN INTELEGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
-<a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></a>
-<a class="journal-nav-btn news-nav-btn active" href="news.html" aria-label="Berita BTC" title="Berita BTC"><span>NEWS</span></a>
-<a class="journal-nav-btn portfolio-nav-btn" href="portfolio.html" aria-label="Riwayat trade dan portofolio" title="Riwayat trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5M3 19h18M6 15l4-4 3 2 6-7"/><path d="M16 6h3v3"/></svg></a>
-<a class="journal-nav-btn whale-nav-btn" href="whale.html" aria-label="Market Regime" title="Market Regime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.2-4.4 5.2-6.6 9-6.6 3.2 0 5.8 1.5 7.5 4.3L22 8v8l-2.5-1.7C17.8 17.1 15.2 18.6 12 18.6 8.2 18.6 5.2 16.4 3 12Z"/><circle cx="15.5" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M6 12h.01"/></svg></a>
-<a class="journal-nav-btn rules-nav-btn" href="rules.html" aria-label="Panduan 8 Rule" title="Panduan 8 Rule"><span class="rules-icon-eight">8</span></a>
-<a class="journal-nav-btn journal-pencil-btn" href="journal.html" aria-label="Jurnal sinyal" title="Jurnal sinyal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3z"/><path d="m14.9 6.6 3 3M4 21h16"/></svg></a>
+<header class="top top-stack"><div class="brand"><div class="coin">₿</div><span class="brand-mark">BIT</span><span class="brand-divider"></span><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
+<a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span class="nav-label">Dashboard</span></a>
+<a class="journal-nav-btn news-nav-btn active" href="news.html" aria-label="Berita BTC" title="Berita BTC"><span class="nav-label">News</span></a>
+<a class="journal-nav-btn portfolio-nav-btn" href="portfolio.html" aria-label="Riwayat trade dan portofolio" title="Riwayat trade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5M3 19h18M6 15l4-4 3 2 6-7"/><path d="M16 6h3v3"/></svg><span class="nav-label">Trade History</span></a>
+<a class="journal-nav-btn whale-nav-btn" href="whale.html" aria-label="Market Regime" title="Market Regime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v13M5 6h3v6H2V6h3Z" stroke="#22d995"/><path d="M12 2v12M12 4h3v6h-6V4h3Z" stroke="#ff718b"/><path d="M18 4v8M18 5h3v5h-6V5h3Z" stroke="#22d995"/><circle cx="16.5" cy="16.5" r="4.2"/><path d="m19.6 19.6 2.2 2.2"/></svg><span class="nav-label">Market Status</span></a>
+<a class="journal-nav-btn rules-nav-btn" href="rules.html" aria-label="Panduan 8 Rule" title="Panduan 8 Rule"><span class="rules-icon-eight">8</span><span class="nav-label">8 Rule</span></a>
+<a class="journal-nav-btn journal-pencil-btn" href="journal.html" aria-label="Jurnal sinyal" title="Jurnal sinyal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3z"/><path d="m14.9 6.6 3 3M4 21h16"/></svg><span class="nav-label">Journal</span></a>
 <div class="cloud-account"><button type="button" id="cloudAccountToggle" class="cloud-account-btn" aria-label="Akun dan sinkronisasi" aria-expanded="false" title="Akun dan sinkronisasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg><i id="cloudAccountDot"></i></button><div id="cloudSyncBox" style="margin:12px 0;padding:12px;border:1px solid #29445e;border-radius:12px;background:#091523"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Sinkronisasi Cloud</strong><span id="cloudSyncState" class="tag">Belum masuk</span></div><div id="cloudSignedOut" style="margin-top:9px"><div class="small">Masuk atau buat akun untuk menyinkronkan paper trade antar Safari dan Home Screen.</div><input id="cloudEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password (minimal 8 karakter)" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><div class="actions" style="margin-top:8px"><button class="btn" id="cloudSignIn" type="button">Masuk</button><button class="btn" id="cloudSignUp" type="button">Buat akun</button></div></div><div id="cloudSignedIn" style="display:none;margin-top:9px"><div class="small" id="cloudUserLabel"></div><div class="actions"><button class="btn" id="cloudSyncNow" type="button">Sinkronkan sekarang</button><button class="btn" id="cloudSignOut" type="button">Keluar</button></div></div><div class="small" id="cloudSyncMessage" style="margin-top:8px">Riwayat lokal tetap tersimpan.</div></div></div>
-<a class="journal-nav-btn bot-nav-btn" href="bot.html" aria-label="Bot Monitor" title="Bot Monitor"><span>🤖</span></a>
+<a class="journal-nav-btn bot-nav-btn" href="bot.html" aria-label="Bot Monitor" title="Bot Monitor"><span>🤖</span><span class="nav-label">Bot</span></a>
+
 </nav></header>
 <section class="head"><div><h1>Berita BTC</h1><div class="small">Berita Bitcoin dari sumber pilihan, diterjemahkan ke Bahasa Indonesia.</div></div><span class="small" id="updated">Memuat feed…</span></section>
 <section class="card"><div class="toolbar"><button class="btn" id="refresh">Perbarui berita</button><button class="btn" id="all">Semua</button><button class="btn" id="positive">Positif</button><button class="btn" id="negative">Negatif</button></div>
