@@ -1992,7 +1992,7 @@ window.addEventListener("pageshow",()=>{if(Date.now()-cloudLastLoadedAt>5000)clo
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-cloudLastLoadedAt>5000)cloudInit()});
 $("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Login berhasil. Memuat portofolio…","Terhubung")}catch(e){cloudMsg(e.message,"Login gagal")}});
 $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Akun berhasil dibuat di Cloudflare.","Terhubung")}catch(e){cloudMsg(e.message,"Gagal daftar")}});
-$("cloudSyncNow").addEventListener("click",cloudSyncNow);
+$("cloudSyncNow").addEventListener("click",()=>cloudSyncNow(false));
 $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();cloudSession(null)}catch(e){cloudMsg(e.message,"Error")}});
 cloudInit();renderSignalJournal();
 
