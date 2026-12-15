@@ -49,6 +49,6 @@
  window.BITAuth={
   request,me:()=>request("/auth/me"),signup:(email,password)=>request("/auth/signup","POST",{email,password}),
   login,logout:()=>request("/auth/logout","POST",{}),getPortfolio:()=>request("/portfolio"),
-  savePortfolio:data=>request("/portfolio","PUT",data)
+  savePortfolio:data=>request("/portfolio","PUT",data),clearObservations:()=>request("/observations","DELETE")
  };
 })();
