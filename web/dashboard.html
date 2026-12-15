@@ -1988,8 +1988,13 @@ const cloudToggle=$("cloudAccountToggle"),cloudBox=$("cloudSyncBox");
 // Account is opened by the wrapper's native inline click handler; only close on outside taps.
 document.addEventListener("click",e=>{if(!e.target.closest(".cloud-account")){cloudBox.classList.remove("open");cloudToggle.setAttribute("aria-expanded","false")}});
 let cloudInitBusy=false,cloudLastLoadedAt=0;
+function setManualEntryGate(ready,message){
+ const long=$("demoLong"),short=$("demoShort"),balance=$("demoBalance"),detail=$("demoBalanceBreakdown");
+ [long,short].forEach(b=>{if(b){b.disabled=!ready;b.title=ready?"Saldo D1 terverifikasi":"Entry dikunci sampai saldo D1 terverifikasi"}});
+ if(!ready){if(balance)balance.textContent="—";if(detail)detail.textContent=message||"Memverifikasi saldo terakhir dari Cloudflare D1…";}
+}
 async function cloudInit(){
- if(cloudInitBusy)return;cloudInitBusy=true;
+ if(cloudInitBusy)return;cloudInitBusy=true;setManualEntryGate(false,"Mengambil saldo terakhir dari Cloudflare D1…");cloudMsg("Memverifikasi saldo terakhir sebelum entry…","Memuat");
  try{
   // Fetch identity and portfolio concurrently instead of waiting for two serial network round-trips.
   const remote=await BITAuth.getBootstrap();
@@ -1997,14 +2002,14 @@ async function cloudInit(){
   cloudUser=remote.user;
   demoBalance=Number(remote.account?.balance??10000);
   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
-  cloudReady=true;cloudLastLoadedAt=Date.now();
+  cloudReady=true;cloudLastLoadedAt=Date.now();setManualEntryGate(true);
   $("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";
   $("cloudUserLabel").textContent="Masuk sebagai "+cloudUser.email;
   $("cloudAccountDot").classList.add("online");
   cloudMsg("Saldo dan "+demoTrades.length+" transaksi dimuat langsung dari Cloudflare D1.","Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){
-  cloudReady=false;cloudUser=null;
+  cloudReady=false;cloudUser=null;setManualEntryGate(false,"Saldo belum terverifikasi. Login ulang atau tekan Sinkronkan; entry tetap dikunci.");
   cloudMsg("Gagal memuat portofolio Cloudflare: "+(e.message||"koneksi gagal"),"Error");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  }finally{cloudInitBusy=false}
