@@ -905,7 +905,7 @@ async function refreshAutoPortfolio(){
   ]);
   for(const [name,res] of [["BTC Trade Intelligence status",statusRes],["BTC Trade Intelligence events",eventsRes]])if(!res.ok)throw new Error(name+" HTTP "+res.status);
   const [state,eventData]=await Promise.all([statusRes.json(),eventsRes.json()]);
-  if(state.worker!=="btc-market-intelligence"||!Array.isArray(state.positions)||!Number.isFinite(Number(state.balance)))throw new Error("Respons bukan berasal dari mesin BTC Trade Intelligence atau format state tidak valid.");
+  if(state.ok!==true||!Array.isArray(state.positions)||!Number.isFinite(Number(state.balance)))throw new Error("Respons status BTC Trade Intelligence tidak lengkap atau format state tidak valid.");
   const positions=state.positions,open=positions.filter(p=>p.status==="OPEN"),closed=positions.filter(p=>p.status==="CLOSED");
   const price=Number(state.market?.price),initial=Number(state.initialBalance??10000),balance=Number(state.balance);
   const realized=closed.reduce((sum,p)=>sum+Number(p.pnl||0),0);
