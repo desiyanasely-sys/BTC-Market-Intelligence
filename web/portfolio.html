@@ -824,7 +824,7 @@ async function load(data){
  try{
   const remote=data||await BITAuth.getBootstrap();
   rows=(remote.trades||[]).map(x=>x.payload).filter(Boolean).sort((x,y)=>Number(y.entryTime||0)-Number(x.entryTime||0));
-  accountBalance=Number.isFinite(Number(remote.account?.balance))?Number(remote.account.balance):10000;balance=accountBalance;
+  accountBalance=Number(remote.account?.balance);if(!Number.isFinite(accountBalance)||accountBalance<0)throw new Error("Saldo Cloudflare tidak valid.");balance=accountBalance;
   $("status").textContent="Cloudflare D1 terhubung sebagai "+user.email+" · "+rows.length+" trade tersimpan privat. Tidak menggunakan penyimpanan browser.";
  }catch(e){rows=[];accountBalance=null;$("status").textContent="Gagal memuat Cloudflare D1: "+e.message+" · Data tidak diambil dari browser."}
  try{const r=await fetch("https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT",{cache:"no-store"});if(r.ok){const d=await r.json();mark=Number(d.price)||0}}catch{}
