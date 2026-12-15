@@ -1142,18 +1142,42 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 .top-stack>.top-nav>.cloud-account #cloudSyncBox{position:absolute!important;top:38px!important;right:0!important;left:auto!important;width:min(360px,calc(100vw - 32px))!important;z-index:6000!important}
 @media(max-width:700px){.top.top-stack{margin:0 -12px 10px!important;padding:9px 12px 7px!important;gap:7px!important}.top-stack>.brand .brand-copy strong{font-size:12px!important}.top-stack>.top-nav{gap:19px!important;justify-content:flex-start!important;padding:3px 0 8px!important}.top-stack>.top-nav>.text-nav-btn,.top-stack>.top-nav>.cloud-account>.cloud-account-btn{font-size:12px!important;padding:7px 0!important}.top-stack>.top-nav>.text-nav-btn[href="dashboard.html"]:after{bottom:-7px!important}}
 </style>
+
+<style id="bit-single-menu-dropdown-v1">
+.top.top-stack{position:sticky!important;top:0!important;z-index:7000!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;background:rgba(7,13,22,.97)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-bottom:1px solid #26394f!important}
+.top-stack>.brand{display:flex!important;align-items:center!important;min-width:0!important;flex:1 1 auto!important}
+.bit-menu-wrap{position:relative!important;display:flex!important;align-items:center!important;flex:0 0 auto!important;margin-left:auto!important}
+.bit-menu-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:40px!important;padding:0 13px!important;border:0!important;border-radius:8px!important;background:transparent!important;color:#eaf2fc!important;font:700 14px/1 inherit!important;cursor:pointer!important;white-space:nowrap!important}
+.bit-menu-toggle:hover,.bit-menu-toggle[aria-expanded="true"]{background:#14243a!important;color:#62baff!important}
+.bit-menu-lines{font-size:21px!important;line-height:1!important}
+.bit-menu-panel[hidden]{display:none!important}
+.bit-menu-panel{position:absolute!important;top:calc(100% + 12px)!important;right:0!important;left:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;width:min(260px,calc(100vw - 28px))!important;max-height:min(72vh,620px)!important;overflow-y:auto!important;padding:8px!important;border:1px solid #344b65!important;border-radius:13px!important;background:#0b1625!important;box-shadow:0 18px 48px #0009!important;z-index:7100!important}
+.bit-menu-panel>.bit-menu-link{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:42px!important;padding:0 13px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:#d4e0ee!important;text-decoration:none!important;font-size:14px!important;font-weight:650!important;letter-spacing:0!important;white-space:nowrap!important;box-sizing:border-box!important}
+.bit-menu-panel>.bit-menu-link:hover,.bit-menu-panel>.bit-menu-link:active{background:#172b42!important;color:#fff!important}
+.bit-menu-panel>.bit-menu-link[href="dashboard.html"]{color:#62baff!important;font-weight:800!important}
+.bit-menu-panel>.cloud-account{display:flex!important;flex-direction:column!important;align-items:stretch!important;position:relative!important;margin:6px 0 0!important;padding-top:6px!important;border-top:1px solid #2a3d54!important}
+.bit-menu-panel>.cloud-account>.cloud-account-btn{cursor:pointer!important}
+.bit-menu-panel>.cloud-account #cloudSyncBox{display:none;position:static!important;width:100%!important;max-width:none!important;margin:6px 0 0!important;box-sizing:border-box!important}
+.bit-menu-panel>.cloud-account #cloudSyncBox.open{display:block!important}
+@media(max-width:700px){.top.top-stack{margin:0 -12px 10px!important;padding:9px 12px!important;min-height:60px!important}.top-stack>.brand .coin{flex:0 0 38px!important;width:38px!important;height:38px!important}.top-stack>.brand .brand-copy strong{font-size:12px!important}.top-stack>.brand .brand-copy .sub{font-size:9px!important}.bit-menu-toggle{min-height:40px!important;padding:0 8px!important;font-size:13px!important}.bit-menu-panel{top:calc(100% + 8px)!important;width:min(280px,calc(100vw - 24px))!important}}
+</style>
+<script>
+(()=>{const b=document.getElementById("bitMenuToggle"),p=document.getElementById("bitMenuPanel");if(!b||!p)return;b.addEventListener("click",e=>{e.stopPropagation();const open=p.hidden;p.hidden=!open;b.setAttribute("aria-expanded",String(open));});p.addEventListener("click",e=>{if(e.target.closest("a")){p.hidden=true;b.setAttribute("aria-expanded","false")}});document.addEventListener("click",e=>{if(!e.target.closest(".bit-menu-wrap")){p.hidden=true;b.setAttribute("aria-expanded","false")}});})();
+</script>
 </head>
 <body><main class="wrap">
-<header class="top top-stack"><div class="brand"><div class="coin" style="background:#000;border:1px solid #fff;overflow:hidden"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:3px"></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
-<a class="text-nav-btn" href="dashboard.html">Market</a>
-<a class="text-nav-btn" href="news.html">News</a>
-<a class="text-nav-btn" href="portfolio.html">Portfolio</a>
-<a class="text-nav-btn" href="whale.html">Status</a>
-<a class="text-nav-btn" href="rules.html">8 Rule</a>
-<a class="text-nav-btn" href="journal.html">Journal</a>
-<a class="text-nav-btn" href="bot.html">Bot</a>
-<div class="cloud-account"><button type="button" id="cloudAccountToggle" class="cloud-account-btn text-nav-btn" aria-label="Akun dan sinkronisasi" aria-expanded="false" title="Akun dan sinkronisasi">Account</button><div id="cloudSyncBox" style="margin:12px 0;padding:12px;border:1px solid #29445e;border-radius:12px;background:#091523"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Sinkronisasi Cloud</strong><span id="cloudSyncState" class="tag">Belum masuk</span></div><div id="cloudSignedOut" style="margin-top:9px"><div class="small">Masuk atau buat akun untuk menyinkronkan paper trade antar Safari dan Home Screen.</div><input id="cloudEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password (minimal 8 karakter)" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><div class="actions" style="margin-top:8px"><button class="btn" id="cloudSignIn" type="button">Masuk</button><button class="btn" id="cloudSignUp" type="button">Buat akun</button></div></div><div id="cloudSignedIn" style="display:none;margin-top:9px"><div class="small" id="cloudUserLabel"></div><div class="actions"><button class="btn" id="cloudSyncNow" type="button">Sinkronkan sekarang</button><button class="btn" id="cloudSignOut" type="button">Keluar</button></div></div><div class="small" id="cloudSyncMessage" style="margin-top:8px">Riwayat lokal tetap tersimpan.</div></div></div>
-</nav></header>
+<header class="top top-stack"><div class="brand"><div class="coin" style="background:#000;border:1px solid #fff;overflow:hidden"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:3px"></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><div class="bit-menu-wrap">
+<button type="button" id="bitMenuToggle" class="bit-menu-toggle" aria-expanded="false" aria-controls="bitMenuPanel"><span class="bit-menu-lines">☰</span><span>Menu</span></button>
+<nav class="top-nav bit-menu-panel" id="bitMenuPanel" aria-label="Navigasi utama" hidden>
+<a class="bit-menu-link" href="dashboard.html">Market</a>
+<a class="bit-menu-link" href="news.html">News</a>
+<a class="bit-menu-link" href="portfolio.html">Portfolio</a>
+<a class="bit-menu-link" href="whale.html">Status</a>
+<a class="bit-menu-link" href="rules.html">8 Rule</a>
+<a class="bit-menu-link" href="journal.html">Journal</a>
+<a class="bit-menu-link" href="bot.html">Bot</a>
+<div class="cloud-account"><button type="button" id="cloudAccountToggle" class="cloud-account-btn bit-menu-link" aria-label="Akun dan sinkronisasi" aria-expanded="false" title="Akun dan sinkronisasi">Account / Sync</button><div id="cloudSyncBox" style="margin:12px 0;padding:12px;border:1px solid #29445e;border-radius:12px;background:#091523"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Sinkronisasi Cloud</strong><span id="cloudSyncState" class="tag">Belum masuk</span></div><div id="cloudSignedOut" style="margin-top:9px"><div class="small">Masuk atau buat akun untuk menyinkronkan paper trade antar Safari dan Home Screen.</div><input id="cloudEmail" type="email" autocomplete="email" placeholder="Email" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password (minimal 8 karakter)" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;background:#101e30;color:#fff;border:1px solid #34506b"><div class="actions" style="margin-top:8px"><button class="btn" id="cloudSignIn" type="button">Masuk</button><button class="btn" id="cloudSignUp" type="button">Buat akun</button></div></div><div id="cloudSignedIn" style="display:none;margin-top:9px"><div class="small" id="cloudUserLabel"></div><div class="actions"><button class="btn" id="cloudSyncNow" type="button">Sinkronkan sekarang</button><button class="btn" id="cloudSignOut" type="button">Keluar</button></div></div><div class="small" id="cloudSyncMessage" style="margin-top:8px">Riwayat lokal tetap tersimpan.</div></div></div>
+</nav></div></header>
 
 <div class="statusline"><span><i id="feedDot" class="dot"></i><span id="feedStatus">Menghubungkan ke Binance Futures…</span></span><span>Terakhir diperbarui: <b id="updatedAt">—</b> · Refresh otomatis 30 detik</span></div>
 <section class="grid">
