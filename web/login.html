@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Login Portofolio Manual | BIT</title>
+<style>
+:root{color-scheme:dark;--bg:#070d17;--panel:#101d2d;--line:#30465f;--text:#eef5ff;--muted:#9aadc3;--green:#20d6a0;--red:#ff7188}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#193652,transparent 48%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:620px;margin:auto;padding:28px 15px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}.logo{width:48px;height:48px;border:1px solid #fff;border-radius:13px;background:#000;display:grid;place-items:center;overflow:hidden}.logo img{width:100%;height:100%;object-fit:contain;padding:3px}.muted{color:var(--muted);font-size:13px;line-height:1.6}.card{background:linear-gradient(145deg,#12243a,#0a1523);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.state{border:1px solid #3c5671;border-radius:20px;padding:5px 10px;font-size:11px;color:#c4d7ed}.field{width:100%;padding:13px;margin-top:10px;border:1px solid #3a526d;border-radius:9px;background:#081321;color:#fff;font-size:16px}.actions{display:flex;gap:9px;margin-top:12px}.btn{flex:1;padding:12px;border:1px solid #3a5b7c;border-radius:9px;background:#17304a;color:#eef6ff;font-weight:700;font-size:14px;text-align:center;text-decoration:none}.btn.primary{background:#075b48;border-color:#1a9e7b}.metric{font-size:30px;font-weight:850;margin-top:9px}.status{font-size:13px;line-height:1.5;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}.good{color:var(--green)}.bad{color:var(--red)}[hidden]{display:none!important}
+</style></head><body><main>
+<header class="top"><div class="logo"><img src="./icons/bit-logo.svg" alt="BIT"></div><div><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="muted">Jalur eksklusif · Portofolio Manual</div></div></header>
+<div class="card"><div class="head"><strong>Login Portofolio Manual</strong><span id="state" class="state">Memeriksa sesi…</span></div>
+<p class="muted">Autentikasi dan data hanya menggunakan API Portofolio Manual <code>/api/user</code> dan database Cloudflare D1 manual. Halaman ini tidak mengambil data dari Auto Trade.</p>
+<div id="signedOut"><input class="field" id="email" type="email" autocomplete="username" placeholder="Email"><input class="field" id="password" type="password" autocomplete="current-password" placeholder="Password"><div class="actions"><button class="btn primary" id="login">Masuk</button><button class="btn" id="signup">Buat akun</button></div></div>
+<div id="signedIn" hidden><div class="muted" id="user"></div><div class="actions"><button class="btn primary" id="sync">Ambil saldo terbaru</button><button class="btn" id="logout">Keluar</button></div></div>
+<div class="status" id="message">Memeriksa sesi Portofolio Manual…</div></div>
+<div class="card"><strong>Saldo Virtual Manual Terakhir</strong><div class="metric" id="balance">—</div><div class="status" id="portfolioInfo">Menunggu autentikasi dan snapshot Cloudflare D1.</div><div class="actions"><a class="btn primary" id="dashboard" href="./dashboard.html">Buka Dashboard</a></div></div>
+<p class="muted"><a href="./dashboard.html">← Kembali ke Dashboard</a></p>
+</main><script src="./bit-auth.js?v=20261216-rebuild1"></script><script>
+const $=id=>document.getElementById(id);let currentUser=null,busy=false;
+function say(message,kind){$("message").textContent=message;$("message").className="status "+(kind||"")}
+function showSnapshot(data){
+ const balance=Number(data?.account?.balance);if(!data?.user?.id||!Number.isFinite(balance)||balance<0||!Array.isArray(data.trades))throw new Error("Snapshot Portofolio Manual tidak lengkap. Saldo tidak diganti dengan nilai default.");
+ currentUser=data.user;$("signedOut").hidden=true;$("signedIn").hidden=false;$("state").textContent="Login aktif";$("user").textContent="Akun: "+data.user.email;$("balance").textContent=balance.toLocaleString("en-US",{style:"currency",currency:"USD"});
+ const trades=data.trades.map(x=>x.payload).filter(Boolean);$("portfolioInfo").textContent="Saldo terverifikasi dari Cloudflare D1 · "+trades.length+" transaksi manual · "+trades.filter(t=>t.status==="OPEN").length+" terbuka · "+trades.filter(t=>t.status==="CLOSED").length+" ditutup.";
+ $("dashboard").href="./dashboard.html";say("Portofolio Manual berhasil dimuat. Sumber saldo: Cloudflare D1 manual.","good");
+}
+async function load(){if(busy)return;busy=true;try{const data=await BITAuth.bootstrap(true);if(!data.user){currentUser=null;$("signedOut").hidden=false;$("signedIn").hidden=true;$("state").textContent="Belum login";$("balance").textContent="—";$("portfolioInfo").textContent="Login diperlukan untuk mengambil saldo manual.";say("Silakan login ke Portofolio Manual.");return}showSnapshot(data)}catch(e){currentUser=null;$("state").textContent="Belum terhubung";say(e.message,"bad")}finally{busy=false}}
+$("login").onclick=async()=>{try{await BITAuth.login($("email").value.trim(),$("password").value);await load()}catch(e){say(e.message,"bad")}};
+$("signup").onclick=async()=>{try{await BITAuth.signup($("email").value.trim(),$("password").value);await load()}catch(e){say(e.message,"bad")}};
+$("sync").onclick=load;
+$("logout").onclick=async()=>{try{await BITAuth.logout();currentUser=null;$("signedOut").hidden=false;$("signedIn").hidden=true;$("state").textContent="Keluar";$("balance").textContent="—";$("portfolioInfo").textContent="Login diperlukan.";say("Sesi Portofolio Manual telah berakhir.")}catch(e){say(e.message,"bad")}};
+load();
+</script></body></html>
