@@ -24,5 +24,5 @@ $("login").onclick=async()=>{try{const d=await BITAuth.login($("email").value.tr
 $("signup").onclick=async()=>{try{const d=await BITAuth.signup($("email").value.trim(),$("password").value);session(d.user);say("Akun berhasil dibuat.","good")}catch(e){say(e.message,"bad")}};
 $("sync").onclick=async()=>{const ok=await loadPortfolio();if(ok){say("Sinkronisasi berhasil. Membuka Market dan memuat saldo terbaru…","good");location.replace("dashboard.html?cloudsync="+Date.now())}};
 $("logout").onclick=async()=>{try{await BITAuth.logout();session(null)}catch(e){say(e.message,"bad")}};
-(async()=>{try{const d=await BITAuth.me();session(d.user)}catch{session(null)}})();
+(async()=>{try{const [auth,data]=await Promise.all([BITAuth.me(),BITAuth.getPortfolio()]);session(auth.user);if(auth.user){const trades=(data.trades||[]).map(x=>x.payload).filter(Boolean);const balance=Number(data.account?.balance??10000);$("balance").textContent=balance.toLocaleString("en-US",{style:"currency",currency:"USD"});const open=trades.filter(t=>t.status==="OPEN").length;const closed=trades.filter(t=>t.status==="CLOSED").length;$("portfolioInfo").textContent=trades.length+" transaksi tersimpan · "+open+" terbuka · "+closed+" ditutup. Data berhasil dibaca dari Cloudflare D1.";say("Portofolio berhasil dimuat dari Cloudflare D1.","good")}}catch{session(null)}})();
 </script></body></html>
