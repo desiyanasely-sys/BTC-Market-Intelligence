@@ -1,4 +1,4 @@
-const UPSTREAM = "https://btc-market-intelligence.desiyanjuasely.workers.dev";
+const UPSTREAM = "https://btc-market-intelligence.desiyanasely.workers.dev";
 const PREFIX = "/api/btc-market-intelligence";
 const ALLOWED = new Set([
   "/status",
