@@ -1333,7 +1333,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 })();
 </script>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-<script src="./bit-auth.js?v=20261216-restore1"></script>
+<script src="./bit-auth.js?v=20261216-fastmutation"></script>
 <script>
 const BTC_NEWS_FEEDS=[
  {name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss/tag/bitcoin"},
@@ -1802,13 +1802,32 @@ function hasNewerLocalTrades(remoteRows,localRows){
  const cloud=new Map((remoteRows||[]).filter(Boolean).map(t=>[String(t.id),t]));
  return (localRows||[]).some(local=>{const remote=cloud.get(String(local.id));return !remote||tradeVersion(local)>tradeVersion(remote)||(tradeVersion(local)===tradeVersion(remote)&&tradeIsClosed(local)&&!tradeIsClosed(remote))});
 }
-function saveDemo(){if(!cloudUser||!cloudReady){cloudMsg("Login dan koneksi Cloudflare diperlukan sebelum menyimpan trade.","Belum tersimpan");return}cloudQueueSync()}
+let cloudWriteChain=Promise.resolve();
+function saveDemo(balanceDelta=0,changedTrades=[]){
+ if(!cloudUser||!cloudReady){cloudMsg("Login dan koneksi Cloudflare diperlukan sebelum menyimpan trade.","Belum tersimpan");return Promise.reject(new Error("Cloudflare belum siap."))}
+ const delta=Number(balanceDelta),snapshot=(changedTrades||[]).filter(Boolean).map(t=>({id:String(t.id),payload:JSON.parse(JSON.stringify(t))}));
+ if(!Number.isFinite(delta)||snapshot.length>50)return Promise.reject(new Error("Mutasi paper trade tidak valid."));
+ const task=async()=>{
+  cloudMsg("Menyimpan transaksi dan saldo langsung ke Cloudflare D1…","Sync");
+  const result=await BITAuth.mutatePortfolio({balanceDelta:delta,trades:snapshot});
+  const stored=Number(result?.account?.balance);
+  if(result?.ok!==true||!Number.isFinite(stored)||stored<0)throw new Error("Cloudflare tidak mengonfirmasi saldo terbaru.");
+  demoBalance=stored;cloudReady=true;cloudLastLoadedAt=Date.now();
+  cloudMsg("Tersimpan di D1 · Saldo "+usd(demoBalance),"Tersinkron");
+  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+ };
+ cloudWriteChain=cloudWriteChain.then(task).catch(async e=>{
+  cloudReady=false;cloudMsg("Penyimpanan gagal: "+(e.message||"koneksi gagal")+". Memuat ulang data D1…","Error");
+  try{await cloudSyncNow(false)}catch{}
+ });
+ return cloudWriteChain;
+}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
 function getDemoGrossUnrealizedPnl(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+(demoLivePrice-t.entryPrice)/t.entryPrice*Number(t.notional||0)*(t.side==="LONG"?1:-1),0)}
 function getDemoEstimatedCloseCosts(){if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return 0;return getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.notional||0)*demoLivePrice/t.entryPrice*(Number(t.exitFeeRate??DEMO_TAKER_FEE)+Number(t.slippageRate??DEMO_SLIPPAGE)),0)}
 function getDemoUnrealizedPnl(){return getDemoGrossUnrealizedPnl()-getDemoEstimatedCloseCosts()+getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.fundingPnl||0),0)}
-function processDemoFunding(rate,nextTime){if(!Number.isFinite(rate)||!Number.isFinite(nextTime)||nextTime<=0)return;demoFundingRate=rate;demoNextFundingTime=nextTime;const now=Date.now();let changed=false;getOpenDemoTrades().forEach(t=>{if(!Number.isFinite(t.fundingNextTime))t.fundingNextTime=nextTime;while(t.fundingNextTime<=now){const mark=demoLivePrice||t.entryPrice,notional=Number(t.notional||0)*mark/t.entryPrice;t.fundingPnl=Number(t.fundingPnl||0)+notional*rate*(t.side==="LONG"?-1:1);t.fundingEvents=Number(t.fundingEvents||0)+1;t.fundingNextTime+=DEMO_FUNDING_INTERVAL;t.lastFundingRate=rate;t.updatedAt=now;changed=true;}});if(changed)saveDemo()}
+function processDemoFunding(rate,nextTime){if(!Number.isFinite(rate)||!Number.isFinite(nextTime)||nextTime<=0)return;demoFundingRate=rate;demoNextFundingTime=nextTime;const now=Date.now(),changed=[];getOpenDemoTrades().forEach(t=>{if(!Number.isFinite(t.fundingNextTime))t.fundingNextTime=nextTime;while(t.fundingNextTime<=now){const mark=demoLivePrice||t.entryPrice,notional=Number(t.notional||0)*mark/t.entryPrice;t.fundingPnl=Number(t.fundingPnl||0)+notional*rate*(t.side==="LONG"?-1:1);t.fundingEvents=Number(t.fundingEvents||0)+1;t.fundingNextTime+=DEMO_FUNDING_INTERVAL;t.lastFundingRate=rate;t.updatedAt=now;changed.push(t);}});if(changed.length)saveDemo(0,changed)}
 function getDemoEquity(){return demoBalance+getDemoUnrealizedPnl()}
 function getAvailableDemoMargin(){return Math.max(0,getDemoEquity()-getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??t.notional??0),0))}
 function findDemoTrade(id){return demoTrades.find(t=>String(t.id)===String(id)&&t.status==="OPEN")||null}
@@ -1895,7 +1914,7 @@ function confirmDemoPosition(){
  if(entryFee>demoBalance){alert("Saldo tidak cukup untuk membayar estimasi biaya entry.");return}
  const now=Date.now(),entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE);
  const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,updatedAt:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,riskPct:getDemoEquity()>0?(margin*.5/getDemoEquity()*100):0,riskAmount:margin*.5,stopDistancePct:50/leverage,ruleAtEntry:currentRuleNumber,regime15m:regimeSnapshot?.timeframe_15m?.regime||"unknown",regime1h:regimeSnapshot?.timeframe_1h?.regime||"unknown",newsSentiment:currentNewsSentiment||"unknown",entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
- demoBalance-=entryFee;demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoMarkers();
+ demoBalance-=entryFee;demoTrades.push(entry);saveDemo(-entryFee,[entry]);closeDemoModal();renderDemoPosition();renderDemoMarkers();
 }
 function closeDemoAtPrice(trade,exitPrice,reason){
  if(!trade||trade.status!=="OPEN")return;const sgn=trade.side==="LONG"?1:-1,slip=Number(trade.slippageRate??DEMO_SLIPPAGE),effectiveExit=exitPrice*(trade.side==="LONG"?1-slip:1+slip);
@@ -1903,7 +1922,7 @@ function closeDemoAtPrice(trade,exitPrice,reason){
  if(reason.startsWith("LIKUIDASI"))gross=-((trade.margin??trade.notional)*(1-1/(trade.leverage||5)+.005));
  const exitNotional=trade.notional*exitPrice/trade.entryPrice,exitFee=exitNotional*Number(trade.exitFeeRate??DEMO_TAKER_FEE),funding=Number(trade.fundingPnl||0),net=gross-exitFee+funding;
  trade.status="CLOSED";trade.exitPrice=exitPrice;trade.effectiveExitPrice=effectiveExit;trade.exitTime=Date.now();trade.updatedAt=trade.exitTime;trade.grossPnl=gross;trade.exitFee=exitFee;trade.pnl=net-Number(trade.entryFee||0);trade.closeReason=reason;demoBalance+=net;
- saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+ saveDemo(net,[trade]);renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function checkDemoExitConditions(){
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0)return;
