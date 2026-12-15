@@ -19,7 +19,15 @@ export default {
       const headers = new Headers(request.headers);
       headers.delete("host");
       try {
-        return await fetch(new Request(target.toString(), new Request(request, { headers })));
+        const init = {
+          method: request.method,
+          headers,
+          redirect: "manual"
+        };
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          init.body = request.body;
+        }
+        return await fetch(new Request(target.toString(), init));
       } catch (error) {
         return new Response(JSON.stringify({ error: "BIT account API proxy failed", detail: String(error && error.message || error) }), {
           status: 502,
