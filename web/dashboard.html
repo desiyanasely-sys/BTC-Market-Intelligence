@@ -1931,23 +1931,29 @@ $("demoSize").addEventListener("input",updateDemoSizingPreview);
 // Cloudflare D1 is the only persistence layer for manual paper trading.
 let cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false,cloudPending=false;
 function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung";$("cloudAccountDot").classList.toggle("online",state==="Tersinkron"||state==="Terhubung")}
-function cloudQueueSync(){if(!cloudUser||!cloudReady)return;if(cloudBusy){cloudPending=true;return}clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSyncNow,300)}
-async function cloudSyncNow(){
- if(!cloudUser)return;if(cloudBusy){cloudPending=true;return}
- cloudBusy=true;cloudPending=false;cloudMsg("Menyinkronkan portofolio ke Cloudflare D1…","Sync");
+function cloudQueueSync(){if(!cloudUser||!cloudReady)return;if(cloudBusy){cloudPending=true;return}clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudSyncNow(true),300)}
+async function cloudSyncNow(persist=false){
+ if(!cloudUser)return;if(cloudBusy){cloudPending=cloudPending||persist;return}
+ cloudBusy=true;cloudPending=false;cloudMsg(persist?"Menyimpan perubahan portofolio ke Cloudflare D1…":"Memuat saldo dan transaksi dari Cloudflare D1…",persist?"Sync":"Memuat");
  try{
   const remote=await BITAuth.getPortfolio(),remoteTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   const merged=mergeTradesByFreshness(remoteTrades,demoTrades),localIsNewer=hasNewerLocalTrades(remoteTrades,demoTrades);
-  if(!cloudReady||!localIsNewer)demoBalance=Number(remote.account?.balance??10000);
-  demoTrades=merged;
-  const om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
-  getSignalJournal().forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
-  const observations=[...om.entries()].map(([id,payload])=>({id,payload}));
-  await BITAuth.savePortfolio({balance:Number(demoBalance||10000),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
-  cloudReady=true;cloudMsg("Portofolio dan jurnal tersimpan di Cloudflare D1. Tidak menggunakan penyimpanan browser.","Tersinkron");
+  if(persist&&localIsNewer){
+   demoTrades=merged;
+   const om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
+   getSignalJournal().forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
+   const observations=[...om.entries()].map(([id,payload])=>({id,payload}));
+   await BITAuth.savePortfolio({balance:Number(demoBalance),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
+  }else{
+   // A page load/manual refresh is read-only: never write the default $10,000 over D1.
+   demoBalance=Number(remote.account?.balance??10000);
+   demoTrades=remoteTrades;
+  }
+  cloudReady=true;cloudLastLoadedAt=Date.now();
+  cloudMsg("Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1."+(persist&&localIsNewer?" Perubahan tersimpan.":""),"Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
- }catch(e){cloudReady=false;cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data trade tidak disimpan di browser.","Error")}
- finally{cloudBusy=false;if(cloudPending&&cloudUser){cloudPending=false;cloudTimer=setTimeout(cloudSyncNow,150)}}
+ }catch(e){cloudReady=false;cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data Cloudflare tidak diubah.","Error")}
+ finally{cloudBusy=false;if(cloudPending&&cloudUser){const shouldPersist=cloudPending;cloudPending=false;cloudTimer=setTimeout(()=>cloudSyncNow(shouldPersist),150)}}
 }
 function cloudSession(user){
  cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=10000;
@@ -2025,10 +2031,7 @@ startMarketFeeds();
 })();
 </script>
 
-</body></html<a class="bit-icon-link account-page-link" href="account.html" aria-label="Account" title="Account"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">Account</span></a>
-</nav></header>
-
-<div class="statusline"><span><i id="feedDot" class="dot"></i><span id="feedStatus">Menghubungkan ke Binance Futures…</span></span><span>Terakhir diperbarui: <b id="updatedAt">—</b> · Refresh otomatis 30 detik</span></div>
+</body></html><span><i id="feedDot" class="dot"></i><span id="feedStatus">Menghubungkan ke Binance Futures…</span></span><span>Terakhir diperbarui: <b id="updatedAt">—</b> · Refresh otomatis 30 detik</span></div>
 <section class="grid">
 <div class="card"><div class="label">BTC / USDT · Binance Futures</div><div class="value" id="price">—</div><div class="small" id="priceMeta">Menunggu feed harga</div></div>
 <div class="card"><div class="label">Open Interest · Binance</div><div class="value" id="oi">—</div><div class="small" id="oiMeta">Kontrak BTC dan nilai USD</div></div>
