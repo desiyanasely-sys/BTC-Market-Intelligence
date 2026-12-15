@@ -816,7 +816,7 @@ async function load(){ $("status").textContent="Mengambil berita dan menerjemahk
  $("status").textContent=items.length+" berita BTC ditemukan · "+(items.length-failed)+" berhasil diterjemahkan · "+failed+" gagal diterjemahkan. Warna judul menunjukkan sentimen otomatis."; $("updated").textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" WIB";render()}
 $("refresh").addEventListener("click",load);$("all").addEventListener("click",()=>{filter="all";render()});$("positive").addEventListener("click",()=>{filter="positive";render()});$("negative").addEventListener("click",()=>{filter="negative";render()});load();setInterval(load,300000);
 </script><style id="bit-desktop-navigation-polish-v1">
-@media screen and (min-width:900px){
+@media screen and (min-width:700px){
   header.top.top-stack{gap:12px!important;padding:12px 24px 12px!important;}
   header.top.top-stack>.brand{min-height:46px!important;padding:0 0 2px!important;}
   header.top.top-stack>.bit-icon-nav{
