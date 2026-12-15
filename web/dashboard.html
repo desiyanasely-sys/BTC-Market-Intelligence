@@ -1780,6 +1780,20 @@ const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1"
 let demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||10000);
 const DEMO_TAKER_FEE=0.0005,DEMO_SLIPPAGE=0.0002,DEMO_FUNDING_INTERVAL=8*60*60*1000;
 let demoTrades=JSON.parse(localStorage.getItem(DEMO_KEY)||"[]");
+function tradeVersion(t){return Number(t?.updatedAt||t?.exitTime||t?.entryTime||0)}
+function tradeIsClosed(t){return String(t?.status||"").toUpperCase()==="CLOSED"}
+function mergeTradesByFreshness(remoteRows,localRows){
+ const map=new Map((remoteRows||[]).filter(Boolean).map(t=>[String(t.id),t]));
+ (localRows||[]).filter(Boolean).forEach(local=>{
+  const id=String(local.id),remote=map.get(id);
+  if(!remote||tradeVersion(local)>tradeVersion(remote)||(tradeVersion(local)===tradeVersion(remote)&&tradeIsClosed(local)&&!tradeIsClosed(remote)))map.set(id,local);
+ });
+ return [...map.values()].sort((a,b)=>Number(a.entryTime||0)-Number(b.entryTime||0));
+}
+function hasNewerLocalTrades(remoteRows,localRows){
+ const cloud=new Map((remoteRows||[]).filter(Boolean).map(t=>[String(t.id),t]));
+ return (localRows||[]).some(local=>{const remote=cloud.get(String(local.id));return !remote||tradeVersion(local)>tradeVersion(remote)||(tradeVersion(local)===tradeVersion(remote)&&tradeIsClosed(local)&&!tradeIsClosed(remote))});
+}
 function saveDemo(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance));if(window.BITAuth)cloudQueueSync()}
 function usd(n){return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function getOpenDemoTrades(){return demoTrades.filter(t=>t.status==="OPEN")}
@@ -1871,7 +1885,7 @@ function confirmDemoPosition(){
  const notional=margin*leverage,entryFee=notional*DEMO_TAKER_FEE;
  if(entryFee>demoBalance){alert("Saldo tidak cukup untuk membayar estimasi biaya entry.");return}
  const now=Date.now(),entryPrice=demoLivePrice*(side==="LONG"?1+DEMO_SLIPPAGE:1-DEMO_SLIPPAGE);
- const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,riskPct:getDemoEquity()>0?(margin*.5/getDemoEquity()*100):0,riskAmount:margin*.5,stopDistancePct:50/leverage,ruleAtEntry:currentRuleNumber,regime15m:regimeSnapshot?.timeframe_15m?.regime||"unknown",regime1h:regimeSnapshot?.timeframe_1h?.regime||"unknown",newsSentiment:currentNewsSentiment||"unknown",entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
+ const entry={id:"D"+now+"-"+Math.random().toString(36).slice(2,7),side,entryPrice,markEntryPrice:demoLivePrice,entryTime:now,updatedAt:now,chartTime:demoCandleTime||Math.floor(now/1000),margin,leverage,notional,reason,riskPct:getDemoEquity()>0?(margin*.5/getDemoEquity()*100):0,riskAmount:margin*.5,stopDistancePct:50/leverage,ruleAtEntry:currentRuleNumber,regime15m:regimeSnapshot?.timeframe_15m?.regime||"unknown",regime1h:regimeSnapshot?.timeframe_1h?.regime||"unknown",newsSentiment:currentNewsSentiment||"unknown",entryFee,exitFeeRate:DEMO_TAKER_FEE,slippageRate:DEMO_SLIPPAGE,fundingPnl:0,fundingEvents:0,fundingNextTime:demoNextFundingTime||null,sl:null,tp:null,status:"OPEN"};
  demoBalance-=entryFee;demoTrades.push(entry);saveDemo();closeDemoModal();renderDemoPosition();renderDemoMarkers();
 }
 function closeDemoAtPrice(trade,exitPrice,reason){
@@ -1879,7 +1893,7 @@ function closeDemoAtPrice(trade,exitPrice,reason){
  let gross=(effectiveExit-trade.entryPrice)/trade.entryPrice*trade.notional*sgn;
  if(reason.startsWith("LIKUIDASI"))gross=-((trade.margin??trade.notional)*(1-1/(trade.leverage||5)+.005));
  const exitNotional=trade.notional*exitPrice/trade.entryPrice,exitFee=exitNotional*Number(trade.exitFeeRate??DEMO_TAKER_FEE),funding=Number(trade.fundingPnl||0),net=gross-exitFee+funding;
- trade.status="CLOSED";trade.exitPrice=exitPrice;trade.effectiveExitPrice=effectiveExit;trade.exitTime=Date.now();trade.grossPnl=gross;trade.exitFee=exitFee;trade.pnl=net-Number(trade.entryFee||0);trade.closeReason=reason;demoBalance+=net;
+ trade.status="CLOSED";trade.exitPrice=exitPrice;trade.effectiveExitPrice=effectiveExit;trade.exitTime=Date.now();trade.updatedAt=trade.exitTime;trade.grossPnl=gross;trade.exitFee=exitFee;trade.pnl=net-Number(trade.entryFee||0);trade.closeReason=reason;demoBalance+=net;
  saveDemo();renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 function checkDemoExitConditions(){
@@ -1906,27 +1920,39 @@ $("demoLeverage").addEventListener("change",updateDemoSizingPreview);
 $("demoSize").addEventListener("input",updateDemoSizingPreview);
 
 // Cloudflare account and private paper-trading sync.
-let cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false;
+let cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false,cloudPending=false;
 function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung";$("cloudAccountDot").classList.toggle("online",state==="Tersinkron"||state==="Terhubung")}
-function cloudQueueSync(){if(!cloudUser||cloudBusy||!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSyncNow,900)}
+function cloudQueueSync(){
+ if(!cloudUser)return;
+ if(cloudBusy){cloudPending=true;return}
+ if(!cloudReady)return;
+ clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSyncNow,350);
+}
 async function cloudSyncNow(){
- if(!cloudUser||cloudBusy)return;cloudBusy=true;cloudMsg("Menyinkronkan portofolio ke Cloudflare D1…","Sync");
+ if(!cloudUser)return;
+ if(cloudBusy){cloudPending=true;return}
+ cloudBusy=true;cloudPending=false;cloudMsg("Menyinkronkan portofolio ke Cloudflare D1…","Sync");
  try{
   const remote=await BITAuth.getPortfolio(),owner=localStorage.getItem("BIT_MANUAL_OWNER"),canUseLocal=!owner||owner===cloudUser.id;
-  const map=new Map((remote.trades||[]).map(x=>[String(x.id),x.payload]));
-  if(canUseLocal)demoTrades.forEach(t=>map.set(String(t.id),t));
+  const remoteTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
+  const localTrades=canUseLocal?demoTrades:[];
+  const localIsNewer=hasNewerLocalTrades(remoteTrades,localTrades);
+  const merged=mergeTradesByFreshness(remoteTrades,localTrades);
   const localObs=canUseLocal?getSignalJournal():[],om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
   localObs.forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
-  if((remote.trades||[]).length===0&&canUseLocal&&demoTrades.length===0)demoBalance=Number(remote.account?.balance??10000);
-  else if((remote.trades||[]).length===0&&canUseLocal&&demoTrades.length>0)demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||demoBalance||10000);
+  if(remoteTrades.length===0&&canUseLocal&&localTrades.length===0)demoBalance=Number(remote.account?.balance??10000);
+  else if(localIsNewer||remoteTrades.length===0&&canUseLocal&&localTrades.length>0)demoBalance=Number(localStorage.getItem(DEMO_BALANCE_KEY)||demoBalance||10000);
   else demoBalance=Number(remote.account?.balance??demoBalance);
-  demoTrades=[...map.values()].sort((a,b)=>Number(a.entryTime||0)-Number(b.entryTime||0));
+  demoTrades=merged;
   const observations=[...om.entries()].map(([id,payload])=>({id,payload}));
   await BITAuth.savePortfolio({balance:Number(demoBalance||10000),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
   localStorage.setItem(DEMO_KEY,JSON.stringify(demoTrades));localStorage.setItem(DEMO_BALANCE_KEY,String(demoBalance));localStorage.setItem("BIT_MANUAL_OWNER",cloudUser.id);localStorage.setItem(SIGNAL_JOURNAL_KEY,JSON.stringify([...om.values()].sort((a,b)=>Number(a.timestamp)-Number(b.timestamp))));
   cloudReady=true;cloudMsg("Portofolio dan jurnal tersimpan di Cloudflare D1.","Tersinkron");renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){cloudMsg(e.message||"Sinkronisasi Cloudflare gagal.","Error")}
- finally{cloudBusy=false}
+ finally{
+  cloudBusy=false;
+  if(cloudPending&&cloudUser){cloudPending=false;cloudTimer=setTimeout(cloudSyncNow,150)}
+ }
 }
 function cloudSession(user){cloudUser=user||null;cloudReady=false;$("cloudSignedOut").style.display=cloudUser?"none":"block";$("cloudSignedIn").style.display=cloudUser?"block":"none";$("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";$("cloudAccountDot").classList.toggle("online",!!cloudUser);if(cloudUser){cloudMsg("Akun Cloudflare aktif. Memuat data pribadi…","Terhubung");cloudSyncNow()}else cloudMsg("Riwayat lokal tetap tersimpan. Login untuk sinkronisasi.","Belum masuk")}
 const cloudToggle=$("cloudAccountToggle"),cloudBox=$("cloudSyncBox");
