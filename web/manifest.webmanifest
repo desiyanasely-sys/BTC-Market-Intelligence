@@ -1,7 +1,7 @@
 {
   "name": "BIT",
   "short_name": "BIT",
-  "description": "BTC Intelligence Trade",
+  "description": "BITCOIN INTELLIGENCE TRADE — Trading Intelligence Platform",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
