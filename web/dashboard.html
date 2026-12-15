@@ -1245,6 +1245,11 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 </div>
 
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
+<section class="card" id="manualPortfolioBalanceCard" style="margin:12px 0;border-color:#247a62;background:linear-gradient(145deg,#102a27,#0b1722)">
+ <div class="sectionhead"><h2>PORTOFOLIO MANUAL · SALDO VIRTUAL</h2><a class="tag" href="./login.html">LOGIN MANUAL</a></div>
+ <div class="value" id="manualPortfolioBalance">—</div>
+ <div class="small" id="manualPortfolioBalanceMeta">Login untuk mengambil saldo terakhir dari database Portofolio Manual (Cloudflare D1).</div>
+</section>
 <div class="demo-panel" id="demoPanel">
  <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · LEVERAGE MANUAL</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
@@ -1848,6 +1853,10 @@ function renderDemoMarkers(){
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
+ const manualBalanceEl=$("manualPortfolioBalance"),manualMetaEl=$("manualPortfolioBalanceMeta");
+ if(manualBalanceEl)manualBalanceEl.textContent=cloudReady?usd(demoBalance):"—";
+ if(manualMetaEl)manualMetaEl.textContent=cloudReady?"Saldo terakhir terverifikasi dari Portofolio Manual · Cloudflare D1 · "+(cloudUser?.email||"akun aktif"):"Belum login / saldo belum terverifikasi. Data Auto Trade tidak digunakan.";
+
  const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Balance "+usd(demoBalance)+" · Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
@@ -2021,6 +2030,8 @@ $("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.lo
 $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Akun berhasil dibuat di Cloudflare.","Terhubung")}catch(e){cloudMsg(e.message,"Gagal daftar")}});
 $("cloudSyncNow").addEventListener("click",()=>cloudSyncNow(false));
 $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();cloudSession(null)}catch(e){cloudMsg(e.message,"Error")}});
+const manualLoginLink=document.createElement("a");manualLoginLink.href="./login.html";manualLoginLink.className="btn";manualLoginLink.textContent="Buka Login Portofolio Manual";manualLoginLink.style.display="block";manualLoginLink.style.textAlign="center";manualLoginLink.style.marginTop="8px";document.getElementById("cloudSyncBox").appendChild(manualLoginLink);
+
 cloudInit();renderSignalJournal();
 if(new URLSearchParams(location.search).has("cloudsync")){const cleanUrl=location.pathname;history.replaceState(null,"",cleanUrl)}
 
