@@ -875,7 +875,7 @@ async function refreshAutoPortfolio(){
    unrealized+=gross-entryFee-exitNotional*(0.0005+0.0002);
   }
   const equity=balance+unrealized;
-  statusEl.textContent=state.enabled?"AKTIF · BTC TRADE INTELLIGENCE · PAPER ONLY":"NONAKTIF";
+  statusEl.textContent=state.enabled?"AKTIF - AUTO PAPER":"NONAKTIF";
   statusEl.className=state.enabled?"positive":"negative";
   document.getElementById("autoEquity").textContent=autoMoney(equity);
   document.getElementById("autoRealized").textContent=autoSigned(realized);
