@@ -1333,7 +1333,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 })();
 </script>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-<script src="./bit-auth.js?v=20261216-fastmutation"></script>
+<script src="./bit-auth.js?v=20261216-rebuild1"></script>
 <script>
 const BTC_NEWS_FEEDS=[
  {name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss/tag/bitcoin"},
@@ -1955,7 +1955,7 @@ async function cloudSyncNow(persist=false){
  if(!cloudUser)return;if(cloudBusy){cloudPending=cloudPending||persist;return}
  cloudBusy=true;cloudPending=false;cloudMsg(persist?"Menyimpan perubahan portofolio ke Cloudflare D1…":"Memuat saldo dan transaksi dari Cloudflare D1…",persist?"Sync":"Memuat");
  try{
-  const remote=await BITAuth.getPortfolio(),remoteTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
+  const remote=await BITAuth.bootstrap(true),remoteTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   const merged=mergeTradesByFreshness(remoteTrades,demoTrades),localIsNewer=hasNewerLocalTrades(remoteTrades,demoTrades);
   if(persist){
    // A user action is authoritative for the manual portfolio snapshot. Persist the
@@ -1967,7 +1967,7 @@ async function cloudSyncNow(persist=false){
    await BITAuth.savePortfolio({balance:Number(demoBalance),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
   }else{
    // Read-only load: always hydrate the latest authoritative snapshot from D1.
-   demoBalance=Number(remote.account?.balance??10000);
+   demoBalance=Number(remote.account.balance);if(!Number.isFinite(demoBalance)||demoBalance<0)throw new Error("Saldo D1 tidak valid.");
    demoTrades=remoteTrades;
   }
   cloudReady=true;cloudLastLoadedAt=Date.now();
@@ -1997,10 +1997,10 @@ async function cloudInit(){
  if(cloudInitBusy)return;cloudInitBusy=true;setManualEntryGate(false,"Mengambil saldo terakhir dari Cloudflare D1…");cloudMsg("Memverifikasi saldo terakhir sebelum entry…","Memuat");
  try{
   // Fetch identity and portfolio concurrently instead of waiting for two serial network round-trips.
-  const remote=await BITAuth.getBootstrap();
+  const remote=await BITAuth.bootstrap(true);
   if(!remote?.user){cloudSession(null);return}
   cloudUser=remote.user;
-  demoBalance=Number(remote.account?.balance??10000);
+  demoBalance=Number(remote.account.balance);if(!Number.isFinite(demoBalance)||demoBalance<0)throw new Error("Saldo D1 tidak valid.");
   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   cloudReady=true;cloudLastLoadedAt=Date.now();setManualEntryGate(true);
   $("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";
