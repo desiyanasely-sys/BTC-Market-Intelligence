@@ -1971,13 +1971,13 @@ async function cloudSyncNow(persist=false){
    demoTrades=remoteTrades;
   }
   cloudReady=true;cloudLastLoadedAt=Date.now();
-  cloudMsg("Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1."+(persist?" Perubahan tersimpan ke D1.":""),"Tersinkron");
+  setManualEntryGate(true);cloudMsg("Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1."+(persist?" Perubahan tersimpan ke D1.":""),"Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
- }catch(e){cloudReady=false;cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data Cloudflare tidak diubah.","Error")}
+ }catch(e){cloudReady=false;setManualEntryGate(false,"Saldo belum terverifikasi. Entry dikunci sampai koneksi D1 pulih.");cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data Cloudflare tidak diubah.","Error")}
  finally{cloudBusy=false;if(cloudPending&&cloudUser){const shouldPersist=cloudPending;cloudPending=false;cloudTimer=setTimeout(()=>cloudSyncNow(shouldPersist),150)}}
 }
 function cloudSession(user){
- cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=10000;
+ cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=0;setManualEntryGate(false,cloudUser?"Mengambil saldo terakhir dari Cloudflare D1…":"Login untuk memuat saldo akun.");
  $("cloudSignedOut").style.display=cloudUser?"none":"block";$("cloudSignedIn").style.display=cloudUser?"block":"none";
  $("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";$("cloudAccountDot").classList.toggle("online",!!cloudUser);
  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
