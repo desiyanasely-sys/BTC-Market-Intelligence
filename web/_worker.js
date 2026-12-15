@@ -18,6 +18,8 @@ export default {
       target.search = incoming.search;
       const headers = new Headers(request.headers);
       headers.delete("host");
+      // Let the platform recalculate the streamed body length for the upstream request.
+      headers.delete("content-length");
       try {
         const init = {
           method: request.method,
