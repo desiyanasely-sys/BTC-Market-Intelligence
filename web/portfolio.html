@@ -889,7 +889,7 @@ $("cloudSignOut").addEventListener("click",async()=>{const {error}=await client.
 $("search").addEventListener("input",filterRows);$("filter").addEventListener("change",filterRows);$("reload").addEventListener("click",load);
 initPortfolioAccount();
 </script><script>
-const AUTO_WORKER_API="https://btc-ai-trader-worker.desiyasely.workers.dev";
+const AUTO_WORKER_API="/api/btc-ai-trader";
 function autoMoney(n){return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function autoSigned(n){return (n>=0?"+":"−")+autoMoney(Math.abs(n))}
 function autoDate(v){return v?new Date(v).toLocaleString("id-ID"):"Waktu tidak tersedia"}
