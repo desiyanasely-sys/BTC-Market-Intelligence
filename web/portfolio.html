@@ -810,7 +810,7 @@ header.top.top-stack .brand>.coin img,
 </main><script>
 const SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co",SUPABASE_KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M";
 const KEY="btc-ti-demo-trades-v1",BAL="btc-ti-demo-balance-v1";
-const $=id=>document.getElementById(id);let client=null,user=null,rows=[],mark=0,balance=10000;
+const $=id=>document.getElementById(id);let client=null,user=null,rows=[],mark=0,balance=10000,authBusy=false;
 const money=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const signed=n=>(n>=0?"+":"−")+money(Math.abs(n));
 const fmtDate=n=>n?new Date(Number(n)).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Waktu tidak tersedia";
@@ -822,8 +822,67 @@ function openPnl(t){if(!mark||!Number(t.entryPrice)||!Number(t.notional))return 
 function drawChart(){const closed=rows.filter(t=>t.status==="CLOSED"&&Number.isFinite(Number(t.exitTime))).sort((a,b)=>Number(a.exitTime)-Number(b.exitTime));let equity=10000;const pts=[{time:0,value:equity}];closed.forEach(t=>{equity+=closedPnl(t);pts.push({time:Number(t.exitTime),value:equity})});const open=rows.filter(t=>t.status==="OPEN");const current=equity+open.reduce((v,t)=>v+openPnl(t),0);if(open.length)pts.push({time:Date.now(),value:current});if(pts.length===1&&rows.length===0){$("chart").innerHTML='<div class="empty">Belum ada trade untuk digrafikkan.</div>';return}const vals=pts.map(p=>p.value),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min)*.14||100,lo=min-pad,hi=max+pad;const W=900,H=260,L=70,R=18,T=18,B=35,x=i=>L+(W-L-R)*(pts.length===1?.5:i/(pts.length-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));const path=pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(p.value).toFixed(1)).join(" ");const area=path+" L"+x(pts.length-1)+","+(H-B)+" L"+x(0)+","+(H-B)+" Z";const ticks=[lo,(lo+hi)/2,hi];$("chart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik pertumbuhan portofolio"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26d69a" stop-opacity=".28"/><stop offset="1" stop-color="#26d69a" stop-opacity="0"/></linearGradient></defs>'+ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#294057" stroke-dasharray="4 5"/><text x="5" y="'+(y(v)+4)+'" fill="#9aacc2" font-size="12">'+(v/1000).toFixed(1)+'k</text>').join("")+'<path d="'+area+'" fill="url(#fill)"/><path d="'+path+'" fill="none" stroke="#26d69a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><text x="'+L+'" y="'+(H-8)+'" fill="#9aacc2" font-size="11">'+(pts.length>1?fmtDate(pts[1].time):"Mulai")+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" fill="#9aacc2" font-size="11">'+(open.length?"Sekarang":fmtDate(pts[pts.length-1].time))+'</text><text x="'+(W-R)+'" y="14" text-anchor="end" fill="#e7eef8" font-size="13" font-weight="700">'+money(current)+'</text></svg>'}
 function render(){const closed=rows.filter(t=>t.status==="CLOSED"),opened=rows.filter(t=>t.status==="OPEN");const tradeRealized=closed.reduce((s,t)=>s+closedPnl(t),0),unrealized=opened.reduce((s,t)=>s+openPnl(t),0);const initialBalance=10000;const realized=tradeRealized;const currentEquity=initialBalance+realized+unrealized;$("balance").textContent=money(currentEquity);$("realized").textContent=signed(realized);$("realized").className=realized>=0?"positive":"negative";$("unrealized").textContent=signed(unrealized);$("unrealized").className=unrealized>=0?"positive":"negative";$("count").textContent=rows.length+" · "+opened.length+" terbuka";$("manualCompareEquity").textContent=money(currentEquity);$("manualCompareRealized").textContent=signed(realized);$("manualCompareRealized").className=realized>=0?"positive":"negative";$("manualCompareUnrealized").textContent=signed(unrealized);$("manualCompareUnrealized").className=unrealized>=0?"positive":"negative";$("manualCompareCount").textContent=rows.length+" trade · "+opened.length+" terbuka";drawChart();filterRows()}
 function filterRows(){const q=$("search").value.toLowerCase(),f=$("filter").value;const list=rows.filter(t=>(f==="ALL"||f==="OPEN"&&t.status==="OPEN"||f==="CLOSED"&&t.status==="CLOSED"||f===t.side)&&[t.id,t.reason,t.side,t.entryPrice,t.exitPrice].join(" ").toLowerCase().includes(q));$("trades").innerHTML=list.length?list.map(t=>{const pnl=t.status==="OPEN"?openPnl(t):closedPnl(t),isLong=t.side==="LONG";return '<article class="trade"><div class="tradehead"><div><span class="side '+(isLong?"long":"short")+'">'+(isLong?"L · LONG":"S · SHORT")+'</span> · '+fmtDate(t.entryTime)+'<div class="meta">Entry '+money(t.entryPrice)+' · '+(t.status==="OPEN"?'<span style="color:#f2c45d">Terbuka</span>':'Ditutup '+fmtDate(t.exitTime)+' @ '+money(t.exitPrice))+'</div></div><span class="pnl '+(pnl>=0?"positive":"negative")+'">'+signed(pnl)+'</span></div><div class="meta">ID '+esc(t.id)+' · Margin '+money(t.margin??t.notional)+' · Posisi '+money(t.notional)+' · Leverage '+esc(t.leverage||5)+'x · Fee entry '+money(t.entryFee||0)+(t.exitFee!=null?' · Fee exit '+money(t.exitFee):"")+(t.fundingPnl?' · Funding '+signed(t.fundingPnl):"")+(t.closeReason?' · '+esc(t.closeReason):"")+'</div>'+(t.reason?'<div class="reason">Alasan: '+esc(t.reason)+'</div>':"")+'</article>'}).join(""):'<div class="empty">Tidak ada trade yang cocok dengan filter.</div>'}
-async function load(){ $("status").textContent="Memuat riwayat cloud dan lokal…";balance=Number(localStorage.getItem(BAL)||10000);let cloud=[];try{if(!window.supabase)throw Error("Library Supabase tidak termuat");client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {data,error}=await client.auth.getSession();if(error)throw error;user=data.session?.user||null;if(!user)throw Error("Belum login pada browser ini. Login dari dashboard, lalu buka halaman riwayat.");const [{data:tr,error:te},{data:account,error:ae}]=await Promise.all([client.from("paper_trades").select("id,payload").eq("user_id",user.id),client.from("paper_trade_accounts").select("balance").eq("user_id",user.id).maybeSingle()]);if(te)throw te;cloud=(tr||[]).map(x=>x.payload).filter(Boolean);if(!ae&&account&&Number.isFinite(Number(account.balance)))balance=Number(account.balance);rows=mergeTrades(cloud,localTrades());$("status").textContent="Cloud terhubung sebagai "+user.email+" · "+cloud.length+" trade cloud + data lokal · "+rows.length+" trade unik.";}catch(e){rows=mergeTrades([],localTrades());$("status").textContent=e.message+" Menampilkan data lokal yang tersedia ("+rows.length+" trade)."}try{const r=await fetch("https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT",{cache:"no-store"});if(r.ok){const d=await r.json();mark=Number(d.price)||0}}catch{}render()}
-$("search").addEventListener("input",filterRows);$("filter").addEventListener("change",filterRows);$("reload").addEventListener("click",load);load();
+async function load(){
+ $("status").textContent="Memuat riwayat cloud dan lokal…";
+ balance=Number(localStorage.getItem(BAL)||10000);
+ let cloud=[];
+ try{
+  if(!client)throw Error("Supabase belum siap.");
+  const {data:{session},error:se}=await client.auth.getSession();if(se)throw se;
+  user=session?.user||null;
+  if(!user)throw Error("Belum masuk. Buka Account untuk login ke akun paper trade.");
+  const [{data:tr,error:te},{data:account,error:ae}]=await Promise.all([
+   client.from("paper_trades").select("id,payload").eq("user_id",user.id),
+   client.from("paper_trade_accounts").select("balance").eq("user_id",user.id).maybeSingle()
+  ]);
+  if(te)throw te;if(ae)throw ae;
+  cloud=(tr||[]).map(x=>x.payload).filter(Boolean);
+  rows=mergeTrades(cloud,localTrades());
+  $("status").textContent="Cloud terhubung sebagai "+user.email+" · "+cloud.length+" trade cloud + data lokal · "+rows.length+" trade unik.";
+ }catch(e){
+  rows=mergeTrades([],localTrades());
+  $("status").textContent=e.message+" Data lokal: "+rows.length+" trade.";
+ }
+ try{const r=await fetch("https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT",{cache:"no-store"});if(r.ok){const d=await r.json();mark=Number(d.price)||0}}catch{}
+ render();
+}
+function accountMessage(message,state){$("cloudSyncMessage").textContent=message;$("cloudSyncState").textContent=state||"Terhubung";}
+function setAccountSession(session){
+ user=session?.user||null;
+ $("cloudSignedOut").style.display=user?"none":"block";
+ $("cloudSignedIn").style.display=user?"block":"none";
+ $("cloudUserLabel").textContent=user?"Masuk sebagai "+user.email:"";
+ $("cloudAccountToggle").querySelector("i").classList.toggle("online",!!user);
+ accountMessage(user?"Akun aktif. Memuat riwayat Trade Manual…":"Masuk untuk memuat transaksi cloud.",""+(user?"Terhubung":"Belum masuk"));
+ if(user)load();
+}
+async function initPortfolioAccount(){
+ if(!window.supabase){accountMessage("Library Supabase gagal dimuat.","Offline");return}
+ client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const {data,error}=await client.auth.getSession();
+ if(error)accountMessage(error.message,"Error");
+ setAccountSession(data?.session||null);
+ client.auth.onAuthStateChange((_event,session)=>setTimeout(()=>setAccountSession(session),0));
+}
+$("cloudAccountToggle").addEventListener("click",()=>{
+ const box=$("cloudSyncBox"),open=box.classList.toggle("open");
+ $("cloudAccountToggle").setAttribute("aria-expanded",String(open));
+});
+document.addEventListener("click",e=>{if(!e.target.closest(".cloud-account")){$("cloudSyncBox").classList.remove("open");$("cloudAccountToggle").setAttribute("aria-expanded","false")}});
+$("cloudSignIn").addEventListener("click",async()=>{
+ if(authBusy)return;authBusy=true;
+ try{const {error}=await client.auth.signInWithPassword({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;accountMessage("Login berhasil. Memuat transaksi…","Terhubung")}
+ catch(e){accountMessage(e.message,"Login gagal")}finally{authBusy=false}
+});
+$("cloudSignUp").addEventListener("click",async()=>{
+ if(authBusy)return;authBusy=true;
+ try{const {error}=await client.auth.signUp({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;accountMessage("Permintaan pembuatan akun diproses. Jika konfirmasi email aktif, periksa email Anda.","Periksa email")}
+ catch(e){accountMessage(e.message,"Gagal")}finally{authBusy=false}
+});
+$("cloudSyncNow").addEventListener("click",load);
+$("cloudSignOut").addEventListener("click",async()=>{const {error}=await client.auth.signOut();if(error)accountMessage(error.message,"Error")});
+$("search").addEventListener("input",filterRows);$("filter").addEventListener("change",filterRows);$("reload").addEventListener("click",load);
+initPortfolioAccount();
 </script><script>
 const AUTO_WORKER_API="https://btc-ai-trader-worker.desiyasely.workers.dev";
 function autoMoney(n){return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
