@@ -741,7 +741,33 @@ header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7
 .bit-icon-nav>.cloud-account #cloudSyncBox{display:none;position:fixed!important;left:12px!important;right:12px!important;top:145px!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 170px)!important;overflow:auto!important;margin:0!important;padding:13px!important;z-index:10000!important;box-sizing:border-box!important}
 .bit-icon-nav>.cloud-account #cloudSyncBox.open{display:block!important}
 @media(max-width:700px){.top.top-stack{margin:0 -12px 10px!important;padding:9px 12px 7px!important;gap:8px!important}.top-stack>.brand .coin{flex:0 0 38px!important;width:38px!important;height:38px!important}.top-stack>.brand .brand-copy strong{font-size:12px!important}.top-stack>.brand .brand-copy .sub{font-size:9px!important}.top-stack>.bit-icon-nav{justify-content:flex-start!important;gap:10px!important}.bit-icon-nav>.bit-icon-link{flex:0 0 48px!important}.bit-icon-tile{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:10px!important}.bit-icon-label{font-size:9px!important}}
-</style><style id="bit-nav-legacy-reset">.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link{display:flex!important;flex:0 0 48px!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;min-width:48px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#aebed0!important;text-decoration:none!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link:before,.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link:after{display:none!important;content:none!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link .bit-icon-tile{display:grid!important;position:static!important;flex:none!important;margin:0!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-tile{border:1px solid #3188c4!important;background:linear-gradient(145deg,#173451,#102238)!important;color:#5abaff!important;box-shadow:inset 0 1px 0 #ffffff0b,0 3px 8px #0003!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-label{color:#70c2ff!important}.top.top-stack>.top-nav.bit-icon-nav>.cloud-account{display:flex!important;flex:0 0 48px!important;flex-direction:column!important;align-items:center!important;gap:4px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}</style></head><body><main class="wrap">
+</style><style id="bit-nav-legacy-reset">.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link{display:flex!important;flex:0 0 48px!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;min-width:48px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#aebed0!important;text-decoration:none!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link:before,.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link:after{display:none!important;content:none!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link .bit-icon-tile{display:grid!important;position:static!important;flex:none!important;margin:0!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-tile{border:1px solid #3188c4!important;background:linear-gradient(145deg,#173451,#102238)!important;color:#5abaff!important;box-shadow:inset 0 1px 0 #ffffff0b,0 3px 8px #0003!important}.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-label{color:#70c2ff!important}.top.top-stack>.top-nav.bit-icon-nav>.cloud-account{display:flex!important;flex:0 0 48px!important;flex-direction:column!important;align-items:center!important;gap:4px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}</style>
+<style id="bit-logo-black-white-final-v1">
+/* BIT brand mark: black background, white frame and white lettering. */
+header.top.top-stack .brand>.coin,
+.top-stack .brand>.coin{
+  background:#000!important;
+  background-image:none!important;
+  background-color:#000!important;
+  color:#fff!important;
+  border:1px solid #fff!important;
+  box-shadow:none!important;
+}
+header.top.top-stack .brand>.coin img,
+.top-stack .brand>.coin img{
+  display:block!important;width:100%!important;height:100%!important;
+  object-fit:contain!important;padding:3px!important;
+}
+/* Ensure the current page always uses the same blue active state as Market. */
+.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-tile{
+  border:1px solid #3188c4!important;
+  background:linear-gradient(145deg,#173451,#102238)!important;
+  color:#5abaff!important;
+  box-shadow:inset 0 1px 0 #ffffff0b,0 3px 8px #0003!important;
+}
+.top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-label{color:#70c2ff!important}
+</style>
+</head><body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin" style="background:#000;border:1px solid #fff;overflow:hidden"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:3px"></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav bit-icon-nav" aria-label="Navigasi utama">
 <a class="bit-icon-link" href="dashboard.html" aria-label="Market" title="Market"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-7h5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">Market</span></a>
 <a class="bit-icon-link" href="news.html" aria-label="News" title="News"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14H4V5a1 1 0 0 1 1-1ZM8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">News</span></a>
