@@ -907,6 +907,36 @@ header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7
   }
 }
 </style>
+<style id="desktop-unified-container-and-logo-v1">
+/* Match every desktop page to Dashboard container and enforce black/white BIT mark. */
+@media screen and (min-width:1100px){
+  .wrap{
+    width:100%!important;
+    max-width:1680px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    padding:17px 20px 30px!important;
+    box-sizing:border-box!important;
+  }
+  .top.top-stack>.brand>.coin,
+  .top.top-stack .brand .coin{
+    background:#000!important;
+    background-color:#000!important;
+    background-image:none!important;
+    color:#fff!important;
+    border:1px solid #fff!important;
+    box-shadow:none!important;
+  }
+  .top.top-stack>.brand>.coin .coin-desktop,
+  .top.top-stack .brand .coin .coin-desktop{
+    display:inline!important;
+    color:#fff!important;
+    -webkit-text-fill-color:#fff!important;
+    font-weight:900!important;
+  }
+  .top.top-stack>.brand>.coin .coin-mobile{display:none!important}
+}
+</style>
 </head><body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin"><span class="coin-mobile">₿</span><span class="coin-desktop">BIT</span></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
 <a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span class="nav-label">Dashboard</span></a>
