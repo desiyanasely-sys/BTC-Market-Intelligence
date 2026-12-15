@@ -876,7 +876,7 @@ async function captureHistoricalSignalSnapshot(candidate){
  const [k15,k1h,oiRaw,fundRaw]=await Promise.all([
   json(base+"/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=100&endTime="+eventTime),
   json(base+"/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=260&endTime="+eventTime),
-  json(base+"/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=30"),
+  json(base+"/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&startTime="+(eventTime-26*60*60*1000)+"&endTime="+eventTime+"&limit=30"),
   json(base+"/fapi/v1/fundingRate?symbol=BTCUSDT&endTime="+eventTime+"&limit=1000")
  ]);
  const closed15=k15.filter(k=>Number(k[6])<eventTime),closed1h=k1h.filter(k=>Number(k[6])<eventTime);
