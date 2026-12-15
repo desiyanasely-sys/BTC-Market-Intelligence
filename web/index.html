@@ -611,6 +611,139 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 }
 </style>
 
+
+<style id="desktop-pro-terminal-header-fix-v2">
+/* Strong desktop-only header layout override: brand left, all nav items evenly aligned in one row. */
+@media screen and (min-width:1100px){
+  .top.top-stack{
+    display:grid!important;
+    grid-template-columns:minmax(300px,auto) minmax(0,1fr)!important;
+    align-items:center!important;
+    justify-content:stretch!important;
+    column-gap:clamp(16px,2vw,30px)!important;
+    row-gap:0!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:68px!important;
+    padding:10px 0 12px!important;
+  }
+  .top.top-stack>.brand{
+    grid-column:1!important;
+    grid-row:1!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    flex-wrap:nowrap!important;
+    width:max-content!important;
+    max-width:100%!important;
+    min-width:0!important;
+    flex:none!important;
+    gap:9px!important;
+    white-space:nowrap!important;
+  }
+  .top.top-stack>.brand .coin{flex:0 0 40px!important}
+  .top.top-stack>.brand .brand-mark{flex:0 0 auto!important}
+  .top.top-stack>.brand .brand-divider{flex:0 0 1px!important}
+  .top.top-stack>.brand .brand-copy{flex:0 0 auto!important;width:auto!important;min-width:0!important}
+  .top.top-stack>.top-nav{
+    grid-column:2!important;
+    grid-row:1!important;
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    flex-wrap:nowrap!important;
+    gap:clamp(7px,.75vw,13px)!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    flex:none!important;
+    overflow:visible!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn{
+    display:inline-flex!important;
+    flex:0 1 auto!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:5px!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:38px!important;
+    min-height:38px!important;
+    aspect-ratio:auto!important;
+    padding:0!important;
+    margin:0!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn .nav-label{
+    display:inline-block!important;
+    visibility:visible!important;
+    white-space:nowrap!important;
+    font-size:clamp(10px,.78vw,12px)!important;
+    line-height:1!important;
+    font-weight:650!important;
+    letter-spacing:0!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn svg{
+    display:block!important;
+    flex:0 0 17px!important;
+    width:17px!important;
+    height:17px!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn .rules-icon-eight{
+    flex:0 0 auto!important;
+    font-size:20px!important;
+  }
+  .top.top-stack>.top-nav>.news-nav-btn{font-size:12px!important;letter-spacing:0!important}
+  .top.top-stack>.top-nav>.dashboard-nav-btn{color:#55baff!important;position:relative!important}
+  .top.top-stack>.top-nav>.dashboard-nav-btn:after{
+    content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:-8px!important;
+    height:2px!important;border-radius:2px!important;background:#36aaff!important;
+  }
+  .top.top-stack>.top-nav>.cloud-account{
+    display:flex!important;
+    flex:0 0 35px!important;
+    grid-column:auto!important;
+    grid-row:auto!important;
+    width:35px!important;
+    min-width:35px!important;
+    max-width:35px!important;
+    margin:0 0 0 5px!important;
+    padding:0 0 0 10px!important;
+    border-left:1px solid #34465b!important;
+    position:relative!important;
+  }
+  .top.top-stack>.top-nav>.cloud-account .cloud-account-btn{
+    display:grid!important;
+    width:34px!important;
+    min-width:34px!important;
+    height:34px!important;
+    aspect-ratio:1/1!important;
+    padding:0!important;
+    border:1px solid #344b65!important;
+    border-radius:50%!important;
+    background:#14243a!important;
+  }
+  .top.top-stack>.top-nav>.cloud-account .cloud-account-btn svg{width:18px!important;height:18px!important}
+  .top.top-stack>.top-nav>.bot-nav-btn{flex:0 0 auto!important}
+  .top.top-stack>.top-nav>.bot-nav-btn span:first-child{font-size:16px!important}
+}
+@media screen and (min-width:1100px) and (max-width:1240px){
+  .top.top-stack{grid-template-columns:minmax(270px,auto) minmax(0,1fr)!important;column-gap:12px!important}
+  .top.top-stack>.brand .brand-mark{font-size:22px!important}
+  .top.top-stack>.brand .brand-copy strong{font-size:10px!important;letter-spacing:.02em!important}
+  .top.top-stack>.top-nav{gap:5px!important}
+  .top.top-stack>.top-nav>.journal-nav-btn .nav-label{font-size:9px!important}
+}
+</style>
+
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><span class="brand-mark">BIT</span><span class="brand-divider"></span><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
