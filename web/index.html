@@ -991,6 +991,21 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
   .top.top-stack>.top-nav>.journal-nav-btn .nav-label{font-size:11px!important}
 }
 </style>
+<style id="desktop-sticky-header-v1">
+/* Desktop-only sticky navigation; mobile header behavior is unchanged. */
+@media screen and (min-width:1100px){
+  .top.top-stack{
+    position:sticky!important;
+    top:0!important;
+    z-index:1000!important;
+    background:rgba(6,16,27,.96)!important;
+    -webkit-backdrop-filter:blur(14px)!important;
+    backdrop-filter:blur(14px)!important;
+    border-bottom:1px solid rgba(110,145,180,.22)!important;
+    box-shadow:0 8px 22px rgba(0,0,0,.22)!important;
+  }
+}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin"><span class="coin-mobile">₿</span><span class="coin-desktop">BIT</span></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
