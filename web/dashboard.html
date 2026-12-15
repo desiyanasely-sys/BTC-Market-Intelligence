@@ -1938,19 +1938,21 @@ async function cloudSyncNow(persist=false){
  try{
   const remote=await BITAuth.getPortfolio(),remoteTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   const merged=mergeTradesByFreshness(remoteTrades,demoTrades),localIsNewer=hasNewerLocalTrades(remoteTrades,demoTrades);
-  if(persist&&localIsNewer){
+  if(persist){
+   // A user action is authoritative for the manual portfolio snapshot. Persist the
+   // balance even when trade IDs/statuses are unchanged (e.g. fees/funding updates).
    demoTrades=merged;
    const om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
    getSignalJournal().forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
    const observations=[...om.entries()].map(([id,payload])=>({id,payload}));
    await BITAuth.savePortfolio({balance:Number(demoBalance),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
   }else{
-   // A page load/manual refresh is read-only: never write the default $10,000 over D1.
+   // Read-only load: always hydrate the latest authoritative snapshot from D1.
    demoBalance=Number(remote.account?.balance??10000);
    demoTrades=remoteTrades;
   }
   cloudReady=true;cloudLastLoadedAt=Date.now();
-  cloudMsg("Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1."+(persist&&localIsNewer?" Perubahan tersimpan.":""),"Tersinkron");
+  cloudMsg("Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1."+(persist?" Perubahan tersimpan ke D1.":""),"Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){cloudReady=false;cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data Cloudflare tidak diubah.","Error")}
  finally{cloudBusy=false;if(cloudPending&&cloudUser){const shouldPersist=cloudPending;cloudPending=false;cloudTimer=setTimeout(()=>cloudSyncNow(shouldPersist),150)}}
