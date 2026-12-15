@@ -637,6 +637,24 @@ header.top.top-stack .brand .sub{display:block!important;color:var(--muted,#94a7
   .top.top-stack>.top-nav>.journal-nav-btn .nav-label{font-size:9px!important}
 }
 </style>
+<style id="desktop-nav-readable-type-v1">
+/* Improve desktop navigation legibility; mobile styles remain untouched. */
+@media screen and (min-width:1100px){
+  .top.top-stack>.top-nav{gap:clamp(10px,.95vw,17px)!important}
+  .top.top-stack>.top-nav>.journal-nav-btn{gap:6px!important}
+  .top.top-stack>.top-nav>.journal-nav-btn .nav-label{
+    font-size:clamp(12px,.95vw,14px)!important;
+    font-weight:650!important;
+    letter-spacing:.005em!important;
+  }
+  .top.top-stack>.top-nav>.journal-nav-btn svg{width:18px!important;height:18px!important;flex-basis:18px!important}
+  .top.top-stack>.top-nav>.rules-nav-btn .rules-icon-eight{font-size:21px!important}
+}
+@media screen and (min-width:1100px) and (max-width:1240px){
+  .top.top-stack>.top-nav{gap:8px!important}
+  .top.top-stack>.top-nav>.journal-nav-btn .nav-label{font-size:11px!important}
+}
+</style>
 </head><body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin"><span class="coin-mobile">₿</span><span class="coin-desktop">BIT</span></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
 <a class="journal-nav-btn dashboard-nav-btn" href="index.html" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span class="nav-label">Dashboard</span></a>
