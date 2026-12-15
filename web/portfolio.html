@@ -853,8 +853,9 @@ function setAccountSession(session){
  $("cloudSignedIn").style.display=user?"block":"none";
  $("cloudUserLabel").textContent=user?"Masuk sebagai "+user.email:"";
  $("cloudAccountToggle").querySelector("i").classList.toggle("online",!!user);
- accountMessage(user?"Akun aktif. Memuat riwayat Trade Manual…":"Masuk untuk memuat transaksi cloud.",""+(user?"Terhubung":"Belum masuk"));
- if(user)load();
+ accountMessage(user?"Akun aktif. Memuat riwayat Trade Manual…":"Preview ini belum memiliki sesi login dari website lama. Masuk dengan akun Supabase yang sama untuk memuat trade manual.",user?"Terhubung":"Perlu login");
+ if(user){$("cloudSyncBox").classList.remove("open");load();}
+ else{$("cloudSyncBox").classList.add("open");$("cloudAccountToggle").setAttribute("aria-expanded","true");rows=mergeTrades([],localTrades());render();}
 }
 async function initPortfolioAccount(){
  if(!window.supabase){accountMessage("Library Supabase gagal dimuat.","Offline");return}
