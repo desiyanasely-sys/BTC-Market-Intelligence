@@ -10,6 +10,6 @@
  window.BITAuth={
   request,me:()=>request("/auth/me"),signup:(email,password)=>request("/auth/signup","POST",{email,password}),
   login,logout:()=>request("/auth/logout","POST",{}),getPortfolio:()=>request("/portfolio"),getBootstrap:()=>request("/bootstrap"),
-  savePortfolio:data=>request("/portfolio","PUT",data),clearObservations:()=>request("/observations","DELETE")
+  savePortfolio:data=>request("/portfolio","PUT",data),mutatePortfolio:data=>request("/portfolio/mutation","POST",data),clearObservations:()=>request("/observations","DELETE")
  };
 })();
