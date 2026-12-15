@@ -1,9 +1,9 @@
-const UPSTREAM = "https://btc-ai-trader-worker.desiyanasely.workers.dev";
-const PREFIX = "/api/btc-ai-trader";
+const UPSTREAM = "https://btc-market-intelligence.desiyanjuasely.workers.dev";
+const PREFIX = "/api/btc-market-intelligence";
 const ALLOWED = new Set([
-  "/api/paper/state",
-  "/api/market",
-  "/api/ai/settings"
+  "/status",
+  "/events",
+  "/health"
 ]);
 
 export default {
