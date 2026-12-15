@@ -1938,6 +1938,23 @@ $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.si
 $("cloudSyncNow").addEventListener("click",cloudSyncNow);
 $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();cloudSession(null)}catch(e){cloudMsg(e.message,"Error")}});
 cloudInit();renderSignalJournal();
+
+// Restore the dashboard market-data bootstrap after account/auth initialization.
+function startMarketFeeds(){
+ try{initCandleChart()}catch(e){const status=$("candleStatus");if(status)status.textContent="Chart gagal diinisialisasi: "+(e.message||e)}
+ refresh();
+ loadMarketRegime();
+ loadMultiExchangeRatio();
+ loadGlobalLongShortRatio();
+ loadBTCNews();
+ setInterval(refresh,30000);
+ setInterval(loadCandles,30000);
+ setInterval(loadMarketRegime,60000);
+ setInterval(loadMultiExchangeRatio,60000);
+ setInterval(loadGlobalLongShortRatio,60000);
+ setInterval(loadBTCNews,300000);
+}
+startMarketFeeds();
 </script><script>
 (function(){
   const params=new URLSearchParams(location.search);
