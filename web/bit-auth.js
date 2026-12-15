@@ -9,7 +9,7 @@
  async function login(email,password){return request("/auth/login","POST",{email,password})}
  window.BITAuth={
   request,me:()=>request("/auth/me"),signup:(email,password)=>request("/auth/signup","POST",{email,password}),
-  login,logout:()=>request("/auth/logout","POST",{}),getPortfolio:()=>request("/portfolio"),
+  login,logout:()=>request("/auth/logout","POST",{}),getPortfolio:()=>request("/portfolio"),getBootstrap:()=>request("/bootstrap"),
   savePortfolio:data=>request("/portfolio","PUT",data),clearObservations:()=>request("/observations","DELETE")
  };
 })();
