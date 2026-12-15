@@ -1,20 +1,88 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b12">
-<title>Login — BIT Trading Intelligence Platform</title>
-<style>
-:root{color-scheme:dark;--bg:#070b12;--panel:#0d1522;--line:#24354a;--muted:#91a3b9;--text:#f3f7fc;--green:#19d6a0}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% -15%,#18314a 0,transparent 48%),var(--bg);color:var(--text);font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}.card{width:min(440px,calc(100% - 32px));padding:34px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#101c2b,#0b121d);text-align:center}.mark{width:58px;height:58px;margin:0 auto 18px;border:1px solid #fff;border-radius:15px;background:#000;color:#fff;display:grid;place-items:center;overflow:hidden;font-size:19px;font-weight:900;letter-spacing:-1px}.mark img{display:block;width:100%;height:100%;object-fit:contain;transform:scale(2.1)}.brand{font-size:15px;font-weight:850;letter-spacing:.16em}.sub{font-size:9px;color:var(--muted);letter-spacing:.15em;margin-top:5px}h1{font-size:27px;margin:34px 0 10px;letter-spacing:-.04em}.copy{color:#9aacc1;font-size:13px;line-height:1.8;margin:0 0 25px}.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:var(--green);color:#04130f;font-size:12px;font-weight:850;letter-spacing:.07em;text-decoration:none}.back{display:inline-block;margin-top:22px;color:#91a3b9;font-size:11px;text-decoration:none}
-</style>
+<title>Masuk atau Daftar — BIT</title>
 <link rel="icon" type="image/svg+xml" href="./icons/bit-logo.svg">
-<link rel="apple-touch-icon" href="./icons/bit-logo.svg">
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:#0d1725;--line:#2a3d54;--muted:#9aacc1;--text:#f3f7fc;--green:#19d6a0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at 50% -15%,#18314a 0,transparent 48%),var(--bg);color:var(--text);font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.card{width:min(460px,100%);padding:clamp(22px,6vw,34px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#101c2b,#0b121d);text-align:center}
+.mark{width:64px;height:64px;margin:0 auto 14px;border:1px solid #fff;border-radius:15px;background:#000;display:grid;place-items:center;overflow:hidden}
+.mark img{display:block;width:100%;height:100%;object-fit:contain;padding:7px;transform:none!important}
+.brand{font-size:15px;font-weight:850;letter-spacing:.16em}.sub{font-size:9px;color:var(--muted);letter-spacing:.15em;margin-top:5px}
+h1{font-size:26px;margin:25px 0 8px;letter-spacing:-.04em}.copy{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 22px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;margin-bottom:18px;background:#08111d;border:1px solid #26394f;border-radius:11px}
+.tabs button{min-height:42px;border:0;border-radius:8px;background:transparent;color:#a9bad0;font-weight:800;cursor:pointer}
+.tabs button.active{background:#19314a;color:#fff;box-shadow:inset 0 0 0 1px #49617a}
+label{display:block;text-align:left;margin:12px 0 6px;color:#c3d0df;font-size:12px;font-weight:700}
+input{width:100%;height:48px;padding:0 13px;border:1px solid #34506b;border-radius:9px;background:#101e30;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#19d6a0;box-shadow:0 0 0 3px #19d6a022}
+.submit{width:100%;min-height:49px;margin-top:18px;border:0;border-radius:10px;background:var(--green);color:#04130f;font-size:13px;font-weight:900;letter-spacing:.06em;cursor:pointer}
+.message{min-height:22px;margin-top:12px;color:#a9bad0;font-size:12px;line-height:1.5}
+.back{display:inline-block;margin-top:16px;color:#91a3b9;font-size:12px;text-decoration:none}
+@media(max-width:420px){.card{padding:23px 18px}h1{font-size:24px}}
+</style>
 </head>
 <body><main class="card">
-<div class="mark"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:4px"></div><div class="brand">BIT</div><div class="sub">TRADING INTELLIGENCE PLATFORM</div>
-<h1>Welcome back.</h1>
-<p class="copy">Sign in to access your BIT trading environment and synchronize your paper-trading activity.</p>
-<a class="btn" href="./dashboard.html?login=1">CONTINUE TO LOGIN</a>
-<a class="back" href="./index.html">← Back to BIT home</a>
-</main></body></html>
+<div class="mark"><img src="./icons/bit-logo.svg" alt="BIT"></div>
+<div class="brand">BIT</div><div class="sub">TRADING INTELLIGENCE PLATFORM</div>
+<h1 id="heading">Welcome to BIT</h1>
+<p class="copy" id="copy">Masuk atau buat akun untuk mengakses lingkungan paper trading BIT dan menyinkronkan aktivitasmu.</p>
+<div class="tabs" role="tablist" aria-label="Pilih masuk atau daftar">
+<button type="button" class="active" id="tabLogin" aria-selected="true">MASUK</button>
+<button type="button" id="tabSignup" aria-selected="false">BUAT AKUN</button>
+</div>
+<form id="authForm">
+<label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="nama@email.com" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Minimal 8 karakter" required>
+<button class="submit" id="submit" type="submit">MASUK</button>
+</form>
+<div class="message" id="message" role="status" aria-live="polite">Gunakan email dan password akun BIT kamu.</div>
+<a class="back" href="./index.html">← Kembali ke halaman utama BIT</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co";
+const SUPABASE_KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M";
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+let mode="login";
+const $=id=>document.getElementById(id);
+function setMode(next){
+ mode=next;
+ $("tabLogin").classList.toggle("active",mode==="login");
+ $("tabSignup").classList.toggle("active",mode==="signup");
+ $("tabLogin").setAttribute("aria-selected",String(mode==="login"));
+ $("tabSignup").setAttribute("aria-selected",String(mode==="signup"));
+ $("heading").textContent=mode==="login"?"Welcome back.":"Create your BIT account";
+ $("copy").textContent=mode==="login"?"Masuk untuk melanjutkan ke lingkungan trading BIT dan menyinkronkan paper trading kamu.":"Buat akun untuk menyimpan dan menyinkronkan aktivitas paper trading BIT.";
+ $("submit").textContent=mode==="login"?"MASUK":"BUAT AKUN";
+ $("password").autocomplete=mode==="login"?"current-password":"new-password";
+ $("message").textContent=mode==="login"?"Gunakan email dan password akun BIT kamu.":"Password minimal 8 karakter.";
+}
+$("tabLogin").addEventListener("click",()=>setMode("login"));
+$("tabSignup").addEventListener("click",()=>setMode("signup"));
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!client){$("message").textContent="Layanan autentikasi belum termuat. Periksa koneksi lalu coba lagi.";return}
+ const email=$("email").value.trim(),password=$("password").value;
+ $("submit").disabled=true;$("submit").textContent="MEMPROSES…";$("message").textContent="Menghubungkan ke akun BIT…";
+ try{
+  if(mode==="login"){
+   const {error}=await client.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   $("message").textContent="Berhasil masuk. Membuka dashboard…";
+   location.href="./dashboard.html";
+  }else{
+   const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/dashboard.html"}});
+   if(error)throw error;
+   $("message").textContent=data.session?"Akun berhasil dibuat. Membuka dashboard…":"Akun berhasil dibuat. Periksa email untuk konfirmasi sebelum masuk.";
+   if(data.session)setTimeout(()=>location.href="./dashboard.html",900);
+  }
+ }catch(err){$("message").textContent=err.message||"Terjadi kesalahan. Silakan coba lagi."}
+ finally{$("submit").disabled=false;$("submit").textContent=mode==="login"?"MASUK":"BUAT AKUN"}
+});
+</script>
+</body></html>
