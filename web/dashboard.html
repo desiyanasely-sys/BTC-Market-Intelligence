@@ -1948,7 +1948,9 @@ async function cloudSyncNow(persist=false){
    await BITAuth.savePortfolio({balance:Number(demoBalance),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
   }else{
    // Read-only load: always hydrate the latest authoritative snapshot from D1.
-   demoBalance=Number(remote.account?.balance??10000);
+   const storedBalance=Number(remote.account?.balance);
+   if(!Number.isFinite(storedBalance)||storedBalance<0)throw new Error("Saldo Cloudflare tidak valid; tidak memakai saldo default.");
+   demoBalance=storedBalance;
    demoTrades=remoteTrades;
   }
   cloudReady=true;cloudLastLoadedAt=Date.now();
