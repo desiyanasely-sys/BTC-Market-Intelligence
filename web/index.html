@@ -471,6 +471,39 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  .top.top-stack .top-nav{max-width:none!important}
 }
 </style>
+
+<style id="desktop-layout-balance-v1">
+/* Desktop-only layout refinement. Mobile/tablet rules and application logic remain unchanged. */
+@media screen and (min-width:1100px){
+  main.wrap{width:100%;max-width:1920px;padding-left:clamp(20px,2vw,34px);padding-right:clamp(20px,2vw,34px)}
+  .dashgrid{
+    grid-template-columns:minmax(220px,.78fr) minmax(0,2.4fr) minmax(350px,1.15fr);
+    gap:14px;
+  }
+  .dash-left{gap:10px}
+  .dash-left .card{padding:12px 13px}
+  .dash-chart .card{padding:14px}
+  .dash-rules{min-width:0}
+  .rule-terminal{padding:14px}
+  .rule-rows{gap:8px}
+  .rule-line{
+    grid-template-columns:36px minmax(108px,1fr) 14px 62px minmax(66px,.72fr);
+    gap:5px;
+    padding:6px 7px;
+    min-height:42px;
+    font-size:11px;
+  }
+  .rule-factors{gap:7px;font-size:11px}
+  .rule-state{font-size:10px}
+  #btcCandleChart{height:clamp(390px,36vw,560px)}
+}
+@media screen and (min-width:1100px) and (max-width:1240px){
+  .dashgrid{grid-template-columns:220px minmax(0,1fr) 340px;gap:11px}
+  .rule-line{grid-template-columns:34px minmax(100px,1fr) 12px 58px minmax(60px,.7fr);gap:4px;padding-left:6px;padding-right:6px}
+  .rule-factors{gap:4px;font-size:10px}
+}
+</style>
+
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin">₿</div><div><strong>BITCOIN INTELEGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav" aria-label="Navigasi utama">
