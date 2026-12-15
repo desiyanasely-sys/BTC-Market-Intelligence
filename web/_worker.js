@@ -1,5 +1,7 @@
 const UPSTREAM = "https://btc-market-intelligence.desiyanasely.workers.dev";
 const PREFIX = "/api/btc-market-intelligence";
+const USER_API = "https://bit-user-api.desiyanasely.workers.dev";
+const USER_PREFIX = "/api/user";
 const ALLOWED = new Set([
   "/status",
   "/events",
@@ -9,6 +11,22 @@ const ALLOWED = new Set([
 export default {
   async fetch(request, env) {
     const incoming = new URL(request.url);
+
+    if (incoming.pathname === USER_PREFIX || incoming.pathname.startsWith(USER_PREFIX + "/")) {
+      const target = new URL(USER_API);
+      target.pathname = incoming.pathname.slice(USER_PREFIX.length) || "/";
+      target.search = incoming.search;
+      const headers = new Headers(request.headers);
+      headers.delete("host");
+      try {
+        return await fetch(new Request(target.toString(), new Request(request, { headers })));
+      } catch (error) {
+        return new Response(JSON.stringify({ error: "BIT account API proxy failed", detail: String(error && error.message || error) }), {
+          status: 502,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+    }
 
     if (incoming.pathname.startsWith(PREFIX + "/")) {
       if (request.method !== "GET") {
