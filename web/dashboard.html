@@ -1185,6 +1185,10 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 /* Expand the Account touch target on phones; keep the popover interactive. */
 .cloud-account{cursor:pointer;touch-action:manipulation}.cloud-account>.bit-icon-label{cursor:pointer;pointer-events:auto}.cloud-account-btn{pointer-events:auto;touch-action:manipulation}
+/* Force the Account control above adjacent nav hit areas on touch devices. */
+.top-stack>.top-nav>.cloud-account{position:relative!important;z-index:12050!important;pointer-events:auto!important;isolation:isolate!important;min-width:76px!important;flex:0 0 76px!important}
+.top-stack>.top-nav>.cloud-account .cloud-account-btn,.top-stack>.top-nav>.cloud-account .bit-icon-label{pointer-events:auto!important;position:relative!important;z-index:12051!important;cursor:pointer!important;touch-action:manipulation!important}
+.top-stack>.top-nav>.cloud-account #cloudSyncBox{z-index:12060!important;pointer-events:auto!important}
 </style>
 
 
@@ -1949,10 +1953,9 @@ function cloudSession(user){
  if(cloudUser){cloudMsg("Akun Cloudflare aktif. Memuat portofolio…","Terhubung");cloudSyncNow()}
  else cloudMsg("Login diperlukan. Tidak ada data trade yang disimpan di browser.","Perlu login");
 }
-const cloudToggle=$("cloudAccountToggle"),cloudBox=$("cloudSyncBox"),cloudWrap=cloudToggle.closest(".cloud-account");
-// Make the complete Account control (icon and label) a reliable touch target on mobile.
-cloudWrap.addEventListener("click",e=>{if(cloudBox.contains(e.target))return;const open=cloudBox.classList.toggle("open");cloudToggle.setAttribute("aria-expanded",String(open))});
-document.addEventListener("click",e=>{if(!e.target.closest(".cloud-account")){cloudBox.classList.remove("open");cloudToggle.setAttribute("aria-expanded","false")}});
+const cloudToggle=$("cloudAccountToggle"),cloudBox=$("cloudSyncBox");
+// Delegate at document capture phase so mobile taps are not swallowed by nav/layout layers.
+document.addEventListener("click",e=>{const account=e.target.closest?.(".cloud-account");if(account&&account.contains(cloudToggle)){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const open=cloudBox.classList.toggle("open");cloudToggle.setAttribute("aria-expanded",String(open));return}if(!cloudBox.contains(e.target)){cloudBox.classList.remove("open");cloudToggle.setAttribute("aria-expanded","false")}},true);
 async function cloudInit(){try{const d=await BITAuth.me();cloudSession(d.user)}catch{cloudSession(null)}}
 $("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Login berhasil. Memuat portofolio…","Terhubung")}catch(e){cloudMsg(e.message,"Login gagal")}});
 $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Akun berhasil dibuat di Cloudflare.","Terhubung")}catch(e){cloudMsg(e.message,"Gagal daftar")}});
