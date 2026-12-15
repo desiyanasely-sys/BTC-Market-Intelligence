@@ -1997,6 +1997,7 @@ $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.si
 $("cloudSyncNow").addEventListener("click",()=>cloudSyncNow(false));
 $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();cloudSession(null)}catch(e){cloudMsg(e.message,"Error")}});
 cloudInit();renderSignalJournal();
+if(new URLSearchParams(location.search).has("cloudsync")){const cleanUrl=location.pathname;history.replaceState(null,"",cleanUrl)}
 
 // Restore the dashboard market-data bootstrap after account/auth initialization.
 function startMarketFeeds(){
