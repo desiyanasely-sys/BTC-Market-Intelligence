@@ -3,7 +3,7 @@
  async function request(path,method="GET",body){
   const r=await fetch(BASE+path,{method,credentials:"same-origin",cache:"no-store",headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
   let data={};try{data=await r.json()}catch{}
-  if(!r.ok){const e=new Error(data.error||"Permintaan Cloudflare gagal ("+r.status+")");e.status=r.status;e.data=data;throw e}
+  if(!r.ok){const detail=data.detail?" — "+data.detail:"";const e=new Error((data.error||"Permintaan Cloudflare gagal ("+r.status+")")+detail);e.status=r.status;e.data=data;throw e}
   return data;
  }
  let legacyClientPromise=null;
