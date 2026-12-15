@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "49478032500",
+      "timestamp": "2026-12-15T06:18:06.187158+00:00",
+      "snapshot_captured_at": "2026-12-15T06:18:06.187158+00:00",
+      "signal": "SHORT_CONFIRMED",
+      "summary": "BTC ratio=2.3200; price=44398.10; RSI=23.46; volume_ratio=1.25; OI_USD=1410395992; OI_change=1.603569404785017; funding=7.50613615797e-05; long_score=0; short_score=50; signal=SHORT_CONFIRMED; alert_sent=True; btc_price_snapshot=44398.10; mrd=Bearish_kuat; rule_8r=Rule_#6; price24h_pct=-6.747055; oi24h_pct=-7.276723; funding_rate=7.50613615797e-05; snapshot_time=2026-12-15T06:18:06.187158+00:00",
+      "btc_price_snapshot": 44398.10,
+      "mrd": "Bearish kuat",
+      "rule_8r": "Rule #6",
+      "price24h_pct": -6.747055,
+      "oi24h_pct": -7.276723,
+      "funding_rate": 0.0000750613615797,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "49463884863",
       "timestamp": "2026-12-15T04:32:54.448257+00:00",
       "snapshot_captured_at": "2026-12-15T04:32:54.448257+00:00",
