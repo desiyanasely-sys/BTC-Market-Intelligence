@@ -778,56 +778,7 @@ header.top.top-stack .brand>.coin img,
 .top.top-stack>.top-nav.bit-icon-nav>.bit-icon-link.active .bit-icon-label{color:#70c2ff!important}
 </style>
 
-<style id="bit-desktop-navigation-polish-v1">
-@media screen and (min-width:1100px){
-  header.top.top-stack{gap:12px!important;padding:12px 24px 12px!important;}
-  header.top.top-stack>.brand{min-height:46px!important;padding:0 0 2px!important;}
-  header.top.top-stack>.bit-icon-nav{
-    display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;
-    align-items:stretch!important;justify-content:stretch!important;gap:0!important;
-    width:100%!important;max-width:none!important;min-width:0!important;
-    margin:0!important;padding:0!important;overflow:visible!important;
-    border:1px solid #26384b!important;border-radius:12px!important;
-    background:rgba(9,19,31,.72)!important;box-sizing:border-box!important;
-  }
-  header.top.top-stack>.bit-icon-nav>.bit-icon-link{
-    display:flex!important;flex:initial!important;flex-direction:row!important;
-    align-items:center!important;justify-content:center!important;
-    width:100%!important;min-width:0!important;max-width:none!important;
-    min-height:48px!important;margin:0!important;padding:0 10px!important;
-    border:0!important;border-right:1px solid rgba(75,99,125,.25)!important;
-    border-radius:0!important;box-sizing:border-box!important;
-    background:transparent!important;text-align:center!important;
-  }
-  header.top.top-stack>.bit-icon-nav .bit-icon-tile{display:none!important;}
-  header.top.top-stack>.bit-icon-nav .bit-icon-label{
-    display:block!important;margin:0!important;padding:8px 4px!important;
-    color:#cbd5e1!important;font-size:12px!important;line-height:1.2!important;
-    font-weight:700!important;letter-spacing:.045em!important;text-align:center!important;
-    white-space:nowrap!important;
-  }
-  header.top.top-stack>.bit-icon-nav>.bit-icon-link.active{
-    background:rgba(41,133,207,.12)!important;
-    box-shadow:inset 0 -2px 0 #42a5f5!important;
-  }
-  header.top.top-stack>.bit-icon-nav>.bit-icon-link.active .bit-icon-label{color:#65baff!important;}
-  header.top.top-stack>.bit-icon-nav>.cloud-account{
-    display:flex!important;flex:initial!important;flex-direction:row!important;
-    align-items:center!important;justify-content:center!important;
-    width:100%!important;min-width:0!important;max-width:none!important;
-    min-height:48px!important;margin:0!important;padding:0 10px!important;
-    border:0!important;border-left:1px solid rgba(75,99,125,.45)!important;
-    box-sizing:border-box!important;
-  }
-  header.top.top-stack>.bit-icon-nav>.cloud-account>.cloud-account-btn{display:none!important;}
-  header.top.top-stack>.bit-icon-nav>.cloud-account>.bit-icon-label{
-    display:block!important;margin:0!important;padding:8px 4px!important;
-    color:#cbd5e1!important;font-size:12px!important;line-height:1.2!important;
-    font-weight:700!important;letter-spacing:.045em!important;text-align:center!important;
-  }
-  header.top.top-stack>.bit-icon-nav>.cloud-account #cloudSyncBox{grid-column:1/-1;}
-}
-</style>
+
 </head><body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin" style="background:#000;border:1px solid #fff;overflow:hidden"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:3px"></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav bit-icon-nav" aria-label="Navigasi utama">
 <a class="bit-icon-link" href="dashboard.html" aria-label="Market" title="Market"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-7h5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">Market</span></a>
@@ -900,4 +851,54 @@ async function refreshAutoPortfolio(){
  }catch(e){statusEl.textContent="BELUM TERHUBUNG";statusEl.className="negative";document.getElementById("autoEngineMeta").textContent="Worker belum dapat dibaca: "+e.message; }
 }
 refreshAutoPortfolio();setInterval(refreshAutoPortfolio,30000);
-</script></body></html>
+</script><style id="bit-desktop-navigation-polish-v1">
+@media screen and (min-width:1100px){
+  header.top.top-stack{gap:12px!important;padding:12px 24px 12px!important;}
+  header.top.top-stack>.brand{min-height:46px!important;padding:0 0 2px!important;}
+  header.top.top-stack>.bit-icon-nav{
+    display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;
+    align-items:stretch!important;justify-content:stretch!important;gap:0!important;
+    width:100%!important;max-width:none!important;min-width:0!important;
+    margin:0!important;padding:0!important;overflow:visible!important;
+    border:1px solid #26384b!important;border-radius:12px!important;
+    background:rgba(9,19,31,.72)!important;box-sizing:border-box!important;
+  }
+  header.top.top-stack>.bit-icon-nav>.bit-icon-link{
+    display:flex!important;flex:initial!important;flex-direction:row!important;
+    align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    min-height:48px!important;margin:0!important;padding:0 10px!important;
+    border:0!important;border-right:1px solid rgba(75,99,125,.25)!important;
+    border-radius:0!important;box-sizing:border-box!important;
+    background:transparent!important;text-align:center!important;
+  }
+  header.top.top-stack>.bit-icon-nav .bit-icon-tile{display:none!important;}
+  header.top.top-stack>.bit-icon-nav .bit-icon-label{
+    display:block!important;margin:0!important;padding:8px 4px!important;
+    color:#cbd5e1!important;font-size:12px!important;line-height:1.2!important;
+    font-weight:700!important;letter-spacing:.045em!important;text-align:center!important;
+    white-space:nowrap!important;
+  }
+  header.top.top-stack>.bit-icon-nav>.bit-icon-link.active{
+    background:rgba(41,133,207,.12)!important;
+    box-shadow:inset 0 -2px 0 #42a5f5!important;
+  }
+  header.top.top-stack>.bit-icon-nav>.bit-icon-link.active .bit-icon-label{color:#65baff!important;}
+  header.top.top-stack>.bit-icon-nav>.cloud-account{
+    display:flex!important;flex:initial!important;flex-direction:row!important;
+    align-items:center!important;justify-content:center!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    min-height:48px!important;margin:0!important;padding:0 10px!important;
+    border:0!important;border-left:1px solid rgba(75,99,125,.45)!important;
+    box-sizing:border-box!important;
+  }
+  header.top.top-stack>.bit-icon-nav>.cloud-account>.cloud-account-btn{display:none!important;}
+  header.top.top-stack>.bit-icon-nav>.cloud-account>.bit-icon-label{
+    display:block!important;margin:0!important;padding:8px 4px!important;
+    color:#cbd5e1!important;font-size:12px!important;line-height:1.2!important;
+    font-weight:700!important;letter-spacing:.045em!important;text-align:center!important;
+  }
+  header.top.top-stack>.bit-icon-nav>.cloud-account #cloudSyncBox{grid-column:1/-1;}
+}
+</style>
+</body></html>
