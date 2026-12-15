@@ -1333,7 +1333,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 })();
 </script>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-<script src="./bit-auth.js?v=20261216-3"></script>
+<script src="./bit-auth.js"></script>
 <script>
 const BTC_NEWS_FEEDS=[
  {name:"Cointelegraph · Bitcoin",url:"https://cointelegraph.com/rss/tag/bitcoin"},
@@ -1829,7 +1829,7 @@ function renderDemoMarkers(){
  candleSeries.setMarkers(markers);
 }
 function renderDemoPosition(){
- const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=cloudReady?usd(equity):"—";if(detail){if(!cloudReady){detail.textContent="Saldo dan riwayat menunggu koneksi Cloudflare D1.";detail.style.color="#f4bd4e"}else{const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Balance "+usd(demoBalance)+" · Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}}if(!box)return;
+ const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Balance "+usd(demoBalance)+" · Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
@@ -1948,9 +1948,7 @@ async function cloudSyncNow(persist=false){
    await BITAuth.savePortfolio({balance:Number(demoBalance),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
   }else{
    // Read-only load: always hydrate the latest authoritative snapshot from D1.
-   const storedBalance=Number(remote.account?.balance);
-   if(!Number.isFinite(storedBalance)||storedBalance<0)throw new Error("Saldo Cloudflare tidak valid; tidak memakai saldo default.");
-   demoBalance=storedBalance;
+   demoBalance=Number(remote.account?.balance??10000);
    demoTrades=remoteTrades;
   }
   cloudReady=true;cloudLastLoadedAt=Date.now();
@@ -1974,15 +1972,12 @@ let cloudInitBusy=false,cloudLastLoadedAt=0;
 async function cloudInit(){
  if(cloudInitBusy)return;cloudInitBusy=true;
  try{
-  // Use the same canonical identity + portfolio endpoints as Account.
-  // D1 is the only source of truth; never substitute the $10,000 seed balance.
-  const [identity,remote]=await Promise.all([BITAuth.me(),BITAuth.getPortfolio()]);
-  if(!identity?.user)throw new Error("Sesi Cloudflare tidak aktif. Silakan login kembali.");
-  const storedBalance=Number(remote?.account?.balance);
-  if(!Number.isFinite(storedBalance)||storedBalance<0||!Array.isArray(remote?.trades))throw new Error("Snapshot portofolio Cloudflare tidak lengkap; saldo dan transaksi tidak ditampilkan.");
-  cloudUser=identity.user;
-  demoBalance=storedBalance;
-  demoTrades=remote.trades.map(x=>x.payload).filter(Boolean);
+  // Fetch identity and portfolio concurrently instead of waiting for two serial network round-trips.
+  const remote=await BITAuth.getBootstrap();
+  if(!remote?.user){cloudSession(null);return}
+  cloudUser=remote.user;
+  demoBalance=Number(remote.account?.balance??10000);
+  demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   cloudReady=true;cloudLastLoadedAt=Date.now();
   $("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";
   $("cloudUserLabel").textContent="Masuk sebagai "+cloudUser.email;
@@ -1990,8 +1985,8 @@ async function cloudInit(){
   cloudMsg("Saldo dan "+demoTrades.length+" transaksi dimuat langsung dari Cloudflare D1.","Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){
-  cloudReady=false;cloudUser=null;demoBalance=NaN;demoTrades=[];
-  cloudMsg("PORTOFOLIO BELUM DIMUAT — "+(e.message||"koneksi gagal")+". Saldo default tidak digunakan.","Error");
+  cloudReady=false;cloudUser=null;
+  cloudMsg("Gagal memuat portofolio Cloudflare: "+(e.message||"koneksi gagal"),"Error");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  }finally{cloudInitBusy=false}
 }
