@@ -44,46 +44,11 @@ input:focus{border-color:#19d6a0;box-shadow:0 0 0 3px #19d6a022}
 <div class="message" id="message" role="status" aria-live="polite">Gunakan email dan password akun BIT kamu.</div>
 <a class="back" href="./index.html">← Kembali ke halaman utama BIT</a>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./bit-auth.js"></script>
 <script>
-const SUPABASE_URL="https://gqkqjqjnzoxcwliokbxg.supabase.co";
-const SUPABASE_KEY="sb_publishable_4wssenlJDpWp3EgTfEm3nA_NES13D4M";
-const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
-let mode="login";
-const $=id=>document.getElementById(id);
-function setMode(next){
- mode=next;
- $("tabLogin").classList.toggle("active",mode==="login");
- $("tabSignup").classList.toggle("active",mode==="signup");
- $("tabLogin").setAttribute("aria-selected",String(mode==="login"));
- $("tabSignup").setAttribute("aria-selected",String(mode==="signup"));
- $("heading").textContent=mode==="login"?"Welcome back.":"Create your BIT account";
- $("copy").textContent=mode==="login"?"Masuk untuk melanjutkan ke lingkungan trading BIT dan menyinkronkan paper trading kamu.":"Buat akun untuk menyimpan dan menyinkronkan aktivitas paper trading BIT.";
- $("submit").textContent=mode==="login"?"MASUK":"BUAT AKUN";
- $("password").autocomplete=mode==="login"?"current-password":"new-password";
- $("message").textContent=mode==="login"?"Gunakan email dan password akun BIT kamu.":"Password minimal 8 karakter.";
-}
-$("tabLogin").addEventListener("click",()=>setMode("login"));
-$("tabSignup").addEventListener("click",()=>setMode("signup"));
-$("authForm").addEventListener("submit",async e=>{
- e.preventDefault();
- if(!client){$("message").textContent="Layanan autentikasi belum termuat. Periksa koneksi lalu coba lagi.";return}
- const email=$("email").value.trim(),password=$("password").value;
- $("submit").disabled=true;$("submit").textContent="MEMPROSES…";$("message").textContent="Menghubungkan ke akun BIT…";
- try{
-  if(mode==="login"){
-   const {error}=await client.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   $("message").textContent="Berhasil masuk. Membuka dashboard…";
-   location.href="./dashboard.html";
-  }else{
-   const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/dashboard.html"}});
-   if(error)throw error;
-   $("message").textContent=data.session?"Akun berhasil dibuat. Membuka dashboard…":"Akun berhasil dibuat. Periksa email untuk konfirmasi sebelum masuk.";
-   if(data.session)setTimeout(()=>location.href="./dashboard.html",900);
-  }
- }catch(err){$("message").textContent=err.message||"Terjadi kesalahan. Silakan coba lagi."}
- finally{$("submit").disabled=false;$("submit").textContent=mode==="login"?"MASUK":"BUAT AKUN"}
-});
+let mode="login";const $=id=>document.getElementById(id);
+function setMode(next){mode=next;$("tabLogin").classList.toggle("active",mode==="login");$("tabSignup").classList.toggle("active",mode==="signup");$("tabLogin").setAttribute("aria-selected",String(mode==="login"));$("tabSignup").setAttribute("aria-selected",String(mode==="signup"));$("heading").textContent=mode==="login"?"Welcome back.":"Create your BIT account";$("copy").textContent=mode==="login"?"Masuk untuk melanjutkan ke lingkungan trading BIT dan menyinkronkan paper trading kamu.":"Buat akun untuk menyimpan dan menyinkronkan aktivitas paper trading BIT."; $("submit").textContent=mode==="login"?"MASUK":"BUAT AKUN";$("password").autocomplete=mode==="login"?"current-password":"new-password";$("message").textContent=mode==="login"?"Login menggunakan Cloudflare. Akun Supabase lama akan dimigrasikan otomatis saat login pertama.":"Akun baru disimpan di Cloudflare D1."}
+$("tabLogin").addEventListener("click",()=>setMode("login"));$("tabSignup").addEventListener("click",()=>setMode("signup"));
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("email").value.trim(),password=$("password").value;$("submit").disabled=true;$("submit").textContent="MEMPROSES…";$("message").textContent="Menghubungkan ke Cloudflare…";try{if(mode==="login"){await BITAuth.login(email,password);$("message").textContent="Berhasil masuk. Membuka dashboard…"}else{await BITAuth.signup(email,password);$("message").textContent="Akun Cloudflare berhasil dibuat. Membuka dashboard…"}location.href="./dashboard.html"}catch(err){$("message").textContent=err.message||"Terjadi kesalahan. Silakan coba lagi."}finally{$("submit").disabled=false;$("submit").textContent=mode==="login"?"MASUK":"BUAT AKUN"}});
 </script>
 </body></html>
