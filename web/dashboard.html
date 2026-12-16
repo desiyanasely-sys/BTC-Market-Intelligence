@@ -1788,7 +1788,7 @@ function applyPaperServerSnapshot(data){
  demoBalance=balance;demoPortfolioVersion=version;demoTrades=data.trades.map(row=>row?.payload).filter(Boolean);
  cloudUser=data.user||cloudUser;cloudReady=true;cloudLastLoadedAt=Date.now();setManualEntryGate(true);
  cloudMsg("Transaksi dikonfirmasi server · saldo "+usd(demoBalance)+" · "+demoTrades.length+" trade di Cloudflare D1.","Tersinkron");
- renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
+ renderDemoPosition();renderDemoJournal();renderDemoMarkers();
 }
 async function confirmDemoPosition(){
  const reason=$("demoReason").value.trim(),margin=Number($("demoSize").value),side=demoPendingSide,sizing=calculateDemoSizing(side),leverage=Number($("demoLeverage").value),free=getAvailableDemoMargin();
@@ -1871,7 +1871,7 @@ async function cloudSyncNow(){
   cloudReady=true;cloudLastLoadedAt=Date.now();
   setManualEntryGate(true);
   cloudMsg("Portofolio baru tersinkron · saldo "+usd(demoBalance)+" · "+demoTrades.length+" trade dari Cloudflare D1.","Tersinkron");
-  renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
+  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  }catch(e){
   cloudReady=false;
   setManualEntryGate(false,"Saldo belum terverifikasi. Login ulang agar Portofolio Manual Cloudflare tersambung.");
@@ -1910,7 +1910,7 @@ async function cloudInit(force=false){
   $("cloudUserLabel").textContent="Masuk sebagai "+cloudUser.email;
   const accountDot=$("cloudAccountDot");if(accountDot)accountDot.classList.add("online");
   cloudMsg("Saldo dan "+demoTrades.length+" transaksi dimuat langsung dari Cloudflare D1.","Tersinkron");
-  renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
+  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  }catch(e){
   cloudReady=false;cloudUser=null;cloudStatusMessage=e.status===401?"Sesi Portofolio Manual belum aktif di browser ini. Silakan login melalui tombol di bawah.":"Gagal membaca saldo dari Cloudflare D1: "+(e.message||"koneksi gagal");setManualEntryGate(false,cloudStatusMessage);
   cloudMsg(cloudStatusMessage,"Error");
@@ -1931,7 +1931,7 @@ const manualLoginLink=document.createElement("a");manualLoginLink.href="./login.
 // must remain independent from authentication and the manual paper portfolio.
 startMarketFeeds();
 cloudInit();
-try { renderSignalJournal(); } catch (error) { console.error("[BITRADE] renderSignalJournal", error); }
+// No signal-journal renderer is defined on this Dashboard.
 // Safari may restore this page from the back-forward cache after the user logs in
 // on login.html. Revalidate the dedicated manual session on that restored page.
 window.addEventListener("pageshow",()=>{
