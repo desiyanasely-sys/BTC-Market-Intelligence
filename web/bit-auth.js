@@ -12,8 +12,9 @@
   if(!force&&bootstrapFlight)return bootstrapFlight;
   bootstrapFlight=request("/bootstrap").then(data=>{
    const balance=Number(data?.account?.balance);
-   if(!data?.user?.id||!Number.isFinite(balance)||balance<0||!Array.isArray(data?.trades)||!Array.isArray(data?.observations))throw new Error("Snapshot akun Cloudflare tidak lengkap; saldo tidak boleh diganti dengan nilai awal.");
-   return Object.freeze({...data,account:{...data.account,balance}});
+   const version=Number(data?.account?.version);
+   if(!data?.user?.id||!Number.isFinite(balance)||balance<0||!Number.isSafeInteger(version)||version<0||!Array.isArray(data?.trades))throw new Error("Snapshot Portofolio Manual Cloudflare tidak lengkap; saldo awal tidak akan dibuat di browser.");
+   return Object.freeze({...data,account:{...data.account,balance,version}});
   }).finally(()=>{bootstrapFlight=null});
   return bootstrapFlight;
  }
@@ -24,9 +25,7 @@
   request,bootstrap, getBootstrap:bootstrap,
   me:()=>request("/auth/me"),
   login,signup,logout,
-  getPortfolio:async()=>{const d=await bootstrap(true);return {ok:true,account:d.account,trades:d.trades,observations:d.observations}},
-  savePortfolio:data=>request("/portfolio","PUT",data),
-  mutatePortfolio:data=>request("/portfolio/mutation","POST",data),
-  clearObservations:()=>request("/observations","DELETE")
+  getPortfolio:async()=>{const d=await bootstrap(true);return {ok:true,account:d.account,trades:d.trades,ledger:d.ledger||[]}},
+  mutatePortfolio:data=>request("/portfolio/mutation","POST",data)
  });
 })();
