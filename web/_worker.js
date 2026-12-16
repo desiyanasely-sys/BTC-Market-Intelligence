@@ -64,6 +64,10 @@ export default {
         okxPath = "/api/v5/rubik/stat/contracts/open-interest-history";
         query.set("period", "1H");
         query.set("limit", String(limit));
+      } else if (upstreamPath === "/futures/data/globalLongShortAccountRatio") {
+        okxPath = "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract";
+        query.set("period", "1H");
+        query.set("limit", "1");
       } else if (upstreamPath === "/fapi/v1/klines") {
         okxPath = "/api/v5/market/candles";
         const interval = params.get("interval") || "15m";
@@ -125,6 +129,25 @@ export default {
             sumOpenInterestValue: x.oiUsd,
             timestamp: Number(x.ts)
           })).filter(x => Number.isFinite(x.timestamp)).reverse();
+        } else if (upstreamPath === "/futures/data/globalLongShortAccountRatio") {
+          const row = rows[0];
+          if (row) {
+            // OKX returns the contract long/short ratio, not separate account percentages.
+            // Derive normalized shares for the existing dashboard response contract.
+            const values = Array.isArray(row)
+              ? { timestamp: row[0], longShortRatio: row[1] }
+              : row;
+            const ratio = Number(values.longShortRatio);
+            if (Number.isFinite(ratio) && ratio > 0) {
+              result = [{
+                symbol: "BTCUSDT",
+                longShortRatio: String(ratio),
+                longAccount: String(ratio / (1 + ratio)),
+                shortAccount: String(1 / (1 + ratio)),
+                timestamp: Number(values.ts || values.timestamp || Date.now())
+              }];
+            }
+          }
         } else if (upstreamPath === "/fapi/v1/klines") {
           const interval = params.get("interval") || "15m";
           const ms = { "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[interval] || 900000;
