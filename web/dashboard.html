@@ -1446,9 +1446,14 @@ async function loadCandles(){
  if(candleRefreshBusy)return;candleRefreshBusy=true;
  try{
   const interval=({"5m":"5m","15m":"15m","1h":"1h","4h":"4h","1d":"1d"}[candleInterval]||"5m");
-  const rows=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+interval+"&limit=240");
-  if(!Array.isArray(rows)||!rows.length)throw new Error("Data candle Binance kosong");
-  const ordered=rows;
+  let ordered=[],source="Binance USDⓈ-M Futures";
+  try{
+   ordered=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+interval+"&limit=240");
+   if(!Array.isArray(ordered)||!ordered.length)throw new Error("Data candle Binance kosong");
+  }catch(binanceError){
+   ordered=await getBybitKlines(interval,240);
+   source="Bybit Linear Futures · fallback (Binance: "+binanceError.message+")";
+  }
   renderRSIDivergence(ordered,candleInterval);
   const candles=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
   const volumes=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),value:Number(k[5]),color:Number(k[4])>=Number(k[1])?"#22c58b":"#fb7185"})).filter(v=>Number.isFinite(v.value)&&v.value>=0);
@@ -1457,9 +1462,9 @@ async function loadCandles(){
    const last=candles[candles.length-1];renderDemoMarkers();demoCandleTime=last.time;demoLivePrice=last.close;
    $("candlePrice").textContent="Harga terakhir: "+money(last.close);
    $("candleTime").textContent="Candle terakhir: "+new Date(last.time*1000).toLocaleString("id-ID");
-   $("candleStatus").textContent="Live · Binance USDⓈ-M Futures · "+candleInterval.toUpperCase();
+   $("candleStatus").textContent="Live · "+source+" · "+candleInterval.toUpperCase();
   }
- }catch(e){$("candleStatus").textContent="Feed candle Binance gagal: "+e.message}
+ }catch(e){$("candleStatus").textContent="Feed candle gagal dari Binance dan Bybit: "+e.message}
  finally{candleRefreshBusy=false}
 }
 
@@ -1490,7 +1495,21 @@ function updateMarketSummary(change,oiChange,fund){
  if($("marketAnimal"))$("marketAnimal").textContent=animal;
 }
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
-async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch("/api/market"+path,{cache:"no-store",credentials:"same-origin",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status+" dari proxy market Cloudflare");return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses Binance melalui Cloudflare":e.message||"Gagal mengakses feed Binance")}finally{clearTimeout(timer)}}
+async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch("/api/market"+path,{cache:"no-store",credentials:"same-origin",signal:controller.signal});if(!r.ok){const detail=(await r.text()).slice(0,180);throw new Error("HTTP "+r.status+" dari proxy market Cloudflare"+(detail?" · "+detail:""))}return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses feed market Cloudflare":e.message||"Gagal mengakses feed market")}finally{clearTimeout(timer)}}
+async function getBybitKlines(interval,limit=240){
+ const map={"5m":"5","15m":"15","1h":"60","4h":"240","1d":"D"};
+ const period=map[interval]||"15";
+ const url="/api/market/bybit/v5/market/kline?category=linear&symbol=BTCUSDT&interval="+period+"&limit="+limit;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const r=await fetch(url,{cache:"no-store",credentials:"same-origin",signal:controller.signal});
+  if(!r.ok)throw new Error("Bybit HTTP "+r.status+" melalui proxy Cloudflare");
+  const body=await r.json(),list=body?.result?.list;
+  if(body?.retCode!==0||!Array.isArray(list)||!list.length)throw new Error(body?.retMsg||"Data candle Bybit kosong");
+  return list.slice().reverse().map(k=>[Number(k[0]),String(k[1]),String(k[2]),String(k[3]),String(k[4]),String(k[5]),Number(k[0])+({5:300000,15:900000,60:3600000,240:14400000,D:86400000}[period]||900000)-1,String(k[6])]);
+ }catch(e){throw new Error(e.name==="AbortError"?"Timeout mengambil candle Bybit":e.message||"Gagal mengambil candle Bybit")}
+ finally{clearTimeout(timer)}
+}
 function regimeEMA(values,period){
  if(values.length<period)return null;
  const alpha=2/(period+1);let value=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
