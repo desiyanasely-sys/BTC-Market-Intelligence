@@ -15,6 +15,9 @@ const BYBIT_MARKET_PATHS = new Set([
   "/v5/market/account-ratio",
   "/v5/market/kline"
 ]);
+const OKX_MARKET_PATHS = new Set([
+  "/api/v5/market/candles"
+]);
 const USER_PREFIX = "/api/user";
 const ALLOWED = new Set([
   "/status",
@@ -49,9 +52,15 @@ export default {
         const bybitPath = upstreamPath.slice("/bybit".length);
         if (BYBIT_MARKET_PATHS.has(bybitPath)) upstreamBase = "https://api.bybit.com";
       }
+      if (upstreamPath.startsWith("/okx/")) {
+        const okxPath = upstreamPath.slice("/okx".length);
+        if (OKX_MARKET_PATHS.has(okxPath)) upstreamBase = "https://www.okx.com";
+      }
       const resolvedPath = upstreamPath.startsWith("/bybit/")
         ? upstreamPath.slice("/bybit".length)
-        : upstreamPath;
+        : upstreamPath.startsWith("/okx/")
+          ? upstreamPath.slice("/okx".length)
+          : upstreamPath;
 
       if (!upstreamBase) {
         return new Response(JSON.stringify({ error: "Market endpoint not allowed" }), {
