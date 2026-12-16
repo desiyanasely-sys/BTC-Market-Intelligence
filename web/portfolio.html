@@ -781,6 +781,157 @@ header.top.top-stack .brand>.coin img,
 
 <link rel="stylesheet" href="./bit-navigation.css?v=1">
 <link rel="manifest" href="./manifest.webmanifest">
+<style id="auto-trade-portfolio-layout-only">
+/* Auto Trade portfolio presentation only. No engine, event, or data logic is changed. */
+section.portfolio-compare:has(> #autoTradeEvents){
+ display:block!important;
+ width:100%!important;
+ min-width:0!important;
+ margin:16px 0 20px!important;
+ padding:18px!important;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>h2{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ margin:0 0 16px!important;
+ padding:0 0 13px;
+ border-bottom:1px solid #2a4058;
+ font-size:18px!important;
+ line-height:1.35;
+ letter-spacing:.01em;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis{
+ display:grid!important;
+ width:100%;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:10px!important;
+ margin:0!important;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis>.compare-kpi{
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ min-height:84px;
+ padding:13px 14px!important;
+ border:1px solid #304963!important;
+ border-radius:12px!important;
+ background:linear-gradient(145deg,#102238,#0a1828)!important;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis>.compare-kpi small{
+ font-size:10px!important;
+ line-height:1.4;
+ letter-spacing:.075em;
+ color:#9fb2c9!important;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis>.compare-kpi strong{
+ margin-top:7px!important;
+ font-size:clamp(17px,1.55vw,21px)!important;
+ line-height:1.25;
+ font-weight:800;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>.compare-note{
+ display:block;
+ width:100%;
+ margin:13px 0 0!important;
+ padding:11px 13px;
+ border:1px solid #263e57;
+ border-radius:10px;
+ background:#0a1726;
+ color:#a8bad0!important;
+ font-size:11px!important;
+ line-height:1.6!important;
+ overflow-wrap:anywhere;
+}
+section.portfolio-compare:has(> #autoTradeEvents)>#autoTradeEvents{
+ display:block;
+ width:100%;
+ max-width:100%;
+ margin:17px 0 0!important;
+}
+#autoTradeEvents>.small{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:0 0 9px!important;
+ color:#e2edf9!important;
+ font-size:12px!important;
+ line-height:1.5;
+}
+#autoTradeEvents>.small:before{
+ content:"";
+ display:inline-block;
+ flex:0 0 7px;
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:#26d69a;
+ box-shadow:0 0 8px #26d69a88;
+}
+#autoTradeEvents>.trade{
+ display:block;
+ width:100%;
+ margin:8px 0 0!important;
+ padding:12px 14px!important;
+ border:1px solid #273e57!important;
+ border-radius:10px;
+ background:linear-gradient(110deg,#0c1b2b,#0a1624);
+}
+#autoTradeEvents>.trade:last-child{border-bottom:1px solid #273e57!important}
+#autoTradeEvents>.trade .tradehead{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:7px 14px;
+}
+#autoTradeEvents>.trade .tradehead b{
+ color:#e5eef9;
+ font-size:11px;
+ line-height:1.5;
+ letter-spacing:.025em;
+}
+#autoTradeEvents>.trade .tradehead .meta{
+ margin:0!important;
+ color:#8fa5be;
+ font-size:10px!important;
+ white-space:nowrap;
+}
+#autoTradeEvents>.trade>.meta{
+ margin-top:6px!important;
+ color:#a8bad0;
+ font-size:11px!important;
+ line-height:1.55;
+ overflow-wrap:anywhere;
+}
+#autoTradeEvents>.empty{
+ width:100%;
+ margin-top:8px;
+ padding:22px 14px;
+ border-radius:11px;
+ background:#0a1726;
+}
+@media(max-width:760px){
+ section.portfolio-compare:has(> #autoTradeEvents){padding:14px!important}
+ section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+ }
+ section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis>.compare-kpi{
+  min-height:78px;
+  padding:11px!important;
+ }
+ section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis>.compare-kpi strong{
+  font-size:16px!important;
+ }
+ #autoTradeEvents>.trade{padding:11px!important}
+}
+@media(max-width:370px){
+ section.portfolio-compare:has(> #autoTradeEvents)>.compare-kpis{
+  grid-template-columns:1fr!important;
+ }
+}
+</style>
 </head><body><main class="wrap"><header class="top top-stack"><div class="brand"><div class="coin" style="background:#000;border:1px solid #fff;overflow:hidden"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:3px"></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav bit-icon-nav" aria-label="Navigasi utama">
 <a class="bit-icon-link" href="dashboard.html" aria-label="Market" title="Market"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-7h5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">Market</span></a>
 <a class="bit-icon-link" href="news.html" aria-label="News" title="News"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14H4V5a1 1 0 0 1 1-1ZM8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">News</span></a>
