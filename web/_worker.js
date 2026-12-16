@@ -14,7 +14,7 @@ export default {
 
     // Keep the canonical apex host so the manual session cookie is shared
     // consistently by login and dashboard navigation.
-    if (incoming.hostname === "www.bitrade.store") {
+    if (incoming.hostname === "www.bitrade.store" && !incoming.pathname.startsWith("/api/")) {
       const canonical = new URL(request.url);
       canonical.hostname = "bitrade.store";
       return Response.redirect(canonical.toString(), 308);
