@@ -1617,6 +1617,45 @@ function drawChart(points){
  const time=t=>new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Perbandingan indeks harga BTC dan Open Interest Binance"><rect x="'+L+'" y="'+T+'" width="'+iw+'" height="'+ih+'" fill="none" stroke="#263b52"/>'+grid+'<path d="'+path("price")+'" fill="none" stroke="#60a5fa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path("oi")+'" fill="none" stroke="#22c58b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><text x="'+L+'" y="'+(H-8)+'" fill="#91a7c0" font-size="10">'+time(rows[0].t)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" fill="#91a7c0" font-size="10">'+time(rows[rows.length-1].t)+'</text></svg>';
 }
+const RULE_8_MAP={"up|up|positive":["Rule 1","LONG eligible (konfirmasi tetap dicatat)"],"up|up|negative":["Rule 2","LONG eligible (konfirmasi tetap dicatat)"],"up|down|positive":["Rule 3","Tidak entry langsung · hindari mengejar LONG"],"up|down|negative":["Rule 4","Tidak entry langsung · tunggu konfirmasi"],"down|down|negative":["Rule 5","Tidak entry langsung · hindari mengejar SHORT"],"down|down|positive":["Rule 6","SHORT candidate · menunggu konfirmasi teknikal"],"down|up|negative":["Rule 7","SHORT eligible (waspadai short squeeze)"],"down|up|positive":["Rule 8","SHORT eligible"]};
+function applyRuleHighlightFromMarketSummary(){
+ const terminal=$("ruleTerminal");
+ if(!terminal)return null;
+ const priceText=String($("marketPriceChip")?.textContent||"");
+ const oiText=String($("marketOiChip")?.textContent||"");
+ const fundingText=String($("marketFundingChip")?.textContent||"");
+ const p=priceText.includes("Naik")?"up":priceText.includes("Turun")?"down":null;
+ const o=oiText.includes("Naik")?"up":oiText.includes("Turun")?"down":null;
+ const f=fundingText.includes("Positif")?"positive":fundingText.includes("Negatif")?"negative":null;
+ const match=p&&o&&f?RULE_8_MAP[p+"|"+o+"|"+f]:null;
+ const activeRule=match?Number(match[0].replace("Rule ","")):null;
+ terminal.querySelectorAll(".rule-line").forEach((row,index)=>{
+  const active=activeRule===index+1;
+  row.classList.toggle("rule-current",active);
+  if(active){
+   row.setAttribute("data-market-current","true");
+   row.setAttribute("aria-current","true");
+   row.title="Kondisi pasar saat ini terdeteksi dari Kondisi Pasar Ringkas · Rule #"+(index+1);
+  }else{
+   row.removeAttribute("data-market-current");
+   row.removeAttribute("aria-current");
+   row.removeAttribute("title");
+  }
+  const state=row.querySelector(".rule-state");
+  if(!state)return;
+  state.setAttribute("aria-label",active?"Rule #"+(index+1)+" aktif menurut Harga, Open Interest, dan Funding":"Status rule");
+  let led=state.querySelector(".rule-live-led");
+  if(active&&!led){
+   led=document.createElement("i");
+   led.className="rule-live-led";
+   led.setAttribute("aria-label","Kondisi pasar saat ini");
+   state.appendChild(led);
+  }else if(!active&&led){
+   led.remove();
+  }
+ });
+ return activeRule;
+}
 function updateMarketSummary(change,oiChange,fund){
  const p=change>0?"Naik":change<0?"Turun":"Datar";
  const o=oiChange===null?"Belum ada":oiChange>0?"Naik":oiChange<0?"Turun":"Datar";
@@ -1633,6 +1672,8 @@ function updateMarketSummary(change,oiChange,fund){
  const box=$("marketBias");if(box){box.style.borderColor=color==="bull"?"#176348":color==="bear"?"#713344":"#45566b";box.style.background=color==="bull"?"#0b241f":color==="bear"?"#2a1420":"#152131";box.style.color=color==="bull"?"#42e7a7":color==="bear"?"#ff9bab":"#c3d0df"}
  if($("marketBiasText"))$("marketBiasText").textContent=bias;
  if($("marketAnimal"))$("marketAnimal").textContent=animal;
+ // The live-rule light reads the exact labels displayed by this summary card.
+ applyRuleHighlightFromMarketSummary();
 }
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
 async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch("/api/market"+path,{cache:"no-store",credentials:"same-origin",signal:controller.signal});if(!r.ok){const detail=(await r.text()).slice(0,180);throw new Error("HTTP "+r.status+" dari proxy market Cloudflare"+(detail?" · "+detail:""))}return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses feed market Cloudflare":e.message||"Gagal mengakses feed market")}finally{clearTimeout(timer)}}
@@ -1717,12 +1758,12 @@ async function refresh(){
   if(ticker&&Array.isArray(oiHistory)&&oiHistory.length>1&&Number.isFinite(fund)&&Number.isFinite(change)&&Number.isFinite(oiPct)){
    updateMarketSummary(change,oiPct,fund);
    const pDir=change>0?"up":change<0?"down":"flat",oDir=oiPct>0?"up":oiPct<0?"down":"flat",fDir=fund>0?"positive":fund<0?"negative":"neutral";
-   const ruleMap={"up|up|positive":["Rule 1","LONG eligible (konfirmasi tetap dicatat)"],"up|up|negative":["Rule 2","LONG eligible (konfirmasi tetap dicatat)"],"up|down|positive":["Rule 3","Tidak entry langsung · hindari mengejar LONG"],"up|down|negative":["Rule 4","Tidak entry langsung · tunggu konfirmasi"],"down|down|negative":["Rule 5","Tidak entry langsung · hindari mengejar SHORT"],"down|down|positive":["Rule 6","SHORT candidate · menunggu konfirmasi teknikal"],"down|up|negative":["Rule 7","SHORT eligible (waspadai short squeeze)"],"down|up|positive":["Rule 8","SHORT eligible"]};
-   const match=ruleMap[pDir+"|"+oDir+"|"+fDir];
+   
+   const match=RULE_8_MAP[pDir+"|"+oDir+"|"+fDir];
    $("comboState").textContent=match?match[0]+" · "+match[1]:"Belum terklasifikasi (data datar/netral/tidak lengkap)";
    const currentRule=match?Number(match[0].replace("Rule ","")):null;currentRuleNumber=currentRule;renderRuleRegimeGuard();
    if(currentRule)recordSignalTransition(currentRule,change,oiPct,fund,demoLivePrice||Number(ticker.lastPrice));
-   document.querySelectorAll("#ruleTerminal .rule-line").forEach((row,index)=>{const active=currentRule===index+1;row.classList.toggle("rule-current",active);if(active){row.setAttribute("data-market-current","true");row.setAttribute("aria-current","true");row.title="Kondisi pasar saat ini terdeteksi oleh Rule "+(index+1)}else{row.removeAttribute("data-market-current");row.removeAttribute("aria-current");row.removeAttribute("title")}const state=row.querySelector(".rule-state");if(state){state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule");const led=state.querySelector(".rule-live-led");if(active&&!led){const dot=document.createElement("i");dot.className="rule-live-led";dot.setAttribute("aria-label","Market sekarang");state.appendChild(dot)}else if(!active&&led)led.remove()}});
+   
   }else{$("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis Binance yang lengkap.";currentRuleNumber=null;document.querySelectorAll("#ruleTerminal .rule-line").forEach(row=>{row.classList.remove("rule-current");row.removeAttribute("data-market-current");row.removeAttribute("aria-current");row.removeAttribute("title");const led=row.querySelector(".rule-live-led");if(led)led.remove()});renderRuleRegimeGuard()}
   if(Array.isArray(klines)&&historyRows.length){
     const matched=klines.map(k=>{const t=Number(k[0]);let nearest=null,diff=Infinity;for(const item of historyRows){const delta=Math.abs(Number(item.timestamp)-t);if(delta<diff){diff=delta;nearest=item}}return {t,price:Number(k[4]),oi:nearest&&diff<=90*60*1000?Number(nearest.sumOpenInterest):null}}).filter(x=>x.oi>0&&x.price>0);
