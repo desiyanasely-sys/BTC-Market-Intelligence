@@ -1858,7 +1858,7 @@ function renderDemoPosition(){
  if(manualBalanceEl)manualBalanceEl.textContent=cloudReady?usd(demoBalance):"—";
  if(manualMetaEl)manualMetaEl.textContent=cloudReady?"Saldo terakhir terverifikasi dari Portofolio Manual · Cloudflare D1 · "+(cloudUser?.email||"akun aktif"):"Belum login / saldo belum terverifikasi. Data Auto Trade tidak digunakan.";
 
- const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");if(!cloudReady){if(bal)bal.textContent="—";if(detail){detail.textContent="Login Portofolio Manual diperlukan untuk memuat saldo virtual terakhir.";detail.style.color="#9aadc3"}if(box)box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Saldo belum terhubung. Login melalui jalur Portofolio Manual untuk memuat saldo dan posisi terakhir.</div>';return}const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(equity);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Balance "+usd(demoBalance)+" · Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
+ const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");if(!cloudReady){if(bal)bal.textContent="—";if(detail){detail.textContent="Login Portofolio Manual diperlukan untuk memuat saldo virtual terakhir.";detail.style.color="#9aadc3"}if(box)box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Saldo belum terhubung. Login melalui jalur Portofolio Manual untuk memuat saldo dan posisi terakhir.</div>';return}const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(demoBalance);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Equity "+usd(equity)+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
@@ -1965,23 +1965,22 @@ async function cloudSyncNow(persist=false){
  if(!cloudUser)return;if(cloudBusy){cloudPending=cloudPending||persist;return}
  cloudBusy=true;cloudPending=false;cloudMsg(persist?"Menyimpan perubahan portofolio ke Cloudflare D1…":"Memuat saldo dan transaksi dari Cloudflare D1…",persist?"Sync":"Memuat");
  try{
-  const remote=await BITAuth.bootstrap(true),remoteTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
-  const merged=mergeTradesByFreshness(remoteTrades,demoTrades),localIsNewer=hasNewerLocalTrades(remoteTrades,demoTrades);
+  const remote=await BITAuth.bootstrap(true);
   if(persist){
-   // A user action is authoritative for the manual portfolio snapshot. Persist the
-   // balance even when trade IDs/statuses are unchanged (e.g. fees/funding updates).
-   demoTrades=merged;
+   // Background signal-journal sync must never overwrite the authoritative
+   // manual balance or trade rows with a stale snapshot from this browser tab.
    const om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
    getSignalJournal().forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
    const observations=[...om.entries()].map(([id,payload])=>({id,payload}));
-   await BITAuth.savePortfolio({balance:Number(demoBalance),trades:demoTrades.map(t=>({id:String(t.id),payload:t})),observations});
+   // The API accepts an observations-only snapshot when balance is omitted.
+   await BITAuth.savePortfolio({trades:[],observations});
   }else{
    // Read-only load: always hydrate the latest authoritative snapshot from D1.
    demoBalance=Number(remote.account.balance);if(!Number.isFinite(demoBalance)||demoBalance<0)throw new Error("Saldo D1 tidak valid.");
-   demoTrades=remoteTrades;
+   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   }
   cloudReady=true;cloudLastLoadedAt=Date.now();
-  setManualEntryGate(true);cloudMsg("Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1."+(persist?" Perubahan tersimpan ke D1.":""),"Tersinkron");
+  setManualEntryGate(true);cloudMsg(persist?"Jurnal sinyal disimpan ke D1. Saldo dan trade manual tidak diubah.":"Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1.","Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){cloudReady=false;setManualEntryGate(false,"Saldo belum terverifikasi. Entry dikunci sampai koneksi D1 pulih.");cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data Cloudflare tidak diubah.","Error")}
  finally{cloudBusy=false;if(cloudPending&&cloudUser){const shouldPersist=cloudPending;cloudPending=false;cloudTimer=setTimeout(()=>cloudSyncNow(shouldPersist),150)}}
