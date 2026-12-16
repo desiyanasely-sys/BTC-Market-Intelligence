@@ -1451,8 +1451,13 @@ async function loadCandles(){
    ordered=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+interval+"&limit=240");
    if(!Array.isArray(ordered)||!ordered.length)throw new Error("Data candle Binance kosong");
   }catch(binanceError){
-   ordered=await getBybitKlines(interval,240);
-   source="Bybit Linear Futures · fallback (Binance: "+binanceError.message+")";
+   try{
+    ordered=await getBybitKlines(interval,240);
+    source="Bybit Linear Futures · fallback (Binance: "+binanceError.message.slice(0,90)+")";
+   }catch(bybitError){
+    ordered=await getOKXCandles(interval,240);
+    source="OKX Perpetual · fallback (Binance/Bybit tidak tersedia)";
+   }
   }
   renderRSIDivergence(ordered,candleInterval);
   const candles=ordered.map(k=>({time:Math.floor(Number(k[0])/1000),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4])}));
@@ -1508,6 +1513,20 @@ async function getBybitKlines(interval,limit=240){
   if(body?.retCode!==0||!Array.isArray(list)||!list.length)throw new Error(body?.retMsg||"Data candle Bybit kosong");
   return list.slice().reverse().map(k=>[Number(k[0]),String(k[1]),String(k[2]),String(k[3]),String(k[4]),String(k[5]),Number(k[0])+({5:300000,15:900000,60:3600000,240:14400000,D:86400000}[period]||900000)-1,String(k[6])]);
  }catch(e){throw new Error(e.name==="AbortError"?"Timeout mengambil candle Bybit":e.message||"Gagal mengambil candle Bybit")}
+ finally{clearTimeout(timer)}
+}
+async function getOKXCandles(interval,limit=240){
+ const map={"5m":"5m","15m":"15m","1h":"1H","4h":"4H","1d":"1D"};
+ const bar=map[interval]||"15m";
+ const url="/api/market/okx/api/v5/market/candles?instId=BTC-USDT-SWAP&bar="+bar+"&limit="+limit;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const r=await fetch(url,{cache:"no-store",credentials:"same-origin",signal:controller.signal});
+  if(!r.ok)throw new Error("OKX HTTP "+r.status+" melalui proxy Cloudflare");
+  const body=await r.json(),list=body?.data;
+  if(body?.code!=="0"||!Array.isArray(list)||!list.length)throw new Error(body?.msg||"Data candle OKX kosong");
+  return list.slice().reverse().map(k=>[Number(k[0]),String(k[1]),String(k[2]),String(k[3]),String(k[4]),String(k[5]),Number(k[0])+({ "5m":300000,"15m":900000,"1H":3600000,"4H":14400000,"1D":86400000}[bar]||900000)-1,String(k[8]||"")]);
+ }catch(e){throw new Error(e.name==="AbortError"?"Timeout mengambil candle OKX":e.message||"Gagal mengambil candle OKX")}
  finally{clearTimeout(timer)}
 }
 function regimeEMA(values,period){
@@ -1808,7 +1827,7 @@ async function refresh(){
   if(coreUpdated===3)setFeed(true,"Feed utama Binance Futures aktif · harga, OI, funding");
   else if(coreUpdated>0)setFeed(false,"Data parsial Binance: "+coreUpdated+"/3 metrik utama masuk. "+errors.join(" | "));
   else setFeed(false,"Feed Binance gagal: "+errors.join(" | "));
- }catch(e){setFeed(false,"Dashboard gagal memproses data Binance: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
+ }catch(e){setFeed(false,"Feed market belum tersedia: "+String(e.message||e).slice(0,220));$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
 }
 
 let demoBalance=10000;
