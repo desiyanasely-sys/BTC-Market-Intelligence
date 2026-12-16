@@ -1196,6 +1196,52 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 
 
 <link rel="stylesheet" href="./bit-navigation.css?v=1">
+<style id="rule-current-blue-light">
+/* Highlight only the rule that matches the live Price–OI–Funding classification. */
+.rule-terminal .rule-line.rule-current{
+ position:relative!important;
+ z-index:2!important;
+ border:1px solid #60a5fa!important;
+ background:linear-gradient(90deg,#102d50 0%,#10243a 58%,#0b1727 100%)!important;
+ box-shadow:0 0 0 1px #3b82f680,0 0 10px #3b82f655,0 0 22px #2563eb55!important;
+ transform:translateX(2px)!important;
+}
+.rule-terminal .rule-line.rule-current .rule-num{
+ border-color:#93c5fd!important;
+ background:linear-gradient(180deg,#2563eb,#123b70)!important;
+ box-shadow:0 0 0 1px #60a5fa55,0 0 10px #3b82f677!important;
+}
+.rule-terminal .rule-line.rule-current .rule-num:after{
+ content:""!important;
+ display:inline-block!important;
+ width:7px!important;
+ height:7px!important;
+ margin-left:4px!important;
+ border-radius:50%!important;
+ background:#bfdbfe!important;
+ box-shadow:0 0 0 2px #60a5fa55,0 0 8px 3px #60a5facc!important;
+ vertical-align:middle!important;
+ animation:rule-blue-led-pulse 1.7s ease-in-out infinite!important;
+}
+.rule-terminal .rule-line.rule-current .rule-state{color:#dbeafe!important;font-weight:900!important}
+.rule-terminal .rule-line.rule-current .rule-side{
+ color:#dbeafe!important;
+ border-color:#60a5fa!important;
+ background:#12365d!important;
+ box-shadow:0 0 8px #3b82f644!important;
+}
+.rule-terminal .rule-line.rule-current .rule-factors i.direction-up,
+.rule-terminal .rule-line.rule-current .rule-factors i.funding-positive{color:#22d68b!important}
+.rule-terminal .rule-line.rule-current .rule-factors i.direction-down,
+.rule-terminal .rule-line.rule-current .rule-factors i.funding-negative{color:#fb7185!important}
+@keyframes rule-blue-led-pulse{
+ 0%,100%{opacity:1;filter:brightness(1);box-shadow:0 0 0 2px #60a5fa55,0 0 8px 3px #60a5facc}
+ 50%{opacity:.62;filter:brightness(1.2);box-shadow:0 0 0 2px #60a5fa33,0 0 5px 1px #60a5fa88}
+}
+@media(prefers-reduced-motion:reduce){
+ .rule-terminal .rule-line.rule-current .rule-num:after{animation:none!important}
+}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top top-stack"><div class="brand"><div class="coin" style="background:#000;border:1px solid #fff;overflow:hidden"><img src="./icons/bit-logo.svg" alt="BIT" style="width:100%;height:100%;object-fit:contain;padding:3px"></div><div class="brand-copy"><strong>BITCOIN INTELLIGENCE TRADE</strong><div class="sub">Private research terminal · BTCUSDT</div></div></div><nav class="top-nav bit-icon-nav" aria-label="Navigasi utama">
@@ -1632,8 +1678,8 @@ async function refresh(){
    $("comboState").textContent=match?match[0]+" · "+match[1]:"Belum terklasifikasi (data datar/netral/tidak lengkap)";
    const currentRule=match?Number(match[0].replace("Rule ","")):null;currentRuleNumber=currentRule;renderRuleRegimeGuard();
    if(currentRule)recordSignalTransition(currentRule,change,oiPct,fund,demoLivePrice||Number(ticker.lastPrice));
-   document.querySelectorAll(".rule-terminal .rule-line").forEach((row,index)=>{const active=currentRule===index+1;row.classList.toggle("rule-current",active);const state=row.querySelector(".rule-state");if(state)state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule")});
-  }else{$("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis Binance yang lengkap.";currentRuleNumber=null;renderRuleRegimeGuard()}
+   document.querySelectorAll(".rule-terminal .rule-line").forEach((row,index)=>{const active=currentRule===index+1;row.classList.toggle("rule-current",active);if(active){row.setAttribute("aria-current","true");row.title="Kondisi pasar saat ini terdeteksi oleh Rule "+(index+1)}else{row.removeAttribute("aria-current");row.removeAttribute("title")}const state=row.querySelector(".rule-state");if(state)state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule")});
+  }else{$("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis Binance yang lengkap.";currentRuleNumber=null;document.querySelectorAll(".rule-terminal .rule-line").forEach(row=>{row.classList.remove("rule-current");row.removeAttribute("aria-current");row.removeAttribute("title")});renderRuleRegimeGuard()}
   if(Array.isArray(klines)&&historyRows.length){
     const matched=klines.map(k=>{const t=Number(k[0]);let nearest=null,diff=Infinity;for(const item of historyRows){const delta=Math.abs(Number(item.timestamp)-t);if(delta<diff){diff=delta;nearest=item}}return {t,price:Number(k[4]),oi:nearest&&diff<=90*60*1000?Number(nearest.sumOpenInterest):null}}).filter(x=>x.oi>0&&x.price>0);
     if(matched.length>1)drawChart(matched);else $("historyChart").textContent="Data historis Binance belum memiliki timestamp yang cukup berdekatan untuk disejajarkan.";
