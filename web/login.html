@@ -14,13 +14,13 @@ main{max-width:620px;margin:auto;padding:28px 15px 48px}.top{display:flex;align-
 <div class="card"><strong>Saldo Virtual Manual Terakhir</strong><div class="metric" id="balance">—</div><div class="status" id="portfolioInfo">Menunggu autentikasi dan snapshot Cloudflare D1.</div><div class="actions"><a class="btn primary" id="dashboard" href="./dashboard.html">Buka Dashboard</a></div></div>
 <p class="muted"><a href="./dashboard.html">← Kembali ke Dashboard</a></p>
 </main><script src="./bit-auth.js?v=manual-v2-20261216b"></script><script>
-const $=id=>document.getElementById(id);let currentUser=null,busy=false;
+const $=id=>document.getElementById(id);let currentUser=null,busy=false;const returnToDashboard=new URLSearchParams(location.search).get("return")==="dashboard";
 function say(message,kind){$("message").textContent=message;$("message").className="status "+(kind||"")}
 function showSnapshot(data){
  const balance=Number(data?.account?.balance);if(!data?.user?.id||!Number.isFinite(balance)||balance<0||!Array.isArray(data.trades))throw new Error("Snapshot Portofolio Manual tidak lengkap. Saldo tidak diganti dengan nilai default.");
  currentUser=data.user;$("signedOut").hidden=true;$("signedIn").hidden=false;$("state").textContent="Login aktif";$("user").textContent="Akun: "+data.user.email;$("balance").textContent=balance.toLocaleString("en-US",{style:"currency",currency:"USD"});
  const trades=data.trades.map(x=>x.payload).filter(Boolean);$("portfolioInfo").textContent="Saldo terverifikasi dari Cloudflare D1 · "+trades.length+" transaksi manual · "+trades.filter(t=>t.status==="OPEN").length+" terbuka · "+trades.filter(t=>t.status==="CLOSED").length+" ditutup.";
- $("dashboard").href="./dashboard.html";say("Portofolio Manual berhasil dimuat. Sumber saldo: Cloudflare D1 manual.","good");
+ $("dashboard").href="./dashboard.html?cloudsync=1";say("Portofolio Manual berhasil dimuat. Sumber saldo: Cloudflare D1 manual.","good");if(returnToDashboard)setTimeout(()=>location.replace("./dashboard.html?cloudsync=1"),250);
 }
 async function load(){if(busy)return;busy=true;try{const data=await BITAuth.bootstrap(true);if(!data.user){currentUser=null;$("signedOut").hidden=false;$("signedIn").hidden=true;$("state").textContent="Belum login";$("balance").textContent="—";$("portfolioInfo").textContent="Login diperlukan untuk mengambil saldo manual.";say("Silakan login ke Portofolio Manual.");return}showSnapshot(data)}catch(e){currentUser=null;$("state").textContent="Belum terhubung";say(e.message,"bad")}finally{busy=false}}
 $("login").onclick=async()=>{try{await BITAuth.login($("email").value.trim(),$("password").value);await load()}catch(e){say(e.message,"bad")}};
