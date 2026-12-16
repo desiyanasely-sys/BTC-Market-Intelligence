@@ -50,8 +50,8 @@ export default {
           responseHeaders.delete("set-cookie");
           for (const value of setCookies) {
             const normalized = value
-              .replace(/;\\s*Domain=[^;]*/ig, "")
-              .replace(/;\\s*SameSite=[^;]*/ig, "")
+              .replace(/;\s*Domain=[^;]*/ig, "")
+              .replace(/;\s*SameSite=[^;]*/ig, "")
               + "; Domain=bitrade.store; SameSite=Lax";
             responseHeaders.append("Set-Cookie", normalized);
           }
