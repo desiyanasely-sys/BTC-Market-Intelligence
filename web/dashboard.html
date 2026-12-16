@@ -2034,6 +2034,13 @@ $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();
 const manualLoginLink=document.createElement("a");manualLoginLink.href="./login.html";manualLoginLink.className="btn";manualLoginLink.textContent="Buka Login Portofolio Manual";manualLoginLink.style.display="block";manualLoginLink.style.textAlign="center";manualLoginLink.style.marginTop="8px";document.getElementById("cloudSyncBox").appendChild(manualLoginLink);
 
 cloudInit();renderSignalJournal();
+// Safari may restore this page from the back-forward cache after the user logs in
+// on login.html. Revalidate the dedicated manual session on that restored page.
+window.addEventListener("pageshow",event=>{
+ if(event.persisted){
+  cloudInit();
+ }
+});
 if(new URLSearchParams(location.search).has("cloudsync")){const cleanUrl=location.pathname;history.replaceState(null,"",cleanUrl)}
 
 // Restore the dashboard market-data bootstrap after account/auth initialization.
