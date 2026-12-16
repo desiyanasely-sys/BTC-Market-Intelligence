@@ -1232,7 +1232,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <button class="btn" data-interval="1d">1D</button>
 </div>
 <div id="btcCandleChart" style="height:330px;width:100%;margin-top:12px;position:relative"><div id="btcChartLivePrice" style="position:absolute;z-index:5;top:9px;left:10px;pointer-events:none;font-size:11px;font-weight:700;letter-spacing:.03em;color:#22c58b;background:rgba(8,18,30,.82);border:1px solid rgba(100,130,160,.28);border-radius:6px;padding:5px 8px;line-height:1.25">LIVE BTC · —</div></div>
-<div style="display:flex;align-items:center;gap:8px;margin-top:4px;padding:0 4px"><span style="font-size:10px;font-weight:700;color:#91a4bd;letter-spacing:.08em">VOLUME · BTC</span><span style="font-size:10px;color:#91a4bd">OKX · volume BTC per candle</span></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:4px;padding:0 4px"><span style="font-size:10px;font-weight:700;color:#91a4bd;letter-spacing:.08em">VOLUME · BTC</span><span style="font-size:10px;color:#91a4bd">Binance Futures · volume BTC per candle</span></div>
 <div id="btcVolumeChart" style="height:105px;width:100%;margin-top:0"></div>
 <div class="ema-legend" id="emaLegend"><span class="ema-key"><i class="ema-swatch" style="background:#22c58b"></i>Volume naik</span><span class="ema-key"><i class="ema-swatch" style="background:#fb7185"></i>Volume turun</span><span class="ema-key" id="volumeLatest">VOL — BTC</span><span class="ema-key" id="ema200Legend" style="display:none"><i class="ema-swatch" style="background:#c084fc"></i>EMA 200</span><span class="ema-note" id="emaNote">EMA mengikuti konfigurasi bot pada 15m dan 1H</span></div>
 <div class="statusline" style="margin-top:8px"><span id="candlePrice">Harga terakhir: —</span><span id="candleTime">Candle terakhir: —</span></div>
@@ -1244,7 +1244,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
  <div class="rsi-actions"><button class="btn" id="rsiNotifyEnable" type="button">Aktifkan notifikasi browser</button><span class="rsi-meta" id="rsiNotifyState">Peringatan tampil di website saat tab terbuka.</span></div>
 </div>
 
-<p class="small">Candlestick OHLC dan volume berasal dari OKX BTC-USDT Perpetual. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
+<p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
  <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · LEVERAGE MANUAL</span></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
@@ -1288,7 +1288,7 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <p class="small rule-foot">Status menunjukkan pemetaan rule strategi. Rule #6 tetap menunggu konfirmasi teknikal; belum menjadi entry otomatis. Sinyal live dan jurnal entry tetap terpisah.</p>
 </section>
 
-<footer>Sumber live saat ini: OKX BTC-USDT Perpetual public market data. Harga, OI, dan funding berlabel Binance-only. OI historis Binance dibatasi ketersediaan API; rasio top trader position dinonaktifkan dan tidak diperlukan untuk feed inti. Tab Aggregate OI dihapus karena belum tersedia sumber data multi-exchange yang dapat diverifikasi tanpa API key. Sistem ini bukan nasihat investasi dan tidak mengirim atau mengeksekusi transaksi.</footer>
+<footer>Sumber live: Binance USDⓈ-M Futures BTCUSDT. Harga, OI, funding, candle, volume, dan rasio long/short seluruhnya menggunakan Binance. Tab Aggregate OI dihapus karena belum tersedia sumber data multi-exchange yang dapat diverifikasi tanpa API key. Sistem ini bukan nasihat investasi dan tidak mengirim atau mengeksekusi transaksi.</footer>
 </main>
 <script>
 (function(){
