@@ -2015,7 +2015,8 @@ async function cloudInit(){
   const remote=await BITAuth.bootstrap(true);
   if(!remote?.user){cloudSession(null);return}
   cloudUser=remote.user;
-  demoBalance=Number(remote.account.balance);if(!Number.isFinite(demoBalance)||demoBalance<0)throw new Error("Saldo D1 tidak valid.");
+  demoBalance=Number(remote.account.balance);demoPortfolioVersion=Number(remote.account.version);
+  if(!Number.isFinite(demoBalance)||demoBalance<0||!Number.isSafeInteger(demoPortfolioVersion)||demoPortfolioVersion<0)throw new Error("Snapshot saldo/versi akun D1 tidak valid.");
   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
   cloudReady=true;cloudLastLoadedAt=Date.now();setManualEntryGate(true);
   $("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";
