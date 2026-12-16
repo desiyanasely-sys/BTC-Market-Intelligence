@@ -48,139 +48,38 @@ export default {
         });
       }
 
-      const params = incoming.searchParams;
-      const limit = Math.max(1, Math.min(300, Number(params.get("limit") || 100)));
-      const instrument = OKX_INST;
-      let okxPath = "";
-      const query = new URLSearchParams({ instId: instrument });
-      if (upstreamPath === "/fapi/v1/ticker/24hr") {
-        okxPath = "/api/v5/market/ticker";
-      } else if (upstreamPath === "/fapi/v1/openInterest") {
-        okxPath = "/api/v5/public/open-interest";
-        query.set("instType", "SWAP");
-      } else if (upstreamPath === "/fapi/v1/premiumIndex") {
-        okxPath = "/api/v5/public/funding-rate";
-      } else if (upstreamPath === "/futures/data/openInterestHist") {
-        okxPath = "/api/v5/rubik/stat/contracts/open-interest-history";
-        query.set("period", "1H");
-        query.set("limit", String(limit));
-      } else if (upstreamPath === "/futures/data/globalLongShortAccountRatio") {
-        okxPath = "/api/v5/rubik/stat/contracts/long-short-account-ratio-contract";
-        query.set("period", "1H");
-        query.set("limit", "1");
-      } else if (upstreamPath === "/fapi/v1/klines") {
-        okxPath = "/api/v5/market/candles";
-        const interval = params.get("interval") || "15m";
-        const bars = { "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D" };
-        query.set("bar", bars[interval] || "15m");
-        query.set("limit", String(limit));
-      } else {
-        return new Response(JSON.stringify({ error: "This market metric is not supported by the OKX public adapter" }), {
-          status: 501,
+      // Live Chart market data is sourced exclusively through the Railway Binance relay.
+      // This route is intentionally isolated from the Auto Trade Paper engine.
+      const relayToken = env.RELAY_TOKEN;
+      if (!relayToken) {
+        return new Response(JSON.stringify({ error: "Binance relay authentication is not configured" }), {
+          status: 503,
           headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
         });
       }
 
       try {
-        const target = new URL(OKX_BASE + okxPath);
-        target.search = query.toString();
+        const target = new URL("https://btc-market-intelligence-production-7e752610.up.railway.app/binance" + upstreamPath);
+        target.search = incoming.search;
         const upstream = await fetch(target.toString(), {
           method: "GET",
-          headers: { "accept": "application/json", "user-agent": "BITRADE-OKX-Market-Feed/1.0" },
+          headers: {
+            "accept": "application/json",
+            "authorization": "Bearer " + relayToken
+          },
           cf: { cacheTtl: 0, cacheEverything: false }
         });
-        const payload = await upstream.json();
-        if (!upstream.ok || payload?.code !== "0") {
-          return new Response(JSON.stringify({
-            error: "OKX market data request failed",
-            status: upstream.status,
-            code: payload?.code || null,
-            detail: payload?.msg || "Unexpected OKX response"
-          }), {
-            status: upstream.ok ? 502 : upstream.status,
-            headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-          });
-        }
-
-        const rows = Array.isArray(payload.data) ? payload.data : [];
-        let result = null;
-        if (upstreamPath === "/fapi/v1/ticker/24hr") {
-          const t = rows[0];
-          if (t) {
-            const last = Number(t.last), open = Number(t.open24h);
-            result = {
-              symbol: "BTCUSDT",
-              lastPrice: t.last,
-              priceChangePercent: open > 0 ? String((last / open - 1) * 100) : null,
-              quoteVolume: String(Number(t.volCcy24h || 0) * last),
-              closeTime: Number(t.ts || Date.now())
-            };
-          }
-        } else if (upstreamPath === "/fapi/v1/openInterest") {
-          const oi = rows[0];
-          if (oi) result = {
-            symbol: "BTCUSDT",
-            openInterest: oi.oiCcy || oi.oi,
-            openInterestCurrency: oi.oiCcy || null,
-            openInterestContracts: oi.oi || null,
-            openInterestUsd: oi.oiUsd || null,
-            time: oi.ts
-          };
-        } else if (upstreamPath === "/fapi/v1/premiumIndex") {
-          const f = rows[0];
-          if (f) result = { symbol: "BTCUSDT", lastFundingRate: f.fundingRate, nextFundingTime: f.nextFundingTime };
-        } else if (upstreamPath === "/futures/data/openInterestHist") {
-          result = rows.map(x => {
-            const row = Array.isArray(x)
-              ? { ts: x[0], oi: x[1], oiCcy: x[2], oiUsd: x[3] }
-              : x;
-            const oiCurrency = row.oiCcy || null;
-            const oiContracts = row.oi || null;
-            return {
-              symbol: "BTCUSDT",
-              sumOpenInterest: oiCurrency || oiContracts,
-              sumOpenInterestCurrency: oiCurrency,
-              sumOpenInterestContracts: oiContracts,
-              sumOpenInterestValue: row.oiUsd || null,
-              timestamp: Number(row.ts || row.timestamp)
-            };
-          }).filter(x => Number.isFinite(x.timestamp) && Number(x.sumOpenInterest) > 0).reverse();
-        } else if (upstreamPath === "/futures/data/globalLongShortAccountRatio") {
-          const row = rows[0];
-          if (row) {
-            // OKX returns the contract long/short ratio, not separate account percentages.
-            // Derive normalized shares for the existing dashboard response contract.
-            const values = Array.isArray(row)
-              ? { timestamp: row[0], longShortRatio: row[1] }
-              : row;
-            const ratio = Number(values.longShortRatio);
-            if (Number.isFinite(ratio) && ratio > 0) {
-              result = [{
-                symbol: "BTCUSDT",
-                longShortRatio: String(ratio),
-                longAccount: String(ratio / (1 + ratio)),
-                shortAccount: String(1 / (1 + ratio)),
-                timestamp: Number(values.ts || values.timestamp || Date.now())
-              }];
-            }
-          }
-        } else if (upstreamPath === "/fapi/v1/klines") {
-          const interval = params.get("interval") || "15m";
-          const ms = { "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[interval] || 900000;
-          result = rows.map(k => {
-            const ts = Number(k[0]);
-            return [ts, k[1], k[2], k[3], k[4], k[6] || k[5], ts + ms - 1, k[7] || "0", 0, k[5] || "0", k[7] || "0", k[8] || "0"];
-          }).reverse();
-        }
-
-        const headers = new Headers({
-          "content-type": "application/json; charset=utf-8",
-          "cache-control": "no-store, no-cache, must-revalidate"
+        const headers = new Headers(upstream.headers);
+        headers.set("content-type", "application/json; charset=utf-8");
+        headers.set("cache-control", "no-store, no-cache, must-revalidate");
+        return new Response(upstream.body, {
+          status: upstream.status,
+          statusText: upstream.statusText,
+          headers
         });
-        return new Response(JSON.stringify(result), { status: 200, headers });
       } catch (error) {
         return new Response(JSON.stringify({
-          error: "OKX market data upstream unavailable",
+          error: "Railway Binance market relay unavailable",
           detail: String(error && error.message || error)
         }), {
           status: 502,
