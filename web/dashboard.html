@@ -2023,7 +2023,7 @@ $("demoSize").addEventListener("input",updateDemoSizingPreview);
 
 // Cloudflare D1 is the only persistence layer for manual paper trading.
 
-function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung";$("cloudAccountDot").classList.toggle("online",state==="Tersinkron"||state==="Terhubung")}
+function cloudMsg(m,state){const message=$("cloudSyncMessage"),status=$("cloudSyncState"),dot=$("cloudAccountDot");if(message)message.textContent=m;if(status)status.textContent=state||"Terhubung";if(dot)dot.classList.toggle("online",state==="Tersinkron"||state==="Terhubung")}
 function cloudQueueSync(){
  // Signal transitions are not part of the manual portfolio database.
 }
@@ -2050,7 +2050,7 @@ async function cloudSyncNow(){
 function cloudSession(user){
  cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=0;demoPortfolioVersion=0;setManualEntryGate(false,cloudUser?"Mengambil saldo terakhir dari Cloudflare D1…":"Login untuk memuat saldo akun.");
  $("cloudSignedOut").style.display=cloudUser?"none":"block";$("cloudSignedIn").style.display=cloudUser?"block":"none";
- $("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";$("cloudAccountDot").classList.toggle("online",!!cloudUser);
+ $("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";const accountDot=$("cloudAccountDot");if(accountDot)accountDot.classList.toggle("online",!!cloudUser);
  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  if(cloudUser){cloudMsg("Akun Cloudflare aktif. Memuat portofolio…","Terhubung");cloudSyncNow()}
  else cloudMsg("Login diperlukan. Tidak ada data trade yang disimpan di browser.","Perlu login");
@@ -2077,7 +2077,7 @@ async function cloudInit(){
   cloudReady=true;cloudLastLoadedAt=Date.now();setManualEntryGate(true);
   $("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";
   $("cloudUserLabel").textContent="Masuk sebagai "+cloudUser.email;
-  $("cloudAccountDot").classList.add("online");
+  const accountDot=$("cloudAccountDot");if(accountDot)accountDot.classList.add("online");
   cloudMsg("Saldo dan "+demoTrades.length+" transaksi dimuat langsung dari Cloudflare D1.","Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){
