@@ -12,6 +12,14 @@ export default {
   async fetch(request, env) {
     const incoming = new URL(request.url);
 
+    // Keep the canonical apex host so the manual session cookie is shared
+    // consistently by login and dashboard navigation.
+    if (incoming.hostname === "www.bitrade.store") {
+      const canonical = new URL(request.url);
+      canonical.hostname = "bitrade.store";
+      return Response.redirect(canonical.toString(), 308);
+    }
+
     if (incoming.pathname === USER_PREFIX || incoming.pathname.startsWith(USER_PREFIX + "/")) {
       const target = new URL(USER_API);
       target.pathname = incoming.pathname.slice(USER_PREFIX.length) || "/";
@@ -29,7 +37,48 @@ export default {
         if (request.method !== "GET" && request.method !== "HEAD") {
           init.body = request.body;
         }
-        return await fetch(new Request(target.toString(), init));
+        const upstream = await fetch(new Request(target.toString(), init));
+        const responseHeaders = new Headers(upstream.headers);
+
+        // The account API originally sets a host-only cookie. Normalize it to
+        // the site domain so Safari carries the same Manual session between
+        // apex and www hostnames.
+        const setCookies = typeof upstream.headers.getSetCookie === "function"
+          ? upstream.headers.getSetCookie()
+          : [upstream.headers.get("set-cookie")].filter(Boolean);
+        if (setCookies.length) {
+          responseHeaders.delete("set-cookie");
+          for (const value of setCookies) {
+            const normalized = value
+              .replace(/;\\s*Domain=[^;]*/ig, "")
+              .replace(/;\\s*SameSite=[^;]*/ig, "")
+              + "; Domain=bitrade.store; SameSite=Lax";
+            responseHeaders.append("Set-Cookie", normalized);
+          }
+        }
+
+        // Upgrade an already-active host-only session to the shared domain
+        // cookie when the browser requests its authenticated snapshot. Never
+        // recreate a cookie on logout.
+        const isLogout = incoming.pathname === USER_PREFIX + "/auth/logout";
+        if (!isLogout && incoming.pathname === USER_PREFIX + "/bootstrap") {
+          const cookieHeader = request.headers.get("cookie") || "";
+          const session = cookieHeader.split(";").map(x => x.trim())
+            .find(x => x.startsWith("bitrade_session="));
+          if (session) {
+            responseHeaders.append(
+              "Set-Cookie",
+              session + "; Domain=bitrade.store; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000"
+            );
+          }
+        }
+
+        responseHeaders.set("cache-control", "no-store");
+        return new Response(upstream.body, {
+          status: upstream.status,
+          statusText: upstream.statusText,
+          headers: responseHeaders
+        });
       } catch (error) {
         return new Response(JSON.stringify({ error: "BIT account API proxy failed", detail: String(error && error.message || error) }), {
           status: 502,
