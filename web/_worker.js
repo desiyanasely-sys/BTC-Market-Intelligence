@@ -1,6 +1,19 @@
 const UPSTREAM = "https://btc-market-intelligence.desiyanasely.workers.dev";
 const PREFIX = "/api/btc-market-intelligence";
 const USER_API = "https://bit-user-api.desiyanasely.workers.dev";
+
+const MARKET_PREFIX = "/api/market";
+const BINANCE_MARKET_PATHS = new Set([
+  "/fapi/v1/klines",
+  "/fapi/v1/ticker/24hr",
+  "/fapi/v1/openInterest",
+  "/fapi/v1/premiumIndex",
+  "/futures/data/openInterestHist",
+  "/futures/data/globalLongShortAccountRatio"
+]);
+const BYBIT_MARKET_PATHS = new Set([
+  "/v5/market/account-ratio"
+]);
 const USER_PREFIX = "/api/user";
 const ALLOWED = new Set([
   "/status",
@@ -18,6 +31,60 @@ export default {
       const canonical = new URL(request.url);
       canonical.hostname = "bitrade.store";
       return Response.redirect(canonical.toString(), 308);
+    }
+
+    if (incoming.pathname === MARKET_PREFIX || incoming.pathname.startsWith(MARKET_PREFIX + "/")) {
+      if (request.method !== "GET") {
+        return new Response(JSON.stringify({ error: "Method not allowed" }), {
+          status: 405,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+
+      const upstreamPath = incoming.pathname.slice(MARKET_PREFIX.length) || "/";
+      let upstreamBase = null;
+      if (BINANCE_MARKET_PATHS.has(upstreamPath)) upstreamBase = "https://fapi.binance.com";
+      if (upstreamPath.startsWith("/bybit/")) {
+        const bybitPath = upstreamPath.slice("/bybit".length);
+        if (BYBIT_MARKET_PATHS.has(bybitPath)) upstreamBase = "https://api.bybit.com";
+      }
+      const resolvedPath = upstreamPath.startsWith("/bybit/")
+        ? upstreamPath.slice("/bybit".length)
+        : upstreamPath;
+
+      if (!upstreamBase) {
+        return new Response(JSON.stringify({ error: "Market endpoint not allowed" }), {
+          status: 404,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+
+      try {
+        const target = new URL(upstreamBase + resolvedPath);
+        target.search = incoming.search;
+        const upstream = await fetch(target.toString(), {
+          method: "GET",
+          headers: { "accept": "application/json", "user-agent": "BITRADE-Market-Feed/1.0" },
+          cf: { cacheTtl: 0, cacheEverything: false }
+        });
+        const headers = new Headers(upstream.headers);
+        headers.set("cache-control", "no-store, no-cache, must-revalidate");
+        headers.set("content-type", "application/json; charset=utf-8");
+        headers.delete("content-length");
+        return new Response(upstream.body, {
+          status: upstream.status,
+          statusText: upstream.statusText,
+          headers
+        });
+      } catch (error) {
+        return new Response(JSON.stringify({
+          error: "Market data upstream unavailable",
+          detail: String(error && error.message || error)
+        }), {
+          status: 502,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
     }
 
     if (incoming.pathname === USER_PREFIX || incoming.pathname.startsWith(USER_PREFIX + "/")) {
