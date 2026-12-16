@@ -1792,8 +1792,8 @@ async function refresh(){
  }catch(e){setFeed(false,"Dashboard gagal memproses data Binance: "+e.message);$("updatedAt").textContent=new Date().toLocaleTimeString("id-ID")}
 }
 
-const DEMO_KEY="btc-ti-demo-trades-v1",DEMO_BALANCE_KEY="btc-ti-demo-balance-v1";
 let demoBalance=10000;
+let demoPortfolioVersion=0;
 const DEMO_TAKER_FEE=0.0005,DEMO_SLIPPAGE=0.0002,DEMO_FUNDING_INTERVAL=8*60*60*1000;
 let demoTrades=[];
 function tradeVersion(t){return Number(t?.updatedAt||t?.exitTime||t?.entryTime||0)}
@@ -1809,21 +1809,29 @@ function hasNewerLocalTrades(remoteRows,localRows){
 }
 let cloudWriteChain=Promise.resolve();
 function saveDemo(balanceDelta=0,changedTrades=[]){
- if(!cloudUser||!cloudReady){cloudMsg("Login dan koneksi Cloudflare diperlukan sebelum menyimpan trade.","Belum tersimpan");return Promise.reject(new Error("Cloudflare belum siap."))}
+ if(!cloudUser||!cloudReady){cloudMsg("Login akun BIT diperlukan. Trade hanya dapat disimpan setelah saldo Cloudflare terverifikasi.","Belum tersimpan");return Promise.reject(new Error("Sesi Cloudflare belum siap."))}
  const delta=Number(balanceDelta),snapshot=(changedTrades||[]).filter(Boolean).map(t=>({id:String(t.id),payload:JSON.parse(JSON.stringify(t))}));
  if(!Number.isFinite(delta)||snapshot.length>50)return Promise.reject(new Error("Mutasi paper trade tidak valid."));
  const task=async()=>{
-  cloudMsg("Menyimpan transaksi dan saldo langsung ke Cloudflare D1…","Sync");
-  const result=await BITAuth.mutatePortfolio({balanceDelta:delta,trades:snapshot});
-  const stored=Number(result?.account?.balance);
-  if(result?.ok!==true||!Number.isFinite(stored)||stored<0)throw new Error("Cloudflare tidak mengonfirmasi saldo terbaru.");
-  demoBalance=stored;cloudReady=true;cloudLastLoadedAt=Date.now();
-  cloudMsg("Tersimpan di D1 · Saldo "+usd(demoBalance),"Tersinkron");
+  cloudMsg("Menyimpan trade manual ke Cloudflare D1…","Sync");
+  const mutationId=(crypto.randomUUID?crypto.randomUUID():("m"+Date.now()+Math.random().toString(36).slice(2))).replace(/-/g,"");
+  const result=await BITAuth.mutatePortfolio({
+   mutationId,
+   expectedVersion:demoPortfolioVersion,
+   balanceDelta:delta,
+   eventType:"PAPER_TRADE_UPDATE",
+   referenceId:snapshot.map(x=>x.id).join(","),
+   trades:snapshot
+  });
+  const stored=Number(result?.account?.balance),version=Number(result?.account?.version);
+  if(result?.ok!==true||!Number.isFinite(stored)||stored<0||!Number.isSafeInteger(version))throw new Error("Cloudflare tidak mengonfirmasi perubahan portofolio.");
+  demoBalance=stored;demoPortfolioVersion=version;cloudReady=true;cloudLastLoadedAt=Date.now();
+  cloudMsg("Tersimpan di Portofolio Cloudflare · Saldo "+usd(demoBalance),"Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  };
  cloudWriteChain=cloudWriteChain.then(task).catch(async e=>{
-  cloudReady=false;cloudMsg("Penyimpanan gagal: "+(e.message||"koneksi gagal")+". Memuat ulang data D1…","Error");
-  try{await cloudSyncNow(false)}catch{}
+  cloudReady=false;cloudMsg("Penyimpanan gagal: "+(e.message||"koneksi gagal")+". Mengambil snapshot Cloudflare terbaru…","Error");
+  try{await cloudSyncNow()}catch{}
  });
  return cloudWriteChain;
 }
@@ -1852,7 +1860,7 @@ function renderDemoMarkers(){
  const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{const sec=Math.floor(t.entryTime/1000),time=Math.floor(sec/intervalSeconds)*intervalSeconds;return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:0}}).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
  candleSeries.setMarkers(markers);
 }
-let cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false,cloudPending=false;
+let cloudUser=null,cloudReady=false;
 function renderDemoPosition(){
  const manualBalanceEl=$("manualPortfolioBalance"),manualMetaEl=$("manualPortfolioBalanceMeta");
  if(manualBalanceEl)manualBalanceEl.textContent=cloudReady?usd(demoBalance):"—";
@@ -1960,33 +1968,31 @@ $("demoSize").addEventListener("input",updateDemoSizingPreview);
 // Cloudflare D1 is the only persistence layer for manual paper trading.
 
 function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung";$("cloudAccountDot").classList.toggle("online",state==="Tersinkron"||state==="Terhubung")}
-function cloudQueueSync(){if(!cloudUser||!cloudReady)return;if(cloudBusy){cloudPending=true;return}clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudSyncNow(true),300)}
-async function cloudSyncNow(persist=false){
- if(!cloudUser)return;if(cloudBusy){cloudPending=cloudPending||persist;return}
- cloudBusy=true;cloudPending=false;cloudMsg(persist?"Menyimpan perubahan portofolio ke Cloudflare D1…":"Memuat saldo dan transaksi dari Cloudflare D1…",persist?"Sync":"Memuat");
+function cloudQueueSync(){
+ // Signal transitions are not part of the manual portfolio database.
+}
+async function cloudSyncNow(){
+ if(!cloudUser)return;
+ cloudMsg("Memuat saldo dan trade manual dari Cloudflare D1…","Memuat");
  try{
   const remote=await BITAuth.bootstrap(true);
-  if(persist){
-   // Background signal-journal sync only persists observations; it must never overwrite the authoritative
-   // manual balance or trade rows with a stale snapshot from this browser tab.
-   const om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
-   getSignalJournal().forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
-   const observations=[...om.entries()].map(([id,payload])=>({id,payload}));
-   // The API accepts an observations-only snapshot when balance is omitted.
-   await BITAuth.savePortfolio({trades:[],observations});
-  }else{
-   // Read-only load: always hydrate the latest authoritative snapshot from D1.
-   demoBalance=Number(remote.account.balance);if(!Number.isFinite(demoBalance)||demoBalance<0)throw new Error("Saldo D1 tidak valid.");
-   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
-  }
+  const balance=Number(remote?.account?.balance),version=Number(remote?.account?.version);
+  if(!remote?.user?.id||!Number.isFinite(balance)||balance<0||!Number.isSafeInteger(version)||version<0)throw new Error("Snapshot saldo manual Cloudflare tidak lengkap.");
+  demoBalance=balance;
+  demoPortfolioVersion=version;
+  demoTrades=(remote.trades||[]).map(row=>row?.payload).filter(Boolean);
   cloudReady=true;cloudLastLoadedAt=Date.now();
-  setManualEntryGate(true);cloudMsg(persist?"Jurnal sinyal disimpan ke D1. Saldo dan trade manual tidak diubah.":"Saldo "+usd(demoBalance)+" dan "+demoTrades.length+" transaksi dimuat dari Cloudflare D1.","Tersinkron");
+  setManualEntryGate(true);
+  cloudMsg("Portofolio baru tersinkron · saldo "+usd(demoBalance)+" · "+demoTrades.length+" trade dari Cloudflare D1.","Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
- }catch(e){cloudReady=false;setManualEntryGate(false,"Saldo belum terverifikasi. Entry dikunci sampai koneksi D1 pulih.");cloudMsg((e.message||"Sinkronisasi Cloudflare gagal.")+" · Data Cloudflare tidak diubah.","Error")}
- finally{cloudBusy=false;if(cloudPending&&cloudUser){const shouldPersist=cloudPending;cloudPending=false;cloudTimer=setTimeout(()=>cloudSyncNow(shouldPersist),150)}}
+ }catch(e){
+  cloudReady=false;
+  setManualEntryGate(false,"Saldo belum terverifikasi. Login ulang agar Portofolio Manual Cloudflare tersambung.");
+  cloudMsg((e.message||"Gagal membaca Portofolio Manual Cloudflare."),"Error");
+ }
 }
 function cloudSession(user){
- cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=0;setManualEntryGate(false,cloudUser?"Mengambil saldo terakhir dari Cloudflare D1…":"Login untuk memuat saldo akun.");
+ cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=0;demoPortfolioVersion=0;setManualEntryGate(false,cloudUser?"Mengambil saldo terakhir dari Cloudflare D1…":"Login untuk memuat saldo akun.");
  $("cloudSignedOut").style.display=cloudUser?"none":"block";$("cloudSignedIn").style.display=cloudUser?"block":"none";
  $("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";$("cloudAccountDot").classList.toggle("online",!!cloudUser);
  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
@@ -2039,6 +2045,12 @@ window.addEventListener("pageshow",event=>{
  if(event.persisted){
   cloudInit();
  }
+});
+window.addEventListener("focus",()=>{
+ if(!cloudReady&&!cloudInitBusy)cloudInit();
+});
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden&&!cloudReady&&!cloudInitBusy)cloudInit();
 });
 if(new URLSearchParams(location.search).has("cloudsync")){const cleanUrl=location.pathname;history.replaceState(null,"",cleanUrl)}
 
