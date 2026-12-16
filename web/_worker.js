@@ -118,17 +118,33 @@ export default {
           }
         } else if (upstreamPath === "/fapi/v1/openInterest") {
           const oi = rows[0];
-          if (oi) result = { symbol: "BTCUSDT", openInterest: oi.oiCcy || oi.oi, time: oi.ts };
+          if (oi) result = {
+            symbol: "BTCUSDT",
+            openInterest: oi.oiCcy || oi.oi,
+            openInterestCurrency: oi.oiCcy || null,
+            openInterestContracts: oi.oi || null,
+            openInterestUsd: oi.oiUsd || null,
+            time: oi.ts
+          };
         } else if (upstreamPath === "/fapi/v1/premiumIndex") {
           const f = rows[0];
           if (f) result = { symbol: "BTCUSDT", lastFundingRate: f.fundingRate, nextFundingTime: f.nextFundingTime };
         } else if (upstreamPath === "/futures/data/openInterestHist") {
-          result = rows.map(x => ({
-            symbol: "BTCUSDT",
-            sumOpenInterest: x.oiCcy || x.oi,
-            sumOpenInterestValue: x.oiUsd,
-            timestamp: Number(x.ts)
-          })).filter(x => Number.isFinite(x.timestamp)).reverse();
+          result = rows.map(x => {
+            const row = Array.isArray(x)
+              ? { ts: x[0], oi: x[1], oiCcy: x[2], oiUsd: x[3] }
+              : x;
+            const oiCurrency = row.oiCcy || null;
+            const oiContracts = row.oi || null;
+            return {
+              symbol: "BTCUSDT",
+              sumOpenInterest: oiCurrency || oiContracts,
+              sumOpenInterestCurrency: oiCurrency,
+              sumOpenInterestContracts: oiContracts,
+              sumOpenInterestValue: row.oiUsd || null,
+              timestamp: Number(row.ts || row.timestamp)
+            };
+          }).filter(x => Number.isFinite(x.timestamp) && Number(x.sumOpenInterest) > 0).reverse();
         } else if (upstreamPath === "/futures/data/globalLongShortAccountRatio") {
           const row = rows[0];
           if (row) {
