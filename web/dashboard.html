@@ -1490,7 +1490,7 @@ function updateMarketSummary(change,oiChange,fund){
  if($("marketAnimal"))$("marketAnimal").textContent=animal;
 }
 function setFeed(ok,msg){$("feedDot").className="dot "+(ok?"ok":"bad");$("feedStatus").textContent=msg}
-async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{const r=await fetch("https://fapi.binance.com"+path,{cache:"no-store",mode:"cors",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status+" dari Binance Futures");return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses Binance Futures":e.message||"Gagal mengakses Binance Futures")}finally{clearTimeout(timer)}}
+async function get(path){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch("/api/market"+path,{cache:"no-store",credentials:"same-origin",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status+" dari proxy market Cloudflare");return await r.json()}catch(e){throw new Error(e.name==="AbortError"?"Timeout mengakses Binance melalui Cloudflare":e.message||"Gagal mengakses feed Binance")}finally{clearTimeout(timer)}}
 function regimeEMA(values,period){
  if(values.length<period)return null;
  const alpha=2/(period+1);let value=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
@@ -1587,7 +1587,7 @@ async function loadMultiExchangeRatio(){
  try{
   const requests=await Promise.allSettled([
    get("/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1"),
-   fetch("https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=1h&limit=1",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Bybit HTTP "+r.status);return r.json()})
+   fetch("/api/market/bybit/v5/market/account-ratio?category=linear&symbol=BTCUSDT&period=1h&limit=1",{cache:"no-store",credentials:"same-origin"}).then(r=>{if(!r.ok)throw new Error("Bybit HTTP "+r.status+" melalui proxy Cloudflare");return r.json()})
   ]);
   const sources=[];
   if(requests[0].status==="fulfilled"&&Array.isArray(requests[0].value)&&requests[0].value.length){
