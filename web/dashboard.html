@@ -1852,6 +1852,7 @@ function renderDemoMarkers(){
  const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{const sec=Math.floor(t.entryTime/1000),time=Math.floor(sec/intervalSeconds)*intervalSeconds;return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:0}}).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
  candleSeries.setMarkers(markers);
 }
+let cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false,cloudPending=false;
 function renderDemoPosition(){
  const manualBalanceEl=$("manualPortfolioBalance"),manualMetaEl=$("manualPortfolioBalanceMeta");
  if(manualBalanceEl)manualBalanceEl.textContent=cloudReady?usd(demoBalance):"—";
@@ -1957,7 +1958,7 @@ $("demoLeverage").addEventListener("change",updateDemoSizingPreview);
 $("demoSize").addEventListener("input",updateDemoSizingPreview);
 
 // Cloudflare D1 is the only persistence layer for manual paper trading.
-let cloudUser=null,cloudBusy=false,cloudTimer=null,cloudReady=false,cloudPending=false;
+
 function cloudMsg(m,state){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=state||"Terhubung";$("cloudAccountDot").classList.toggle("online",state==="Tersinkron"||state==="Terhubung")}
 function cloudQueueSync(){if(!cloudUser||!cloudReady)return;if(cloudBusy){cloudPending=true;return}clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudSyncNow(true),300)}
 async function cloudSyncNow(persist=false){
