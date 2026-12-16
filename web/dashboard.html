@@ -2142,12 +2142,23 @@ startMarketFeeds();
 </script>
 
 <style id="dashboard-sticky-header-final">
-/* Dashboard only: keep the existing brand and navigation header fixed in view while scrolling. */
+/* Dashboard only: sticky header. Keep the document as the vertical scroll container on iOS Safari. */
+@media screen and (max-width:760px){
+ html,body{
+  overflow-x:clip!important;
+  overflow-y:visible!important;
+ }
+ main.wrap{
+  overflow-x:clip!important;
+  overflow-y:visible!important;
+ }
+}
 header.top.top-stack{
  position:-webkit-sticky!important;
  position:sticky!important;
  top:0!important;
  z-index:15000!important;
+ align-self:stretch!important;
  background:rgba(7,13,22,.98)!important;
  -webkit-backdrop-filter:blur(16px)!important;
  backdrop-filter:blur(16px)!important;
