@@ -132,8 +132,9 @@ export default {
           for (const value of setCookies) {
             const normalized = value
               .replace(/;\s*Domain=[^;]*/ig, "")
+              .replace(/;\s*Path=[^;]*/ig, "")
               .replace(/;\s*SameSite=[^;]*/ig, "")
-              + "; Domain=bitrade.store; SameSite=Lax";
+              + "; Domain=bitrade.store; Path=/; SameSite=Lax";
             responseHeaders.append("Set-Cookie", normalized);
           }
         }
