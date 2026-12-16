@@ -790,7 +790,49 @@ header.top.top-stack .brand>.coin img,
 <a class="bit-icon-link" href="journal.html" aria-label="Journal" title="Journal"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4-7 4V5a2 2 0 0 1 2-2ZM9 8h6M9 11h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">Journal</span></a>
 <a class="bit-icon-link" href="bot.html" aria-label="Bot" title="Bot"><span class="bit-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8a4 4 0 0 1 4 4v6H4v-6a4 4 0 0 1 4-4ZM12 3v4M9 12h.01M15 12h.01M9 17v2M15 17v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bit-icon-label">Bot</span></a>
 
-</nav></header><section class="head"><h1>Portofolio Auto Trade</h1><div class="muted">Portofolio mesin otomatis dari BTC Trade Intelligence Worker. Data manual tidak ditampilkan di halaman ini.</div></section><section class="panel portfolio-compare"><h2>Portofolio Auto Trade</h2><div class="compare-kpis"><div class="compare-kpi"><small>Status engine</small><strong id="autoEngineStatus" class="pending">Menghubungkan…</strong></div><div class="compare-kpi"><small>Nilai portofolio</small><strong id="autoEquity">—</strong></div><div class="compare-kpi"><small>Realized PnL</small><strong id="autoRealized">—</strong></div><div class="compare-kpi"><small>Unrealized PnL</small><strong id="autoUnrealized">—</strong></div><div class="compare-kpi"><small>Saldo awal</small><strong id="autoInitial">—</strong></div><div class="compare-kpi"><small>Total trade</small><strong id="autoCount">—</strong></div></div><div class="compare-note" id="autoEngineMeta">Auto Trade paper-only · konfigurasi aktif dibaca langsung dari Worker.</div><div id="autoTradeEvents" style="margin-top:10px"></div></section></main><script>
+</nav></header><section class="head"><h1>Portofolio Auto Trade</h1><div class="muted">Portofolio mesin otomatis dari BTC Trade Intelligence Worker. Data manual tidak ditampilkan di halaman ini.</div></section><section class="panel portfolio-compare" id="manualPortfolioPanel" style="display:block;border-color:#247a62">
+ <h2>Portofolio Manual</h2><div class="compare-note" id="manualPortfolioStatus">Memeriksa sesi Portofolio Manual…</div>
+ <div id="manualPortfolioSignedOut" style="display:none;margin-top:10px"><div class="compare-note">Masuk melalui jalur eksklusif Portofolio Manual untuk membaca saldo virtual terakhir dari Cloudflare D1. Data Auto Trade tidak digunakan di bagian ini.</div><a class="btn" href="./login.html" style="display:inline-block;margin-top:10px">Login Portofolio Manual</a></div>
+ <div id="manualPortfolioSignedIn" style="display:none"><div class="compare-kpis" style="margin-top:12px">
+ <div class="compare-kpi"><small>Saldo virtual manual</small><strong id="manualPortfolioBalance">—</strong></div><div class="compare-kpi"><small>Total trade manual</small><strong id="manualPortfolioTradeCount">—</strong></div><div class="compare-kpi"><small>Posisi terbuka</small><strong id="manualPortfolioOpenCount">—</strong></div><div class="compare-kpi"><small>Posisi ditutup</small><strong id="manualPortfolioClosedCount">—</strong></div></div>
+ <div class="compare-note" id="manualPortfolioAccountMeta"></div><div id="manualPortfolioTrades" style="margin-top:10px"></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="manualPortfolioRefresh" type="button">Ambil saldo terbaru</button><a class="btn" href="./login.html">Kelola akun manual</a></div></div></section>
+<section class="panel portfolio-compare"><h2>Portofolio Auto Trade</h2><div class="compare-kpis"><div class="compare-kpi"><small>Status engine</small><strong id="autoEngineStatus" class="pending">Menghubungkan…</strong></div><div class="compare-kpi"><small>Nilai portofolio</small><strong id="autoEquity">—</strong></div><div class="compare-kpi"><small>Realized PnL</small><strong id="autoRealized">—</strong></div><div class="compare-kpi"><small>Unrealized PnL</small><strong id="autoUnrealized">—</strong></div><div class="compare-kpi"><small>Saldo awal</small><strong id="autoInitial">—</strong></div><div class="compare-kpi"><small>Total trade</small><strong id="autoCount">—</strong></div></div><div class="compare-note" id="autoEngineMeta">Auto Trade paper-only · konfigurasi aktif dibaca langsung dari Worker.</div><div id="autoTradeEvents" style="margin-top:10px"></div></section></main><script src="./bit-auth.js?v=20261216-manual-portfolio"></script>
+<script>
+(function(){
+ "use strict";
+ const el=id=>document.getElementById(id);
+ const money=n=>Number(n).toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+ const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ function status(message){el("manualPortfolioStatus").textContent=message}
+ async function loadManualPortfolio(){
+  const refresh=el("manualPortfolioRefresh");if(refresh)refresh.disabled=true;
+  status("Mengambil snapshot melalui jalur eksklusif /api/user…");
+  try{
+   const data=await BITAuth.bootstrap(true);
+   if(!data.user){el("manualPortfolioSignedIn").style.display="none";el("manualPortfolioSignedOut").style.display="block";status("Belum login ke Portofolio Manual.");return}
+   const balance=Number(data.account?.balance);
+   if(!Number.isFinite(balance)||balance<0||!Array.isArray(data.trades))throw new Error("Snapshot Portofolio Manual tidak lengkap; saldo tidak diganti dengan nilai default.");
+   const trades=data.trades.map(row=>row?.payload).filter(Boolean);
+   const open=trades.filter(t=>String(t.status||"").toUpperCase()==="OPEN"),closed=trades.filter(t=>String(t.status||"").toUpperCase()==="CLOSED");
+   el("manualPortfolioBalance").textContent=money(balance);el("manualPortfolioTradeCount").textContent=String(trades.length);el("manualPortfolioOpenCount").textContent=String(open.length);el("manualPortfolioClosedCount").textContent=String(closed.length);
+   el("manualPortfolioAccountMeta").textContent="Akun: "+(data.user.email||"aktif")+" · Sumber: Cloudflare D1 Portofolio Manual.";
+   const recent=trades.slice().sort((a,b)=>Number(b.updatedAt||b.exitTime||b.entryTime||0)-Number(a.updatedAt||a.exitTime||a.entryTime||0)).slice(0,8);
+   el("manualPortfolioTrades").innerHTML=recent.length?'<div class="compare-note" style="font-weight:800;margin-bottom:5px">Aktivitas trade manual terbaru</div>'+recent.map(t=>{
+    const side=esc(String(t.side||"TRADE").toUpperCase()),state=esc(String(t.status||"").toUpperCase()),entry=Number(t.entryPrice),pnl=Number(t.pnl);
+    const details=[Number.isFinite(entry)&&entry>0?"Entry "+money(entry):"",Number.isFinite(pnl)?"PnL "+(pnl>=0?"+":"−")+money(Math.abs(pnl)):"",t.reason?esc(t.reason):""].filter(Boolean).join(" · ");
+    const time=Number(t.updatedAt||t.exitTime||t.entryTime||0);
+    return '<div class="trade"><div class="tradehead"><b>'+side+' · '+state+'</b><span class="meta">'+(time?esc(new Date(time).toLocaleString("id-ID")):"Waktu tidak tersedia")+'</span></div><div class="meta">'+(details||"Detail transaksi tersimpan di Portofolio Manual.")+'</div></div>';
+   }).join(""):'<div class="empty">Belum ada transaksi manual.</div>';
+   el("manualPortfolioSignedOut").style.display="none";el("manualPortfolioSignedIn").style.display="block";status("Portofolio Manual terhubung · snapshot berhasil diverifikasi.");
+  }catch(err){el("manualPortfolioSignedIn").style.display="none";el("manualPortfolioSignedOut").style.display="block";status("Gagal membaca Portofolio Manual: "+err.message)}
+  finally{if(refresh)refresh.disabled=false}
+ }
+ const refresh=el("manualPortfolioRefresh");if(refresh)refresh.addEventListener("click",loadManualPortfolio);
+ loadManualPortfolio();
+})();
+</script>
+<script>
 const AUTO_WORKER_API="/api/btc-market-intelligence";
 function autoMoney(n){return "$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function autoSigned(n){return (n>=0?"+":"−")+autoMoney(Math.abs(n))}
