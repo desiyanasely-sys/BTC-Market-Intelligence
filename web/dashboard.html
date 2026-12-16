@@ -1247,6 +1247,8 @@ main.wrap{width:100%;max-width:1680px;margin-inline:auto}
 <p class="small">Candlestick OHLC dan volume berasal dari Binance USDⓈ-M Futures BTCUSDT. Candle paling kanan dapat masih berjalan. Grafik diperbarui otomatis setiap 15 detik; pilih timeframe untuk mengubah interval.</p>
 <div class="demo-panel" id="demoPanel">
  <div class="demo-head"><div class="demo-balance">Saldo virtual <strong id="demoBalance">$10,000.00</strong><div class="small" id="demoBalanceBreakdown">Modal terealisasi $10,000.00 · PnL bersih +$0.00</div></div><span class="tag">PAPER TRADING · LEVERAGE MANUAL</span></div>
+ <div class="small" id="demoAuthHint" role="status" style="display:none;margin:7px 0;color:#f4bd4e">Memeriksa sesi Portofolio Manual…</div>
+ <div id="demoAuthActions" style="display:none;gap:8px;flex-wrap:wrap;margin:7px 0"><a class="btn" id="demoManualLoginLink" href="./login.html?return=dashboard" style="flex:1;text-align:center">Login Portofolio Manual</a><button class="btn" id="demoSyncBalance" type="button" style="flex:1">Ambil saldo terbaru</button></div>
  <div class="demo-actions"><button class="btn demo-long" id="demoLong">LONG</button><button class="btn demo-short" id="demoShort">SHORT</button></div>
  <div class="demo-position" id="demoPosition">Belum ada posisi demo terbuka.</div>
  <div class="demo-marker-note">Penanda L/S menunjukkan entry demo pada chart. Simulasi tanpa order sungguhan; leverage dipilih manual.</div>
@@ -1647,7 +1649,7 @@ let demoBalance=10000;
 let demoPortfolioVersion=0;
 const DEMO_TAKER_FEE=0.0005,DEMO_SLIPPAGE=0.0002,DEMO_FUNDING_INTERVAL=8*60*60*1000;
 let demoTrades=[];
-let cloudUser=null,cloudReady=false;
+let cloudUser=null,cloudReady=false,cloudStatusMessage="Memeriksa sesi Portofolio Manual…";
 function tradeVersion(t){return Number(t?.updatedAt||t?.exitTime||t?.entryTime||0)}
 function tradeIsClosed(t){return String(t?.status||"").toUpperCase()==="CLOSED"}
 function mergeTradesByFreshness(remoteRows,localRows){
@@ -1714,11 +1716,14 @@ function renderDemoMarkers(){
 }
 
 function renderDemoPosition(){
+ const authHint=$("demoAuthHint"),authActions=$("demoAuthActions");
+ if(authHint){authHint.style.display=cloudReady?"none":"block";authHint.textContent=cloudStatusMessage||"Memeriksa sesi Portofolio Manual…";}
+ if(authActions)authActions.style.display=cloudReady?"none":"flex";
  const manualBalanceEl=$("manualPortfolioBalance"),manualMetaEl=$("manualPortfolioBalanceMeta");
  if(manualBalanceEl)manualBalanceEl.textContent=cloudReady?usd(demoBalance):"—";
  if(manualMetaEl)manualMetaEl.textContent=cloudReady?"Saldo terakhir terverifikasi dari Portofolio Manual · Cloudflare D1 · "+(cloudUser?.email||"akun aktif"):"Belum login / saldo belum terverifikasi. Data Auto Trade tidak digunakan.";
 
- const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");if(!cloudReady){if(bal)bal.textContent="—";if(detail){detail.textContent="Login Portofolio Manual diperlukan untuk memuat saldo virtual terakhir.";detail.style.color="#9aadc3"}if(box)box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Saldo belum terhubung. Login melalui jalur Portofolio Manual untuk memuat saldo dan posisi terakhir.</div>';return}const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(demoBalance);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Equity "+usd(equity)+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
+ const bal=$("demoBalance"),detail=$("demoBalanceBreakdown"),box=$("demoPosition");if(!cloudReady){if(bal)bal.textContent="—";if(detail){detail.textContent=cloudStatusMessage||"Login Portofolio Manual diperlukan untuk memuat saldo virtual terakhir.";detail.style.color="#9aadc3"}if(box)box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Saldo belum terhubung. Login melalui jalur Portofolio Manual untuk memuat saldo dan posisi terakhir.</div>';return}const unrealized=getDemoUnrealizedPnl(),equity=getDemoEquity();if(bal)bal.textContent=usd(demoBalance);if(detail){const usedMargin=getOpenDemoTrades().reduce((sum,t)=>sum+Number(t.margin??0),0),freeMargin=getAvailableDemoMargin();detail.textContent="Floating PnL "+(unrealized>=0?"+":"−")+usd(Math.abs(unrealized))+" · Equity "+usd(equity)+" · Used Margin "+usd(usedMargin)+" · Free Margin "+usd(freeMargin);detail.style.color=freeMargin>0?"#24d987":"#f46b75"}if(!box)return;
  const groups=["LONG","SHORT"].map(getDemoSideGroup).filter(Boolean);
  if(!groups.length){box.innerHTML='<div class="small" style="text-align:center;padding:10px 0">Belum ada posisi demo terbuka. Pilih LONG atau SHORT untuk memulai.</div>';return}
  box.innerHTML=groups.map(g=>{
@@ -1874,7 +1879,7 @@ async function cloudSyncNow(){
  }
 }
 function cloudSession(user){
- cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=0;demoPortfolioVersion=0;setManualEntryGate(false,cloudUser?"Mengambil saldo terakhir dari Cloudflare D1…":"Login untuk memuat saldo akun.");
+ cloudUser=user||null;cloudReady=false;demoTrades=[];demoBalance=0;demoPortfolioVersion=0;cloudStatusMessage=cloudUser?"Mengambil saldo terakhir dari Cloudflare D1…":"Login Portofolio Manual diperlukan untuk memuat saldo virtual terakhir.";setManualEntryGate(false,cloudStatusMessage);
  $("cloudSignedOut").style.display=cloudUser?"none":"block";$("cloudSignedIn").style.display=cloudUser?"block":"none";
  $("cloudUserLabel").textContent=cloudUser?"Masuk sebagai "+cloudUser.email:"";const accountDot=$("cloudAccountDot");if(accountDot)accountDot.classList.toggle("online",!!cloudUser);
  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
@@ -1890,8 +1895,8 @@ function setManualEntryGate(ready,message){
  [long,short].forEach(b=>{if(b){b.disabled=!ready;b.title=ready?"Saldo D1 terverifikasi":"Entry dikunci sampai saldo D1 terverifikasi"}});
  if(!ready){if(balance)balance.textContent="—";if(detail)detail.textContent=message||"Memverifikasi saldo terakhir dari Cloudflare D1…";}
 }
-async function cloudInit(){
- if(cloudInitBusy)return;cloudInitBusy=true;setManualEntryGate(false,"Mengambil saldo terakhir dari Cloudflare D1…");cloudMsg("Memverifikasi saldo terakhir sebelum entry…","Memuat");
+async function cloudInit(force=false){
+ if(cloudInitBusy)return;cloudInitBusy=true;cloudStatusMessage="Memeriksa sesi dan mengambil saldo Portofolio Manual dari Cloudflare D1…";setManualEntryGate(false,cloudStatusMessage);renderDemoPosition();cloudMsg("Memverifikasi saldo terakhir sebelum entry…","Memuat");
  try{
   // Fetch identity and portfolio concurrently instead of waiting for two serial network round-trips.
   const remote=await BITAuth.bootstrap(true);
@@ -1900,15 +1905,15 @@ async function cloudInit(){
   demoBalance=Number(remote.account.balance);demoPortfolioVersion=Number(remote.account.version);
   if(!Number.isFinite(demoBalance)||demoBalance<0||!Number.isSafeInteger(demoPortfolioVersion)||demoPortfolioVersion<0)throw new Error("Snapshot saldo/versi akun D1 tidak valid.");
   demoTrades=(remote.trades||[]).map(x=>x.payload).filter(Boolean);
-  cloudReady=true;cloudLastLoadedAt=Date.now();setManualEntryGate(true);
+  cloudReady=true;cloudLastLoadedAt=Date.now();cloudStatusMessage="Portofolio Manual terhubung.";setManualEntryGate(true);
   $("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";
   $("cloudUserLabel").textContent="Masuk sebagai "+cloudUser.email;
   const accountDot=$("cloudAccountDot");if(accountDot)accountDot.classList.add("online");
   cloudMsg("Saldo dan "+demoTrades.length+" transaksi dimuat langsung dari Cloudflare D1.","Tersinkron");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();renderSignalJournal();
  }catch(e){
-  cloudReady=false;cloudUser=null;setManualEntryGate(false,"Saldo belum terverifikasi. Login ulang atau tekan Sinkronkan; entry tetap dikunci.");
-  cloudMsg("Gagal memuat portofolio Cloudflare: "+(e.message||"koneksi gagal"),"Error");
+  cloudReady=false;cloudUser=null;cloudStatusMessage=e.status===401?"Sesi Portofolio Manual belum aktif di browser ini. Silakan login melalui tombol di bawah.":"Gagal membaca saldo dari Cloudflare D1: "+(e.message||"koneksi gagal");setManualEntryGate(false,cloudStatusMessage);
+  cloudMsg(cloudStatusMessage,"Error");
   renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  }finally{cloudInitBusy=false}
 }
@@ -1918,6 +1923,7 @@ async function cloudInit(){
 $("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Login berhasil. Memuat portofolio…","Terhubung")}catch(e){cloudMsg(e.message,"Login gagal")}});
 $("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);cloudSession(d.user);cloudMsg("Akun berhasil dibuat di Cloudflare.","Terhubung")}catch(e){cloudMsg(e.message,"Gagal daftar")}});
 $("cloudSyncNow").addEventListener("click",()=>cloudSyncNow(false));
+$("demoSyncBalance").addEventListener("click",()=>cloudInit(true));
 $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();cloudSession(null)}catch(e){cloudMsg(e.message,"Error")}});
 const manualLoginLink=document.createElement("a");manualLoginLink.href="./login.html";manualLoginLink.className="btn";manualLoginLink.textContent="Buka Login Portofolio Manual";manualLoginLink.style.display="block";manualLoginLink.style.textAlign="center";manualLoginLink.style.marginTop="8px";document.getElementById("cloudSyncBox").appendChild(manualLoginLink);
 
@@ -1928,17 +1934,18 @@ cloudInit();
 try { renderSignalJournal(); } catch (error) { console.error("[BITRADE] renderSignalJournal", error); }
 // Safari may restore this page from the back-forward cache after the user logs in
 // on login.html. Revalidate the dedicated manual session on that restored page.
-window.addEventListener("pageshow",event=>{
- if(event.persisted){
-  cloudInit();
- }
+window.addEventListener("pageshow",()=>{
+ if(!cloudReady&&!cloudInitBusy)cloudInit(true);
 });
 window.addEventListener("focus",()=>{
  if(!cloudReady&&!cloudInitBusy)cloudInit();
 });
 document.addEventListener("visibilitychange",()=>{
- if(!document.hidden&&!cloudReady&&!cloudInitBusy)cloudInit();
+ if(!document.hidden&&!cloudReady&&!cloudInitBusy)cloudInit(true);
 });
+// Retry a missed/expired session check so a login completed in another BIT tab
+// is reflected here without requiring a hard refresh.
+setInterval(()=>{if(!document.hidden&&!cloudReady&&!cloudInitBusy)cloudInit(true)},15000);
 if(new URLSearchParams(location.search).has("cloudsync")){const cleanUrl=location.pathname;history.replaceState(null,"",cleanUrl)}
 
 async function loadMultiExchangeRatio(){
