@@ -1796,6 +1796,7 @@ let demoBalance=10000;
 let demoPortfolioVersion=0;
 const DEMO_TAKER_FEE=0.0005,DEMO_SLIPPAGE=0.0002,DEMO_FUNDING_INTERVAL=8*60*60*1000;
 let demoTrades=[];
+let cloudUser=null,cloudReady=false;
 function tradeVersion(t){return Number(t?.updatedAt||t?.exitTime||t?.entryTime||0)}
 function tradeIsClosed(t){return String(t?.status||"").toUpperCase()==="CLOSED"}
 function mergeTradesByFreshness(remoteRows,localRows){
@@ -1827,8 +1828,7 @@ function saveDemo(balanceDelta=0,changedTrades=[]){
   if(result?.ok!==true||!Number.isFinite(stored)||stored<0||!Number.isSafeInteger(version))throw new Error("Cloudflare tidak mengonfirmasi perubahan portofolio.");
   demoBalance=stored;demoPortfolioVersion=version;cloudReady=true;cloudLastLoadedAt=Date.now();
   cloudMsg("Tersimpan di Portofolio Cloudflare · Saldo "+usd(demoBalance),"Tersinkron");
-  let cloudUser=null,cloudReady=false;
-renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  };
  cloudWriteChain=cloudWriteChain.then(task).catch(async e=>{
   cloudReady=false;cloudMsg("Penyimpanan gagal: "+(e.message||"koneksi gagal")+". Mengambil snapshot Cloudflare terbaru…","Error");
