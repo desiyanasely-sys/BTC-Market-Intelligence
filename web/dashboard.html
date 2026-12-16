@@ -2141,4 +2141,18 @@ startMarketFeeds();
 })();
 </script>
 
+<style id="dashboard-sticky-header-final">
+/* Dashboard only: keep the existing brand and navigation header fixed in view while scrolling. */
+header.top.top-stack{
+ position:-webkit-sticky!important;
+ position:sticky!important;
+ top:0!important;
+ z-index:15000!important;
+ background:rgba(7,13,22,.98)!important;
+ -webkit-backdrop-filter:blur(16px)!important;
+ backdrop-filter:blur(16px)!important;
+ border-bottom:1px solid #26394f!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.28)!important;
+}
+</style>
 </body></html>
