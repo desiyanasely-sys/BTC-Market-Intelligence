@@ -57,6 +57,7 @@ export default {
         okxPath = "/api/v5/market/ticker";
       } else if (upstreamPath === "/fapi/v1/openInterest") {
         okxPath = "/api/v5/public/open-interest";
+        query.set("instType", "SWAP");
       } else if (upstreamPath === "/fapi/v1/premiumIndex") {
         okxPath = "/api/v5/public/funding-rate";
       } else if (upstreamPath === "/futures/data/openInterestHist") {
