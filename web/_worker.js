@@ -3,6 +3,8 @@ const PREFIX = "/api/btc-market-intelligence";
 const USER_API = "https://bit-user-api.desiyanasely.workers.dev";
 
 const MARKET_PREFIX = "/api/market";
+const OKX_BASE = "https://www.okx.com";
+const OKX_INST = "BTC-USDT-SWAP";
 const BINANCE_MARKET_PATHS = new Set([
   "/fapi/v1/klines",
   "/fapi/v1/ticker/24hr",
@@ -39,37 +41,106 @@ export default {
       }
 
       const upstreamPath = incoming.pathname.slice(MARKET_PREFIX.length) || "/";
-      let upstreamBase = null;
-      if (BINANCE_MARKET_PATHS.has(upstreamPath)) upstreamBase = "https://fapi.binance.com";
-      const resolvedPath = upstreamPath;
-
-      if (!upstreamBase) {
+      if (!BINANCE_MARKET_PATHS.has(upstreamPath)) {
         return new Response(JSON.stringify({ error: "Market endpoint not allowed" }), {
           status: 404,
           headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
         });
       }
 
+      const params = incoming.searchParams;
+      const limit = Math.max(1, Math.min(300, Number(params.get("limit") || 100)));
+      const instrument = OKX_INST;
+      let okxPath = "";
+      const query = new URLSearchParams({ instId: instrument });
+      if (upstreamPath === "/fapi/v1/ticker/24hr") {
+        okxPath = "/api/v5/market/ticker";
+      } else if (upstreamPath === "/fapi/v1/openInterest") {
+        okxPath = "/api/v5/public/open-interest";
+      } else if (upstreamPath === "/fapi/v1/premiumIndex") {
+        okxPath = "/api/v5/public/funding-rate";
+      } else if (upstreamPath === "/futures/data/openInterestHist") {
+        okxPath = "/api/v5/rubik/stat/contracts/open-interest-history";
+        query.set("period", "1H");
+        query.set("limit", String(limit));
+      } else if (upstreamPath === "/fapi/v1/klines") {
+        okxPath = "/api/v5/market/candles";
+        const interval = params.get("interval") || "15m";
+        const bars = { "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D" };
+        query.set("bar", bars[interval] || "15m");
+        query.set("limit", String(limit));
+      } else {
+        return new Response(JSON.stringify({ error: "This market metric is not supported by the OKX public adapter" }), {
+          status: 501,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+
       try {
-        const target = new URL(upstreamBase + resolvedPath);
-        target.search = incoming.search;
+        const target = new URL(OKX_BASE + okxPath);
+        target.search = query.toString();
         const upstream = await fetch(target.toString(), {
           method: "GET",
-          headers: { "accept": "application/json", "user-agent": "BITRADE-Market-Feed/1.0" },
+          headers: { "accept": "application/json", "user-agent": "BITRADE-OKX-Market-Feed/1.0" },
           cf: { cacheTtl: 0, cacheEverything: false }
         });
-        const headers = new Headers(upstream.headers);
-        headers.set("cache-control", "no-store, no-cache, must-revalidate");
-        headers.set("content-type", "application/json; charset=utf-8");
-        headers.delete("content-length");
-        return new Response(upstream.body, {
-          status: upstream.status,
-          statusText: upstream.statusText,
-          headers
+        const payload = await upstream.json();
+        if (!upstream.ok || payload?.code !== "0") {
+          return new Response(JSON.stringify({
+            error: "OKX market data request failed",
+            status: upstream.status,
+            code: payload?.code || null,
+            detail: payload?.msg || "Unexpected OKX response"
+          }), {
+            status: upstream.ok ? 502 : upstream.status,
+            headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+          });
+        }
+
+        const rows = Array.isArray(payload.data) ? payload.data : [];
+        let result = null;
+        if (upstreamPath === "/fapi/v1/ticker/24hr") {
+          const t = rows[0];
+          if (t) {
+            const last = Number(t.last), open = Number(t.open24h);
+            result = {
+              symbol: "BTCUSDT",
+              lastPrice: t.last,
+              priceChangePercent: open > 0 ? String((last / open - 1) * 100) : null,
+              quoteVolume: String(Number(t.volCcy24h || 0) * last),
+              closeTime: Number(t.ts || Date.now())
+            };
+          }
+        } else if (upstreamPath === "/fapi/v1/openInterest") {
+          const oi = rows[0];
+          if (oi) result = { symbol: "BTCUSDT", openInterest: oi.oiCcy || oi.oi, time: oi.ts };
+        } else if (upstreamPath === "/fapi/v1/premiumIndex") {
+          const f = rows[0];
+          if (f) result = { symbol: "BTCUSDT", lastFundingRate: f.fundingRate, nextFundingTime: f.nextFundingTime };
+        } else if (upstreamPath === "/futures/data/openInterestHist") {
+          result = rows.map(x => ({
+            symbol: "BTCUSDT",
+            sumOpenInterest: x.oiCcy || x.oi,
+            sumOpenInterestValue: x.oiUsd,
+            timestamp: Number(x.ts)
+          })).filter(x => Number.isFinite(x.timestamp)).reverse();
+        } else if (upstreamPath === "/fapi/v1/klines") {
+          const interval = params.get("interval") || "15m";
+          const ms = { "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[interval] || 900000;
+          result = rows.map(k => {
+            const ts = Number(k[0]);
+            return [ts, k[1], k[2], k[3], k[4], k[6] || k[5], ts + ms - 1, k[7] || "0", 0, k[5] || "0", k[7] || "0", k[8] || "0"];
+          }).reverse();
+        }
+
+        const headers = new Headers({
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store, no-cache, must-revalidate"
         });
+        return new Response(JSON.stringify(result), { status: 200, headers });
       } catch (error) {
         return new Response(JSON.stringify({
-          error: "Market data upstream unavailable",
+          error: "OKX market data upstream unavailable",
           detail: String(error && error.message || error)
         }), {
           status: 502,
