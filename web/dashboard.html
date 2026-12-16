@@ -1829,7 +1829,11 @@ $("cloudSyncNow").addEventListener("click",()=>cloudSyncNow(false));
 $("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();cloudSession(null)}catch(e){cloudMsg(e.message,"Error")}});
 const manualLoginLink=document.createElement("a");manualLoginLink.href="./login.html";manualLoginLink.className="btn";manualLoginLink.textContent="Buka Login Portofolio Manual";manualLoginLink.style.display="block";manualLoginLink.style.textAlign="center";manualLoginLink.style.marginTop="8px";document.getElementById("cloudSyncBox").appendChild(manualLoginLink);
 
-cloudInit();renderSignalJournal();
+// Start public market feeds before account bootstrap/rendering. Public market data
+// must remain independent from authentication and the manual paper portfolio.
+startMarketFeeds();
+cloudInit();
+try { renderSignalJournal(); } catch (error) { console.error("[BITRADE] renderSignalJournal", error); }
 // Safari may restore this page from the back-forward cache after the user logs in
 // on login.html. Revalidate the dedicated manual session on that restored page.
 window.addEventListener("pageshow",event=>{
@@ -1882,9 +1886,7 @@ function startMarketFeeds(){
  setInterval(()=>safeStart("loadMarketRegime",()=>loadMarketRegime()),60000);
  setInterval(()=>safeStart("loadMultiExchangeRatio",()=>loadMultiExchangeRatio()),60000);
  setInterval(()=>safeStart("loadBTCNews",()=>loadBTCNews()),300000);
-}
-startMarketFeeds();
-</script><script>
+}</script><script>
 (function(){
   const params=new URLSearchParams(location.search);
   if(params.get("login")==="1"){
