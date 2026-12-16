@@ -16,7 +16,11 @@ const BYBIT_MARKET_PATHS = new Set([
   "/v5/market/kline"
 ]);
 const OKX_MARKET_PATHS = new Set([
-  "/api/v5/market/candles"
+  "/api/v5/market/candles",
+  "/api/v5/market/ticker",
+  "/api/v5/public/open-interest",
+  "/api/v5/public/funding-rate",
+  "/api/v5/rubik/stat/contracts/open-interest-history"
 ]);
 const USER_PREFIX = "/api/user";
 const ALLOWED = new Set([
