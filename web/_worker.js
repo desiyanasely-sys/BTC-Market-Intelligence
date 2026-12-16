@@ -64,7 +64,7 @@ export default {
         if (!isLogout && incoming.pathname === USER_PREFIX + "/bootstrap") {
           const cookieHeader = request.headers.get("cookie") || "";
           const session = cookieHeader.split(";").map(x => x.trim())
-            .find(x => x.startsWith("bitrade_session="));
+            .find(x => x.startsWith("bit_session="));
           if (session) {
             responseHeaders.append(
               "Set-Cookie",
