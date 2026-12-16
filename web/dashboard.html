@@ -1764,7 +1764,6 @@ function updateDemoSizingPreview(){
  preview.style.color="#22d995";
 }
 function openDemoModal(side){
- pendingPaperOpenRequestId=null;
  if(!cloudUser||!cloudReady){alert("Login ke akun Cloudflare dan tunggu portofolio selesai dimuat sebelum membuka posisi.");return}
  if(!Number.isFinite(demoLivePrice)||demoLivePrice<=0){alert("Menunggu harga BTC live tersedia.");return}
  const available=getAvailableDemoMargin();if(available<=0){alert("Free Margin tidak tersedia.");return}
