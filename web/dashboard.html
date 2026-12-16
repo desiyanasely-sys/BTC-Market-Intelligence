@@ -1510,6 +1510,22 @@ function setCandleInterval(next){
  loadCandles();
 }
 $("candleIntervals").addEventListener("click",e=>{const b=e.target.closest("[data-interval]");if(b)setCandleInterval(b.dataset.interval)});
+function drawChart(points){
+ const el=$("historyChart");
+ if(!el||!Array.isArray(points)||points.length<2){if(el)el.textContent="Data historis OKX belum cukup untuk digambar.";return}
+ const valid=points.filter(p=>Number.isFinite(Number(p.t))&&Number(p.price)>0&&Number(p.oi)>0);
+ if(valid.length<2){el.textContent="Data historis harga dan OI OKX belum cukup.";return}
+ const p0=Number(valid[0].price),o0=Number(valid[0].oi);
+ const rows=valid.map(p=>({t:Number(p.t),price:Number(p.price)/p0*100,oi:Number(p.oi)/o0*100}));
+ const W=620,H=250,L=44,R=18,T=18,B=30,iw=W-L-R,ih=H-T-B;
+ const min=Math.min(90,...rows.flatMap(p=>[p.price,p.oi])),max=Math.max(110,...rows.flatMap(p=>[p.price,p.oi]));
+ const y=v=>T+(max-v)/(max-min)*ih,x=i=>L+i/(rows.length-1)*iw;
+ const path=key=>rows.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p[key]).toFixed(1)).join(" ");
+ const guides=[100,Math.round(min/10)*10,Math.round(max/10)*10].filter((v,i,a)=>v>=min&&v<=max&&a.indexOf(v)===i);
+ const grid=guides.map(v=>'<line x1="'+L+'" y1="'+y(v)+'" x2="'+(W-R)+'" y2="'+y(v)+'" stroke="#344b62" stroke-dasharray="4 5"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end" fill="#91a7c0" font-size="10">'+v+'</text>').join("");
+ const time=t=>new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+ el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Perbandingan indeks harga BTC dan Open Interest OKX"><rect x="'+L+'" y="'+T+'" width="'+iw+'" height="'+ih+'" fill="none" stroke="#263b52"/>'+grid+'<path d="'+path("price")+'" fill="none" stroke="#60a5fa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path("oi")+'" fill="none" stroke="#22c58b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><text x="'+L+'" y="'+(H-8)+'" fill="#91a7c0" font-size="10">'+time(rows[0].t)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" fill="#91a7c0" font-size="10">'+time(rows[rows.length-1].t)+'</text></svg>';
+}
 function updateMarketSummary(change,oiChange,fund){
  const p=change>0?"Naik":change<0?"Turun":"Datar";
  const o=oiChange===null?"Belum ada":oiChange>0?"Naik":oiChange<0?"Turun":"Datar";
@@ -1579,18 +1595,23 @@ async function refresh(){
     previousFunding=fund;coreUpdated++;
    }
   }
-  if(oiNow){
-   const oiBTC=Number(oiNow.openInterest),oiUsd=Number.isFinite(oiBTC)&&Number.isFinite(demoLivePrice)?oiBTC*demoLivePrice:NaN;
-   if(Number.isFinite(oiBTC)&&oiBTC>0){
-    $("oi").textContent=fmt(oiBTC,2)+" BTC";
-    $("oiMeta").textContent=Number.isFinite(oiUsd)?money(oiUsd)+" nilai posisi terbuka · OKX Futures":"Open interest · OKX Futures";
-    coreUpdated++;
-   }
+  const historyRows=Array.isArray(oiHistory)?oiHistory.filter(x=>Number(x.sumOpenInterest)>0&&Number(x.timestamp)>0).sort((a,b)=>Number(a.timestamp)-Number(b.timestamp)):[];
+  const latestHistory=historyRows.length?historyRows[historyRows.length-1]:null;
+  const liveOi=oiNow||{};
+  let oiAmount=Number(liveOi.openInterestCurrency||liveOi.openInterest||liveOi.openInterestContracts);
+  let oiUnit=liveOi.openInterestCurrency?"BTC":"kontrak";
+  if((!Number.isFinite(oiAmount)||oiAmount<=0)&&Number(liveOi.openInterestUsd)>0&&Number(demoLivePrice)>0){oiAmount=Number(liveOi.openInterestUsd)/Number(demoLivePrice);oiUnit="BTC (estimasi dari USD)"}
+  if((!Number.isFinite(oiAmount)||oiAmount<=0)&&latestHistory){oiAmount=Number(latestHistory.sumOpenInterest);oiUnit=latestHistory.sumOpenInterestCurrency?"BTC":"kontrak"}
+  if(Number.isFinite(oiAmount)&&oiAmount>0){
+   const oiUsd=Number(liveOi.openInterestUsd)>0?Number(liveOi.openInterestUsd):(oiUnit.startsWith("BTC")&&Number.isFinite(demoLivePrice)?oiAmount*demoLivePrice:NaN);
+   $("oi").textContent=fmt(oiAmount,2)+" "+oiUnit;
+   $("oiMeta").textContent=Number.isFinite(oiUsd)?money(oiUsd)+" nilai posisi terbuka · OKX Futures":"Open interest · OKX Futures";
+   coreUpdated++;
   }
-  if(Array.isArray(oiHistory)&&oiHistory.length>1){
-   const recent=oiHistory.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp)).slice(-25);
+  if(historyRows.length>1){
+   const recent=historyRows.slice(-25);
    const first=Number(recent[0].sumOpenInterest),last=Number(recent[recent.length-1].sumOpenInterest);
-   if(first>0&&Number.isFinite(last)){
+   if(first>0&&last>0&&Number.isFinite(first)&&Number.isFinite(last)){
     oiPct=(last/first-1)*100;oiPct24=oiPct;
     $("oiChange").textContent=(oiPct>=0?"+":"")+oiPct.toFixed(2)+"%";$("oiChange").className="value "+(oiPct>=0?"long":"short");
     $("oi").className="value "+(oiPct>=0?"long":"short");
@@ -1612,11 +1633,10 @@ async function refresh(){
    if(currentRule)recordSignalTransition(currentRule,change,oiPct,fund,demoLivePrice||Number(ticker.lastPrice));
    document.querySelectorAll(".rule-terminal .rule-line").forEach((row,index)=>{const active=currentRule===index+1;row.classList.toggle("rule-current",active);const state=row.querySelector(".rule-state");if(state)state.setAttribute("aria-label",active?"Kondisi market saat ini cocok dengan Rule "+(index+1):"Status rule")});
   }else{$("comboState").textContent="Klasifikasi menunggu data harga, funding, dan OI historis OKX yang lengkap.";currentRuleNumber=null;renderRuleRegimeGuard()}
-  if(Array.isArray(klines)&&Array.isArray(oiHistory)){
-   const oiSorted=oiHistory.slice().sort((a,b)=>Number(a.timestamp)-Number(b.timestamp));
-   const matched=klines.map(k=>{const t=Number(k[0]);let nearest=null,diff=Infinity;for(const item of oiSorted){const d=Math.abs(Number(item.timestamp)-t);if(d<diff){diff=d;nearest=item}}return {t,price:Number(k[4]),oi:nearest&&diff<3600000?Number(nearest.sumOpenInterest):null}}).filter(x=>x.oi>0&&x.price>0);
-   if(matched.length>1)drawChart(matched);else $("historyChart").textContent="Data historis harga dan OI OKX belum memiliki titik waktu yang cocok.";
-  }
+  if(Array.isArray(klines)&&historyRows.length){
+    const matched=klines.map(k=>{const t=Number(k[0]);let nearest=null,diff=Infinity;for(const item of historyRows){const delta=Math.abs(Number(item.timestamp)-t);if(delta<diff){diff=delta;nearest=item}}return {t,price:Number(k[4]),oi:nearest&&diff<=90*60*1000?Number(nearest.sumOpenInterest):null}}).filter(x=>x.oi>0&&x.price>0);
+    if(matched.length>1)drawChart(matched);else $("historyChart").textContent="Data historis OKX belum memiliki timestamp yang cukup berdekatan untuk disejajarkan.";
+   }else if($("historyChart"))$("historyChart").textContent="Data historis OI OKX belum tersedia: "+(errors.find(x=>x.includes("historical OI"))||"menunggu data OI historis");
   $("updatedAt").textContent=new Date().toLocaleTimeString("id-ID");
   if(coreUpdated===3)setFeed(true,"Feed utama OKX USDⓈ-M Futures aktif · harga, OI, funding");
   else if(coreUpdated>0)setFeed(false,"Data parsial OKX: "+coreUpdated+"/3 metrik utama masuk. "+errors.join(" | ").slice(0,220));
