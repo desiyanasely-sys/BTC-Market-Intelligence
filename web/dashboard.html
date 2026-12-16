@@ -1827,7 +1827,8 @@ function saveDemo(balanceDelta=0,changedTrades=[]){
   if(result?.ok!==true||!Number.isFinite(stored)||stored<0||!Number.isSafeInteger(version))throw new Error("Cloudflare tidak mengonfirmasi perubahan portofolio.");
   demoBalance=stored;demoPortfolioVersion=version;cloudReady=true;cloudLastLoadedAt=Date.now();
   cloudMsg("Tersimpan di Portofolio Cloudflare · Saldo "+usd(demoBalance),"Tersinkron");
-  renderDemoPosition();renderDemoJournal();renderDemoMarkers();
+  let cloudUser=null,cloudReady=false;
+renderDemoPosition();renderDemoJournal();renderDemoMarkers();
  };
  cloudWriteChain=cloudWriteChain.then(task).catch(async e=>{
   cloudReady=false;cloudMsg("Penyimpanan gagal: "+(e.message||"koneksi gagal")+". Mengambil snapshot Cloudflare terbaru…","Error");
@@ -1860,7 +1861,7 @@ function renderDemoMarkers(){
  const markers=demoTrades.filter(t=>t.entryTime&&t.entryTime>=0).map(t=>{const sec=Math.floor(t.entryTime/1000),time=Math.floor(sec/intervalSeconds)*intervalSeconds;return {time,position:t.side==="LONG"?"belowBar":"aboveBar",color:t.side==="LONG"?"#18d995":"#ff637b",shape:"circle",text:t.side==="LONG"?"L":"S",size:0}}).filter(m=>available.has(m.time)&&m.time>=first&&m.time<=last);
  candleSeries.setMarkers(markers);
 }
-let cloudUser=null,cloudReady=false;
+
 function renderDemoPosition(){
  const manualBalanceEl=$("manualPortfolioBalance"),manualMetaEl=$("manualPortfolioBalanceMeta");
  if(manualBalanceEl)manualBalanceEl.textContent=cloudReady?usd(demoBalance):"—";
