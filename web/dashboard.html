@@ -1845,20 +1845,43 @@ document.addEventListener("visibilitychange",()=>{
 });
 if(new URLSearchParams(location.search).has("cloudsync")){const cleanUrl=location.pathname;history.replaceState(null,"",cleanUrl)}
 
+async function loadMultiExchangeRatio(){
+ const value=$("topRatio"),meta=$("topRatioMeta"),state=$("topRatioState");
+ if(!value||!meta)return;
+ value.textContent="Memuat…";value.className="value pending";
+ try{
+  const rows=await get("/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1");
+  if(!Array.isArray(rows)||!rows.length)throw new Error("Data rasio akun Binance kosong");
+  const row=rows[0],long=Number(row.longAccount),short=Number(row.shortAccount),ratio=Number(row.longShortRatio);
+  if(!Number.isFinite(long)||!Number.isFinite(short)||!Number.isFinite(ratio)||long<=0||short<=0)throw new Error("Format rasio akun Binance tidak valid");
+  const longPct=long*100,shortPct=short*100;
+  value.textContent=ratio.toFixed(3);
+  value.className="value "+(ratio>1?"long":ratio<1?"short":"pending");
+  meta.textContent="Binance Futures · LONG "+longPct.toFixed(1)+"% / SHORT "+shortPct.toFixed(1)+"% · global account ratio 1H";
+  if(state)state.textContent="Rasio akun Binance Futures";
+ }catch(e){
+  value.textContent="Tidak tersedia";value.className="value pending";
+  meta.textContent="Rasio akun Binance gagal dimuat: "+e.message;
+  if(state)state.textContent="Menunggu data rasio Binance";
+ }
+}
+
 // Restore the dashboard market-data bootstrap after account/auth initialization.
 function startMarketFeeds(){
- try{initCandleChart()}catch(e){const status=$("candleStatus");if(status)status.textContent="Chart gagal diinisialisasi: "+(e.message||e)}
- refresh();
- loadMarketRegime();
- loadMultiExchangeRatio();
- loadGlobalLongShortRatio();
- loadBTCNews();
- setInterval(refresh,30000);
- setInterval(loadCandles,30000);
- setInterval(loadMarketRegime,60000);
- setInterval(loadMultiExchangeRatio,60000);
- setInterval(loadGlobalLongShortRatio,60000);
- setInterval(loadBTCNews,300000);
+ const safeStart=(name,fn)=>{
+  try{const result=fn();if(result&&typeof result.catch==="function")result.catch(e=>console.error("[BITRADE] "+name,e))}
+  catch(e){console.error("[BITRADE] "+name,e)}
+ };
+ safeStart("initCandleChart",()=>initCandleChart());
+ safeStart("refresh",()=>refresh());
+ safeStart("loadMarketRegime",()=>loadMarketRegime());
+ safeStart("loadMultiExchangeRatio",()=>loadMultiExchangeRatio());
+ safeStart("loadBTCNews",()=>loadBTCNews());
+ setInterval(()=>safeStart("refresh",()=>refresh()),30000);
+ setInterval(()=>safeStart("loadCandles",()=>loadCandles()),30000);
+ setInterval(()=>safeStart("loadMarketRegime",()=>loadMarketRegime()),60000);
+ setInterval(()=>safeStart("loadMultiExchangeRatio",()=>loadMultiExchangeRatio()),60000);
+ setInterval(()=>safeStart("loadBTCNews",()=>loadBTCNews()),300000);
 }
 startMarketFeeds();
 </script><script>
