@@ -1967,7 +1967,7 @@ async function cloudSyncNow(persist=false){
  try{
   const remote=await BITAuth.bootstrap(true);
   if(persist){
-   // Background signal-journal sync must never overwrite the authoritative
+   // Background signal-journal sync only persists observations; it must never overwrite the authoritative
    // manual balance or trade rows with a stale snapshot from this browser tab.
    const om=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));
    getSignalJournal().forEach((v,i)=>om.set(String(v.id||v.timestamp||"local-"+i),v));
