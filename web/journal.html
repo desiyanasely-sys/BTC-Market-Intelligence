@@ -1000,21 +1000,297 @@ header.top.top-stack .brand>.coin img,
 <section class="head"><div><h1>Jurnal Sinyal · 24 Jam</h1><div class="small">Riwayat pergantian Rule 1–8 berdasarkan data Binance Futures.</div></div><span class="tag" id="count">Memuat…</span></section>
 <section class="card"><div class="head" style="margin:0"><div><b>Riwayat sinyal otomatis</b><div class="small" id="account">Memeriksa akun cloud…</div></div><span class="tag" id="syncState">Memuat</span></div><div class="toolbar"><button class="btn" id="refresh">Muat ulang</button><button class="btn" id="export">Ekspor JSON</button><button class="btn" id="clear">Hapus jurnal</button></div><div class="status" id="status">Mengambil riwayat dari Cloudflare D1 dan penyimpanan lokal…</div><div id="entries"><div class="empty">Memuat data jurnal…</div></div></section>
 <p class="small">Klasifikasi memakai perubahan harga 24 jam, perubahan OI sekitar 24 jam, dan tanda Funding Rate Binance. Jurnal mencatat pergantian Rule, bukan setiap refresh. Data historis sebelum fitur aktif tidak direkonstruksi.</p>
-</main><script src="./bit-auth.js"></script><script>
-const JKEY="btc-ti-journal";const $=id=>document.getElementById(id);let user=null,rows=[];
-function localRows(){try{const x=JSON.parse(localStorage.getItem(JKEY)||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
-function render(){rows.sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));$("count").textContent=rows.length+" sinyal";if(!rows.length){$("entries").innerHTML='<div class="empty">Belum ada pergantian Rule tersimpan. Jurnal akan terisi otomatis saat feed Binance lengkap dan klasifikasi berubah.</div>';return}$("entries").innerHTML=rows.slice(0,300).map(x=>'<article class="entry"><div class="entry-head"><b class="r'+x.rule+'">Rule '+x.rule+' · '+(x.label||"")+'</b><time>'+new Date(Number(x.timestamp)).toLocaleString("id-ID")+'</time></div><div class="entry-price">BTC '+Number(x.price).toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2})+'</div><div class="entry-data">Harga 24J '+(x.priceChange>=0?"+":"")+Number(x.priceChange).toFixed(2)+'% · OI 24J '+(x.oiChange>=0?"+":"")+Number(x.oiChange).toFixed(2)+'% · Funding '+(Number(x.funding)*100).toFixed(4)+'%</div><div class="entry-note">'+(x.description||"")+'</div></article>').join("")}
-async function load(){ $("status").textContent="Mengambil Jurnal dari Cloudflare D1…";$("syncState").textContent="Memuat";const local=localRows();try{const me=await BITAuth.me();user=me.user;const remote=await BITAuth.getPortfolio(),owner=localStorage.getItem("BIT_MANUAL_OWNER"),map=new Map((remote.observations||[]).map(x=>[String(x.id),x.payload]));if(!owner||owner===user.id)local.forEach((x,i)=>map.set(String(x.id||x.timestamp||"local-"+i),x));rows=[...map.values()].sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));await BITAuth.savePortfolio({balance:Number(remote.account?.balance??10000),trades:remote.trades||[],observations:[...map.entries()].map(([id,payload])=>({id,payload}))});localStorage.setItem(JKEY,JSON.stringify(rows));localStorage.setItem("BIT_MANUAL_OWNER",user.id);$("account").textContent="Masuk sebagai "+user.email;$("status").textContent="Jurnal tersimpan dan tersinkron melalui Cloudflare D1 · "+rows.length+" sinyal.";$("syncState").textContent="Tersinkron"}catch(e){user=null;rows=local;$("account").textContent="Login diperlukan untuk sinkronisasi pribadi";$("status").textContent=e.message+" Data lokal yang tersedia tetap ditampilkan.";$("syncState").textContent="Perlu login"}render()}
-const accountToggle=$("cloudAccountToggle"),accountBox=$("cloudSyncBox"),accountDot=$("cloudAccountDot");
-if(accountToggle&&accountBox){accountToggle.addEventListener("click",()=>{const open=accountBox.classList.toggle("open");accountToggle.setAttribute("aria-expanded",String(open))});document.addEventListener("click",e=>{if(!e.target.closest(".cloud-account")){accountBox.classList.remove("open");accountToggle.setAttribute("aria-expanded","false")}})}
-function accountMessage(m,s){$("cloudSyncMessage").textContent=m;$("cloudSyncState").textContent=s}
-async function showAccount(){try{const d=await BITAuth.me();user=d.user;$("cloudSignedOut").style.display="none";$("cloudSignedIn").style.display="block";$("cloudUserLabel").textContent="Masuk sebagai "+user.email;if(accountDot)accountDot.classList.add("online");accountMessage("Akun Cloudflare aktif.","Terhubung");$("account").textContent="Masuk sebagai "+user.email}catch{user=null;$("cloudSignedOut").style.display="block";$("cloudSignedIn").style.display="none";if(accountDot)accountDot.classList.remove("online");accountMessage("Login untuk menyinkronkan jurnal ke Cloudflare.","Belum masuk")}}
-$("cloudSignIn").addEventListener("click",async()=>{try{const d=await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);user=d.user;await showAccount();await load()}catch(e){accountMessage(e.message,"Login gagal")}});
-$("cloudSignUp").addEventListener("click",async()=>{try{const d=await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);user=d.user;await showAccount();await load()}catch(e){accountMessage(e.message,"Gagal daftar")}});
-$("cloudSignOut").addEventListener("click",async()=>{try{await BITAuth.logout();user=null;await showAccount();rows=localRows();render()}catch(e){accountMessage(e.message,"Error")}});
-$("cloudSyncNow").addEventListener("click",load);$("refresh").addEventListener("click",load);
-$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(rows,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="bit-signal-journal.json";a.click();URL.revokeObjectURL(url)});
-$("clear").addEventListener("click",async()=>{if(!confirm("Hapus seluruh jurnal sinyal Cloudflare untuk akun ini?"))return;try{await BITAuth.clearObservations();rows=[];localStorage.setItem(JKEY,"[]");render();$("status").textContent="Jurnal akun ini telah dihapus dari Cloudflare D1."}catch(e){$("status").textContent=e.message}});
-showAccount().then(load);
+</main><script src="./bit-auth.js"></script><script>const JKEY="btc-ti-journal";
+const OWNER_KEY="BIT_MANUAL_OWNER";
+const LAST_RULE_KEY="btc-ti-journal-last-rule";
+const $=id=>document.getElementById(id);
+const RULES={
+ 1:{label:"Bullish",description:"Harga naik, OI naik, Funding positif. Kondisi utama untuk mencari peluang LONG setelah konfirmasi."},
+ 2:{label:"Siaga",description:"Harga naik, OI naik, Funding negatif. Perhatikan pullback pertama; jangan menganggap setiap kemunculan sebagai entry baru."},
+ 3:{label:"Netral",description:"Harga naik, OI turun, Funding positif. Hindari mengejar LONG saat harga sudah naik."},
+ 4:{label:"Netral",description:"Harga naik, OI turun, Funding negatif. Tunggu konfirmasi dan jangan entry langsung."},
+ 5:{label:"Netral",description:"Harga turun, OI turun, Funding negatif. Hindari mengejar SHORT; bisa mencerminkan penutupan posisi."},
+ 6:{label:"Konfirmasi",description:"Harga turun, OI turun, Funding positif. Kandidat SHORT; tunggu konfirmasi teknikal."},
+ 7:{label:"Siaga",description:"Harga turun, OI naik, Funding negatif. SHORT eligible; waspadai potensi short squeeze."},
+ 8:{label:"Short",description:"Harga turun, OI naik, Funding positif. Kondisi utama untuk mencari peluang SHORT setelah konfirmasi."}
+};
+const RULE_BY_COMBO={
+ "up|up|positive":1,"up|up|negative":2,
+ "up|down|positive":3,"up|down|negative":4,
+ "down|down|negative":5,"down|down|positive":6,
+ "down|up|negative":7,"down|up|positive":8
+};
+let user=null,rows=[],currentRule=null,pollBusy=false,syncBusy=false,lastFeedAt=0;
+function safeParse(value,fallback){try{return JSON.parse(value)}catch{return fallback}}
+function normalizeEntry(x){
+ if(!x||typeof x!=="object")return null;
+ const timestamp=Number(x.timestamp),rule=Number(x.rule);
+ if(!Number.isFinite(timestamp)||timestamp<=0||!Number.isInteger(rule)||rule<1||rule>8)return null;
+ return {...x,id:String(x.id||("legacy-"+timestamp)),timestamp,rule};
+}
+function localRows(){
+ const value=safeParse(localStorage.getItem(JKEY)||"[]",[]);
+ return Array.isArray(value)?value.map(normalizeEntry).filter(Boolean):[];
+}
+function saveLocal(){
+ rows.sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));
+ rows=rows.slice(0,1000);
+ localStorage.setItem(JKEY,JSON.stringify(rows));
+}
+function readLastRule(){
+ const marker=safeParse(localStorage.getItem(LAST_RULE_KEY)||"null",null);
+ if(!marker||!Number.isInteger(Number(marker.rule)))return null;
+ const owner=localStorage.getItem(OWNER_KEY)||"local";
+ return String(marker.owner||"local")===String(owner)?Number(marker.rule):null;
+}
+function rememberRule(rule){
+ currentRule=Number.isInteger(Number(rule))?Number(rule):null;
+ const owner=user?.id||localStorage.getItem(OWNER_KEY)||"local";
+ if(currentRule) localStorage.setItem(LAST_RULE_KEY,JSON.stringify({owner,rule:currentRule}));
+}
+function money(value){
+ const amount=Number(value);
+ return Number.isFinite(amount)?amount.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2}):"—";
+}
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function render(){
+ rows.sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));
+ $("count").textContent=rows.length+" sinyal";
+ if(!rows.length){
+  $("entries").innerHTML='<div class="empty">Belum ada pergantian Rule tersimpan. Jurnal akan mencatat otomatis ketika klasifikasi 24 jam berubah.</div>';
+  return;
+ }
+ $("entries").innerHTML=rows.slice(0,300).map(x=>{
+  const meta=RULES[Number(x.rule)]||{label:x.label||"",description:x.description||""};
+  const date=new Date(Number(x.timestamp));
+  const priceChange=Number(x.priceChange),oiChange=Number(x.oiChange),funding=Number(x.funding);
+  return '<article class="entry"><div class="entry-head"><b class="r'+Number(x.rule)+'">Rule '+Number(x.rule)+' · '+escapeHTML(x.label||meta.label)+'</b><time>'+escapeHTML(date.toLocaleString("id-ID"))+'</time></div>'+
+   '<div class="entry-price">BTC '+money(x.price)+'</div>'+
+   '<div class="entry-data">Harga 24J '+(priceChange>=0?"+":"")+priceChange.toFixed(2)+'% · OI 24J '+(oiChange>=0?"+":"")+oiChange.toFixed(2)+'% · Funding '+(funding*100).toFixed(4)+'%</div>'+
+   '<div class="entry-note">'+escapeHTML(x.description||meta.description)+'</div></article>';
+ }).join("");
+}
+function setStatus(message,state){
+ $("status").textContent=message;
+ $("syncState").textContent=state;
+}
+function api(path,method="GET",body){
+ return BITAuth.request(path,method,body);
+}
+async function showAccount(){
+ try{
+  const d=await api("/auth/me");
+  user=d.user;
+  $("cloudSignedOut").style.display="none";
+  $("cloudSignedIn").style.display="block";
+  $("cloudUserLabel").textContent="Masuk sebagai "+user.email;
+  $("cloudAccountDot")?.classList.add("online");
+  $("cloudSyncMessage").textContent="Akun Cloudflare aktif. Jurnal disinkronkan secara terpisah dari saldo paper trade.";
+  $("cloudSyncState").textContent="Terhubung";
+  $("account").textContent="Masuk sebagai "+user.email;
+ }catch{
+  user=null;
+  $("cloudSignedOut").style.display="block";
+  $("cloudSignedIn").style.display="none";
+  $("cloudAccountDot")?.classList.remove("online");
+  $("cloudSyncMessage").textContent="Login untuk menyinkronkan jurnal antar perangkat. Jurnal lokal tetap berjalan.";
+  $("cloudSyncState").textContent="Belum masuk";
+  $("account").textContent="Login opsional untuk sinkronisasi cloud";
+ }
+}
+function validForCloud(x){
+ return x&&/^[A-Za-z0-9_.:-]{1,160}$/.test(String(x.id||""))&&
+  Number.isFinite(Number(x.timestamp))&&Number(x.timestamp)>0&&
+  Number.isInteger(Number(x.rule))&&Number(x.rule)>=1&&Number(x.rule)<=8&&
+  Number.isFinite(Number(x.price))&&Number(x.price)>0&&
+  Number.isFinite(Number(x.priceChange))&&Number.isFinite(Number(x.oiChange))&&Number.isFinite(Number(x.funding));
+}
+async function syncCloud(){
+ if(!user||syncBusy)return;
+ syncBusy=true;
+ try{
+  const remote=await api("/journal/observations");
+  const remoteRows=(remote.observations||[]).map(x=>normalizeEntry(x.payload)).filter(Boolean);
+  const owner=localStorage.getItem(OWNER_KEY);
+  const carryLocal=!owner||owner===user.id;
+  const map=new Map(remoteRows.map(x=>[String(x.id),x]));
+  const pending=[];
+  if(carryLocal){
+   for(const local of localRows()){
+    const existing=map.get(String(local.id));
+    if(!existing||Number(local.timestamp)>Number(existing.timestamp))map.set(String(local.id),local);
+    if(!remoteRows.some(x=>String(x.id)===String(local.id))&&validForCloud(local))pending.push(local);
+   }
+  }
+  rows=[...map.values()].sort((a,b)=>Number(b.timestamp)-Number(a.timestamp)).slice(0,1000);
+  localStorage.setItem(OWNER_KEY,user.id);
+  saveLocal();
+  if(rows.length){
+   rememberRule(rows[0].rule);
+  }else if(!carryLocal){
+   currentRule=null;
+   localStorage.removeItem(LAST_RULE_KEY);
+  }else{
+   const marker=safeParse(localStorage.getItem(LAST_RULE_KEY)||"null",null);
+   currentRule=marker&&marker.owner===user.id?Number(marker.rule):null;
+  }
+  for(let i=0;i<pending.length;i+=100){
+   await api("/journal/observations","POST",{observations:pending.slice(i,i+100).map(x=>({id:String(x.id),payload:x}))});
+  }
+  $("cloudSyncMessage").textContent="Jurnal tersinkron ke Cloudflare D1 · "+rows.length+" catatan.";
+  $("cloudSyncState").textContent="Tersinkron";
+  $("account").textContent="Masuk sebagai "+user.email;
+  render();
+ }catch(error){
+  $("cloudSyncMessage").textContent=error.message+" Jurnal lokal tetap tersimpan.";
+  $("cloudSyncState").textContent="Offline";
+  if(error.status===401)user=null;
+  throw error;
+ }finally{syncBusy=false}
+}
+async function market(path){
+ const response=await fetch("/api/market"+path,{method:"GET",cache:"no-store",headers:{accept:"application/json"}});
+ let data;
+ try{data=await response.json()}catch{throw new Error("Respons Binance tidak valid ("+response.status+").")}
+ if(!response.ok)throw new Error(data?.msg||data?.error||"Binance market API HTTP "+response.status);
+ return data;
+}
+function classify(priceChange,oiChange,funding){
+ const priceDir=priceChange>0?"up":priceChange<0?"down":null;
+ const oiDir=oiChange>0?"up":oiChange<0?"down":null;
+ const fundingDir=funding>0?"positive":funding<0?"negative":null;
+ if(!priceDir||!oiDir||!fundingDir)return null;
+ return RULE_BY_COMBO[priceDir+"|"+oiDir+"|"+fundingDir]||null;
+}
+async function recordTransition(rule,price,priceChange,oiChange,funding){
+ if(!rule)return false;
+ if(currentRule===rule)return false;
+ const timestamp=Date.now();
+ const meta=RULES[rule];
+ const entry={
+  id:"btc-rule-"+timestamp,
+  timestamp,rule,label:meta.label,description:meta.description,
+  price:Number(price),priceChange:Number(priceChange),oiChange:Number(oiChange),funding:Number(funding)
+ };
+ rows.unshift(entry);
+ rememberRule(rule);
+ saveLocal();
+ render();
+ setStatus("Pergantian ke Rule "+rule+" tersimpan · "+new Date(timestamp).toLocaleString("id-ID"),user?"Menyinkronkan":"Lokal");
+ if(user){
+  try{
+   await api("/journal/observations","POST",{observations:[{id:entry.id,payload:entry}]});
+   $("cloudSyncState").textContent="Tersinkron";
+  }catch(error){
+   $("cloudSyncMessage").textContent="Catatan tersimpan lokal; sinkronisasi cloud gagal: "+error.message;
+   $("cloudSyncState").textContent="Perlu sinkron";
+  }
+ }
+ return true;
+}
+async function pollMarket(){
+ if(pollBusy)return;
+ pollBusy=true;
+ setStatus("Mengambil data terbaru Binance Futures 24 jam…",user?"Tersinkron":"Lokal");
+ try{
+  const requests=await Promise.allSettled([
+   market("/fapi/v1/ticker/24hr?symbol=BTCUSDT"),
+   market("/fapi/v1/premiumIndex?symbol=BTCUSDT"),
+   market("/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25")
+  ]);
+  const ticker=requests[0].status==="fulfilled"?requests[0].value:null;
+  const premium=requests[1].status==="fulfilled"?requests[1].value:null;
+  const oiHistory=requests[2].status==="fulfilled"?requests[2].value:null;
+  const errors=requests.map((x,i)=>x.status==="rejected"?["harga 24J","funding","OI historis"][i]+": "+x.reason.message:null).filter(Boolean);
+  const price=Number(ticker?.lastPrice);
+  const priceChange=Number(ticker?.priceChangePercent);
+  const funding=Number(premium?.lastFundingRate);
+  const samples=Array.isArray(oiHistory)?oiHistory.filter(x=>Number(x.sumOpenInterest)>0&&Number(x.timestamp)>0).sort((a,b)=>Number(a.timestamp)-Number(b.timestamp)):[];
+  if(!(price>0)||!Number.isFinite(priceChange)||!Number.isFinite(funding)||samples.length<2){
+   const reason=errors.length?errors.join(" · "):"data harga, funding, atau OI 24 jam belum lengkap";
+   setStatus("Jurnal belum diperbarui: "+reason+". Catatan lama tetap ditampilkan.",user?"Cloud tersedia":"Lokal");
+   return;
+  }
+  const first=Number(samples[0].sumOpenInterest),last=Number(samples[samples.length-1].sumOpenInterest);
+  if(!(first>0)||!(last>0)){
+   setStatus("OI historis Binance belum valid. Catatan lama tetap ditampilkan.",user?"Cloud tersedia":"Lokal");
+   return;
+  }
+  const oiChange=(last/first-1)*100;
+  const rule=classify(priceChange,oiChange,funding);
+  if(!rule){
+   setStatus("Data masuk, tetapi kondisi datar/netral belum termasuk kombinasi Rule 1–8.",user?"Cloud tersedia":"Lokal");
+   return;
+  }
+  lastFeedAt=Date.now();
+  await recordTransition(rule,price,priceChange,oiChange,funding);
+  if(currentRule===rule){
+   setStatus("Feed Binance aktif · Rule "+rule+" · diperbarui "+new Date(lastFeedAt).toLocaleTimeString("id-ID"),user?"Tersinkron":"Lokal");
+  }
+  if(user&&!syncBusy){
+   try{await syncCloud()}catch{}
+  }
+ }catch(error){
+  setStatus("Gagal mengambil feed Binance: "+error.message+". Catatan lokal tetap ditampilkan.",user?"Cloud tersedia":"Lokal");
+ }finally{pollBusy=false}
+}
+async function initialize(){
+ rows=localRows();
+ currentRule=readLastRule();
+ render();
+ await showAccount();
+ if(user){
+  try{await syncCloud()}catch{}
+  if(!rows.length)currentRule=readLastRule();
+ }
+ await pollMarket();
+}
+const accountToggle=$("cloudAccountToggle"),accountBox=$("cloudSyncBox");
+if(accountToggle&&accountBox){
+ accountToggle.addEventListener("click",()=>{
+  const open=accountBox.classList.toggle("open");
+  accountToggle.setAttribute("aria-expanded",String(open));
+ });
+ document.addEventListener("click",event=>{
+  if(!event.target.closest(".cloud-account")){
+   accountBox.classList.remove("open");
+   accountToggle.setAttribute("aria-expanded","false");
+  }
+ });
+}
+$("cloudSignIn").addEventListener("click",async()=>{
+ try{await BITAuth.login($("cloudEmail").value.trim(),$("cloudPassword").value);await showAccount();await syncCloud();await pollMarket()}
+ catch(error){$("cloudSyncMessage").textContent=error.message;$("cloudSyncState").textContent="Login gagal"}
+});
+$("cloudSignUp").addEventListener("click",async()=>{
+ try{await BITAuth.signup($("cloudEmail").value.trim(),$("cloudPassword").value);await showAccount();await syncCloud();await pollMarket()}
+ catch(error){$("cloudSyncMessage").textContent=error.message;$("cloudSyncState").textContent="Gagal daftar"}
+});
+$("cloudSignOut").addEventListener("click",async()=>{
+ try{await BITAuth.logout();user=null;await showAccount();rows=localRows();render();setStatus("Mode lokal aktif. Jurnal tetap diperbarui di perangkat ini.","Lokal")}
+ catch(error){$("cloudSyncMessage").textContent=error.message;$("cloudSyncState").textContent="Error"}
+});
+$("cloudSyncNow").addEventListener("click",async()=>{try{await syncCloud()}catch{}});
+$("refresh").addEventListener("click",pollMarket);
+$("export").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify(rows,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="bit-signal-journal.json";a.click();URL.revokeObjectURL(url);
+});
+$("clear").addEventListener("click",async()=>{
+ if(!confirm("Hapus seluruh jurnal sinyal untuk akun/perangkat ini?"))return;
+ try{
+  if(user)await api("/journal/observations/clear","POST",{});
+  rows=[];saveLocal();
+  if(currentRule)localStorage.setItem(LAST_RULE_KEY,JSON.stringify({owner:user?.id||localStorage.getItem(OWNER_KEY)||"local",rule:currentRule}));
+  render();
+  setStatus(user?"Jurnal akun ini telah dihapus dari Cloudflare D1 dan perangkat ini.":"Jurnal lokal telah dihapus.",user?"Tersinkron":"Lokal");
+ }catch(error){setStatus("Gagal menghapus jurnal cloud: "+error.message,"Error")}
+});
+initialize();
+setInterval(()=>{if(!document.hidden)pollMarket()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pollMarket()});
 </script>
 </body></html>
