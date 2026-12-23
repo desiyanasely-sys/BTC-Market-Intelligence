@@ -42,7 +42,7 @@
     color:#65baff!important;
   }
   header.top.top-stack > nav.top-nav.bit-icon-nav > .cloud-account {
-    display:flex!important; flex:initial!important; flex-direction:row!important;
+    grid-column:9!important; grid-row:1!important; display:flex!important; flex:initial!important; flex-direction:row!important;
     align-items:center!important; justify-content:center!important;
     width:100%!important; min-width:0!important; max-width:none!important;
     height:48px!important; min-height:48px!important; max-height:48px!important;
