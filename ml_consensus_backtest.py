@@ -6,7 +6,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier\nfrom lightgbm import LGBMClassifier
+from xgboost import XGBClassifier
+from lightgbm import LGBMClassifier
 from catboost import CatBoostClassifier
 
 # 1=LightGBM, 2=XGBoost, 3=CatBoost,
@@ -67,7 +68,13 @@ def main():
         for j,s in enumerate(signals):
             if not s or j+1>=len(px): continue
             entry=px.iloc[j].c; exit=px.iloc[j+1].c
-            raw_move=s*((exit-entry)/entry)\n            # Close at TP/SL levels measured as PnL % of posted margin. 10x leverage means\n            # TP 20% margin ~= +2% underlying; SL 10% margin ~= -1% underlying.\n            tp_move=TP_MARGIN_PCT/LEVERAGE; sl_move=SL_MARGIN_PCT/LEVERAGE\n            if raw_move>=tp_move: raw_move=tp_move\n            elif raw_move<=-sl_move: raw_move=-sl_move\n            ret=raw_move*LEVERAGE-2*(FEE+SLIPPAGE)*LEVERAGE
+            raw_move=s*((exit-entry)/entry)
+            # Close at TP/SL levels measured as PnL % of posted margin. 10x leverage means
+            # TP 20% margin ~= +2% underlying; SL 10% margin ~= -1% underlying.
+            tp_move=TP_MARGIN_PCT/LEVERAGE; sl_move=SL_MARGIN_PCT/LEVERAGE
+            if raw_move>=tp_move: raw_move=tp_move
+            elif raw_move<=-sl_move: raw_move=-sl_move
+            ret=raw_move*LEVERAGE-2*(FEE+SLIPPAGE)*LEVERAGE
             trades.append(ret); eq*=max(.000001,1+ret); peak=max(peak,eq); dd=max(dd,(peak-eq)/peak)
         pos=[z for z in trades if z>0]; neg=[z for z in trades if z<=0]
         rows.append({"combo":k,"models":" + ".join(NAMES[i] for i in COMBOS[k]),"trades":len(trades),"no_trade_days":len(signals)-sum(bool(z) for z in signals),"win_rate_pct":round(100*len(pos)/len(trades),2) if trades else 0,"net_return_pct":round((eq-1)*100,2),"profit_factor":round(sum(pos)/abs(sum(neg)),3) if sum(neg) else None,"max_drawdown_pct":round(dd*100,2),"avg_trade_pct":round(np.mean(trades)*100,3) if trades else 0})
