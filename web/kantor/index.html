@@ -81,10 +81,10 @@ function decide(e) {
 }
 const verdict = () => decide(D.bot?.events[0]);
 const js = async (u) => { const r = await fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); };
-// Data Binance lewat relay web ini (/api/market), sama seperti Dashboard. Binance langsung hanya cadangan.
+// Data Binance lewat relay web ini (/api/market), sama seperti Dashboard. Relay hanya menerima jumlah candle tertentu: 120 atau 240. Binance langsung hanya cadangan.
 const market = async (p) => { try { return await js('/api/market' + p); } catch { return js(FAPI + p); } };
 async function getCore() {
-  const [t, p, o, k, l] = await Promise.all([market('/fapi/v1/ticker/24hr?symbol=BTCUSDT'), market('/fapi/v1/premiumIndex?symbol=BTCUSDT'), market('/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25'), market('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=49'), market('/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1').catch(() => null)]);
+  const [t, p, o, k, l] = await Promise.all([market('/fapi/v1/ticker/24hr?symbol=BTCUSDT'), market('/fapi/v1/premiumIndex?symbol=BTCUSDT'), market('/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25'), market('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=120').then((x) => x.slice(-49)), market('/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1').catch(() => null)]);
   o.sort((a, b) => a.timestamp - b.timestamp); const v = k.slice(0, -1).map((x) => +x[7]), sum = (a) => a.reduce((x, y) => x + y, 0);
   return { price: +t.lastPrice, p24: +t.priceChangePercent, oi24: (o[o.length - 1].sumOpenInterest / o[0].sumOpenInterest - 1) * 100, fund: +p.lastFundingRate, vol: (sum(v.slice(-24)) / sum(v.slice(-48, -24)) - 1) * 100, closes: k.map((x) => +x[4]), ls: l?.[0] ? +l[0].longShortRatio : null };
 }
@@ -97,7 +97,7 @@ function regimeOf(rows, h1) {
   else if (x < a && a < b && r <= 50) label = 'Bearish ' + ((h1 ? b < d && x < d && r <= 45 : r <= 40) ? 'kuat' : 'ringan');
   return { label, rsi: r, ema20: a, ema50: b };
 }
-const getRegime = async () => { const [a, b] = await Promise.all([market('/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=100'), market('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=260')]); return [regimeOf(a), regimeOf(b, true)]; };
+const getRegime = async () => { const [a, b] = await Promise.all([market('/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=240'), market('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=240')]); return [regimeOf(a), regimeOf(b, true)]; };
 const FEEDS = [['Cointelegraph', 'https://cointelegraph.com/rss/tag/bitcoin'], ['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss'], ['Bitcoin Magazine', 'https://bitcoinmagazine.com/feed'], ['The Block', 'https://www.theblock.co/rss.xml']];
 const POS = /\b(surge|soar|rally|rise|rises|rose|gain|gains|climb|climbs|breakout|record high|all.time high|inflow|approval|adoption|bullish|recover|rebound|recovery|strong demand|accumulat\w*|buying|bought|purchase)\b/i;
 const NEG = /\b(crash|plunge|plummet|drop|drops|dropped|fall|falls|fell|decline|slump|sell.off|outflow|hack|hacked|hackers|stole|stolen|steal|dump|dumped|exploit|lawsuit|ban|banned|rejection|liquidation|bearish|risk|warning|mistake|stalls|stall|blocked|rejects|cuts|cut|layoff|fraud|breach)\b/i;
