@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "51204293285",
+      "timestamp": "2026-12-23T00:05:26.450937+00:00",
+      "snapshot_captured_at": "2026-12-23T00:05:26.450937+00:00",
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.0900; price=48034.80; RSI=65.63; volume_ratio=0.77; OI_USD=1491257134; OI_change=0.8925999043422037; funding=0.0001; long_score=50; short_score=0; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=48034.80; mrd=Bullish_kuat; rule_8r=Rule_#1; price24h_pct=6.631208; oi24h_pct=6.248758; funding_rate=0.0001; snapshot_time=2026-12-23T00:05:26.450937+00:00",
+      "btc_price_snapshot": 48034.80,
+      "mrd": "Bullish kuat",
+      "rule_8r": "Rule #1",
+      "price24h_pct": 6.631208,
+      "oi24h_pct": 6.248758,
+      "funding_rate": 0.0001,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "51185966479",
       "timestamp": "2026-12-22T22:25:35.743382+00:00",
       "snapshot_captured_at": "2026-12-22T22:25:35.743382+00:00",
@@ -1384,20 +1398,6 @@
       "price24h_pct": -3.25283,
       "oi24h_pct": -6.072371,
       "funding_rate": 0.000035204304041,
-      "snapshot_status": "complete"
-    },
-    {
-      "run_id": "49767119054",
-      "timestamp": "2026-12-16T09:44:41.653639+00:00",
-      "snapshot_captured_at": "2026-12-16T09:44:41.653639+00:00",
-      "signal": "SHORT_CONFIRMED",
-      "summary": "BTC ratio=2.6300; price=43775.80; RSI=30.89; volume_ratio=4.86; OI_USD=1361546302; OI_change=-2.1178540103471413; funding=2.25155396334e-05; long_score=0; short_score=40; signal=SHORT_CONFIRMED; alert_sent=True; btc_price_snapshot=43775.80; mrd=Bearish_kuat; rule_8r=Rule_#6; price24h_pct=-2.041921; oi24h_pct=-5.101661; funding_rate=2.25155396334e-05; snapshot_time=2026-12-16T09:44:41.653639+00:00",
-      "btc_price_snapshot": 43775.80,
-      "mrd": "Bearish kuat",
-      "rule_8r": "Rule #6",
-      "price24h_pct": -2.041921,
-      "oi24h_pct": -5.101661,
-      "funding_rate": 0.0000225155396334,
       "snapshot_status": "complete"
     }
   ]
