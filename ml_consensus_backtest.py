@@ -1,3 +1,78 @@
-#!/usr/bin/env python3
-# ML consensus backtest runner placeholder; full implementation follows in next commit.
-print('ML consensus runner setup')
+import json, time
+from pathlib import Path
+import requests, numpy as np, pandas as pd
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from xgboost import XGBClassifier
+from catboost import CatBoostClassifier
+
+# 1=LightGBM proxy (sklearn HistGradientBoosting), 2=XGBoost, 3=CatBoost,
+# 4=Random Forest, 5=Logistic Regression, 6=MLP. Strict unanimous vote.
+COMBOS={"A":[1,2,3],"B":[1,2,4],"C":[1,2,5],"D":[1,2,6],"E":[1,3,4],"F":[1,3,5],"G":[1,3,6],"H":[1,4,5],"I":[1,4,6],"J":[1,5,6],"K":[2,3,4],"L":[2,3,5],"M":[2,3,6],"N":[2,4,5],"O":[2,4,6],"P":[2,5,6],"R":[3,4,5],"S":[3,4,6],"T":[3,5,6],"U":[4,5,6]}
+NAMES={1:"HistGradientBoosting (LightGBM substitute)",2:"XGBoost",3:"CatBoost",4:"Random Forest",5:"Logistic Regression",6:"MLP"}
+TEST_DAYS=365; TRAIN_DAYS=730; LEVERAGE=5; FEE=.0005; SLIPPAGE=.0002
+
+def get_data():
+    rows=[]; start=int((time.time()-((TEST_DAYS+TRAIN_DAYS+250)*86400))*1000)
+    while True:
+        r=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":"BTCUSDT","interval":"1d","startTime":start,"limit":1000},timeout=30); r.raise_for_status()
+        b=r.json()
+        if not b: break
+        rows.extend(b); start=b[-1][6]+1
+        if len(b)<1000: break
+    d=pd.DataFrame(rows,columns=["t","o","h","l","c","v","ct","qv","n","tb","tq","x"])
+    for z in ["o","h","l","c","v"]: d[z]=pd.to_numeric(d[z])
+    d["date"]=pd.to_datetime(d.t,unit="ms",utc=True)
+    return d.drop_duplicates("date").set_index("date").sort_index()
+
+def make_features(d):
+    c=d.c; r=c.pct_change(); x=pd.DataFrame(index=d.index)
+    for n in [1,2,3,5,7,14,21,30]:
+        x[f"ret{n}"]=c.pct_change(n); x[f"vol{n}"]=r.rolling(n).std(); x[f"vchg{n}"]=d.v.pct_change(n)
+    for n in [5,10,20,50,100,200]: x[f"ma{n}"]=c/c.rolling(n).mean()-1
+    x["range"]=(d.h-d.l)/c; x["close_in_range"]=(c-d.l)/(d.h-d.l+1e-9)
+    x["target"]=(c.shift(-1)>c).astype(int)
+    return x.replace([np.inf,-np.inf],np.nan)
+
+def make_model(i):
+    if i==1: return HistGradientBoostingClassifier(max_iter=100,max_leaf_nodes=15,learning_rate=.07)
+    if i==2: return XGBClassifier(n_estimators=100,max_depth=3,learning_rate=.05,subsample=.85,colsample_bytree=.85,eval_metric="logloss",verbosity=0)
+    if i==3: return CatBoostClassifier(iterations=100,depth=4,learning_rate=.05,verbose=False,allow_writing_files=False)
+    if i==4: return RandomForestClassifier(n_estimators=150,max_depth=8,min_samples_leaf=5,n_jobs=-1,random_state=42,class_weight="balanced")
+    if i==5: return make_pipeline(StandardScaler(),LogisticRegression(max_iter=400,class_weight="balanced"))
+    return make_pipeline(StandardScaler(),MLPClassifier(hidden_layer_sizes=(32,16),max_iter=300,early_stopping=True,random_state=42))
+
+def main():
+    raw=get_data(); f=make_features(raw).dropna(); test_start=raw.index.max()-pd.Timedelta(days=TEST_DAYS)
+    test_dates=list(f.index[f.index>=test_start]); votes={k:[] for k in COMBOS}; actual=[]; month=None; fitted={}
+    for date in test_dates:
+        ym=date.strftime("%Y-%m")
+        if ym!=month:
+            month=ym; train=f[(f.index<date)&(f.index>=date-pd.Timedelta(days=TRAIN_DAYS))]
+            if len(train)<300: continue
+            fitted={}
+            for i in range(1,7):
+                model=make_model(i); model.fit(train.drop(columns="target"),train.target); fitted[i]=model
+        xx=f.loc[[date]].drop(columns="target"); pred={i:int(m.predict(xx)[0]) for i,m in fitted.items()}
+        for k,ids in COMBOS.items():
+            p=[pred[i] for i in ids]
+            votes[k].append(1 if all(z==1 for z in p) else -1 if all(z==0 for z in p) else 0)
+        actual.append(int(f.loc[date,"target"]))
+    dates=test_dates[:len(actual)]; px=raw.loc[dates]; rows=[]
+    for k,signals in votes.items():
+        trades=[]; eq=peak=1.; dd=0.
+        for j,s in enumerate(signals):
+            if not s or j+1>=len(px): continue
+            entry=px.iloc[j].c; exit=px.iloc[j+1].c
+            ret=s*((exit-entry)/entry)*LEVERAGE-2*(FEE+SLIPPAGE)*LEVERAGE
+            trades.append(ret); eq*=max(.000001,1+ret); peak=max(peak,eq); dd=max(dd,(peak-eq)/peak)
+        pos=[z for z in trades if z>0]; neg=[z for z in trades if z<=0]
+        rows.append({"combo":k,"models":" + ".join(NAMES[i] for i in COMBOS[k]),"trades":len(trades),"no_trade_days":len(signals)-sum(bool(z) for z in signals),"win_rate_pct":round(100*len(pos)/len(trades),2) if trades else 0,"net_return_pct":round((eq-1)*100,2),"profit_factor":round(sum(pos)/abs(sum(neg)),3) if sum(neg) else None,"max_drawdown_pct":round(dd*100,2),"avg_trade_pct":round(np.mean(trades)*100,3) if trades else 0})
+    out=Path("ml-backtest-results"); out.mkdir(exist_ok=True); res=pd.DataFrame(rows).sort_values("net_return_pct",ascending=False)
+    res.to_csv(out/"combination_results.csv",index=False)
+    with open(out/"summary.json","w") as fp: json.dump({"asset":"BTCUSDT","timeframe":"1d","test_period_days":TEST_DAYS,"training_lookback_days":TRAIN_DAYS,"monthly_walk_forward":True,"consensus":"all three models agree: LONG if all predict up, SHORT if all predict down, else NO TRADE","leverage":LEVERAGE,"fees_per_side_pct":FEE*100,"slippage_per_side_pct":SLIPPAGE*100,"results":rows},fp,indent=2)
+    print(res.to_string(index=False))
+if __name__=="__main__": main()
