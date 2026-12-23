@@ -1,0 +1,26 @@
+name: BTC 20 ML Consensus Backtest
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ml_consensus_backtest.py"
+      - ".github/workflows/ml-consensus-backtest.yml"
+permissions:
+  contents: read
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pandas requests scikit-learn xgboost catboost
+      - name: Run one-year walk-forward backtest
+        run: python ml_consensus_backtest.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: btc-20-ml-consensus-results
+          path: ml-backtest-results/
+          retention-days: 30
