@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kantor BIT</title>
+<meta name="claude:search" content="Kantor virtual 3D isometrik untuk Bitcoin Intelligence Trade (BTCUSDT). Empat agen, yaitu Bot, 8 Rule, News, dan Regime, bekerja di meja masing-masing lalu berjalan ke ruang rapat saat ada sinyal untuk memutuskan LONG, SHORT, atau WAIT. Ketuk agen untuk membuka laporannya.">
+<meta name="theme-color" content="#010a19">
+<style>
+:root{color-scheme:dark;--bg:#010a19;--card:#0e2138;--line:#24405f;--ink:#eef5fc;--dim:#a5bbd2;--blue:#55baff;--up:#2fe0a0;--down:#ff7d95;--wait:#ffcf5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--wait);outline-offset:2px}
+.up{color:var(--up)}.down{color:var(--down)}.wait{color:var(--wait)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:12px 16px 8px;max-width:1240px;margin:auto}
+.logo{flex:none;width:42px;height:42px;border:1px solid #fff;border-radius:11px;background:#000;display:grid;place-items:center;font-weight:800;font-style:italic;font-size:15px;letter-spacing:-.06em}
+h1{margin:0;font-size:19px;line-height:1.2}#live{margin:0;color:var(--dim);font-size:13px}
+nav{display:flex;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:auto;padding:0 8px;border-bottom:1px solid var(--line)}
+nav a{flex:none;padding:10px;min-height:44px;color:var(--dim);text-decoration:none;font-size:14px;font-weight:600}nav a[aria-current]{color:var(--blue);box-shadow:inset 0 -2px var(--blue)}
+</style>
+<header><div class="logo" aria-hidden="true">BIT</div><div><h1>Kantor BIT</h1><p id="live" role="status">Menyiapkan kantor…</p></div></header>
+<nav id="nav" aria-label="Navigasi utama"></nav>
+<style>
+main{max-width:1240px;margin:auto}
+#stage{position:relative;overflow:hidden}
+#stage canvas{display:block;width:100%;aspect-ratio:1/1.06;touch-action:manipulation}
+#bar{display:flex;gap:8px;padding:10px 16px 0}#bar button{flex:1;padding:0 4px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px;font-weight:600}#bar #play{background:#7ddc3a;border-color:#7ddc3a;color:#0a1a04}#bar button:disabled{opacity:.55}
+#rooms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:12px 16px 0}
+#rooms button{min-height:48px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;font-weight:600}
+#rooms button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#04121f}
+#panel{padding:18px 16px 40px}#panel h2{margin:0;font-size:26px;line-height:1.15}#panel>p{margin:4px 0 12px;color:var(--dim);font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+.row span{color:var(--dim);font-size:15px}.row b{text-align:right}
+.row a{color:var(--ink);font-weight:600;font-size:15px;line-height:1.4}.row small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+.row em{flex:none;font-style:normal;font-weight:700;font-size:14px}.row.on{background:#17406a;margin-inline:-16px;padding-inline:16px}
+.go{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-weight:600}
+@media(min-width:900px){main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}main{grid-template-rows:auto 1fr}#stage{grid-row:1/4}main{grid-template-rows:auto auto 1fr}#panel{padding-top:20px;overflow:auto;max-height:calc(100vh - 190px)}}
+</style>
+<main>
+<div id="stage"><canvas id="c" role="img" aria-label="Kantor 3D isometrik dengan empat agen dan ruang rapat"></canvas></div>
+<div id="bar"><button id="play" type="button" disabled>Rapat</button><button id="sofa" type="button" disabled>Sofa</button><button id="kopi" type="button" disabled>Ngopi</button><button id="cam" type="button">Kamera ikut</button></div>
+<div id="rooms" role="group" aria-label="Pilih karyawan"></div>
+<section id="panel" aria-live="polite"></section>
+</main>
+<script>
+// ---------- DATA (sumber dan rumus sama dengan halaman Market, News, Status, dan Bot) ----------
+const SITE = 'https://bitrade.store/', REPO = 'desiyanasely-sys/BTC-Market-Intelligence', FAPI = 'https://fapi.binance.com';
+const NAV = [['Market','dashboard.html'],['Kantor',''],['News','news.html'],['Portfolio','portfolio.html'],['Status','whale.html'],['8 Rule','rules.html'],['Journal','journal.html'],['Bot','bot.html'],['Account','account.html']];
+// Cuplikan asli dari bitrade.store. Dipakai hanya kalau semua sumber tidak bisa dihubungi (mis. pratinjau).
+const SNAP = {
+  core: { price: 47264.10, p24: 4.53, oi24: 1.47, fund: 0.0001, vol: 35.17, ls: 2.047 },
+  regime: null,
+  news: { pos: 8, neg: 7, neu: 10, items: [
+    ['Pajak Bitcoin Baru di Illinois: 324 Pedagang Kini Menerima Bitcoin','https://bitcoinmagazine.com/culture/illinois-bitcoin-tax-vagabond','Bitcoin Magazine',0],
+    ['Dalam tinjauan Claude tentang pertahanan kuantum bitcoin dan celah-celah yang ditemukannya','https://www.coindesk.com/tech/2026/12/23/anthropic-s-claude-flags-gaps-in-bitcoin-s-plan-to-guard-against-quantum-computers','CoinDesk',0],
+    ['Zcash mengungguli Bitcoin dalam kenaikan harga kripto terbaru. Itu baru setengah dari ceritanya.','https://www.coindesk.com/markets/2026/12/23/zcash-outperformed-bitcoin-in-crypto-s-latest-bounce-that-s-only-half-the-story','CoinDesk',0],
+    ['Prospek Makro Bitcoin 2027 Matt Crosby: Rekor Tertinggi Baru di Depan Mata','https://bitcoinmagazine.com/videos/matt-crosbys-bitcoin-2027-macro-outlook-new-all-time-high-on-the-horizon','Bitcoin Magazine',1],
+    ['Peretas Nomad Mengakui Bersalah atas Pencucian Uang Sebesar $2,89 Juta, Termasuk Wrapped Bitcoin','https://bitcoinmagazine.com/news/nomad-exploiter-pleads-guilty-laundering','Bitcoin Magazine',-1]] },
+  bot: { status: 'Terlambat', run: '2026-12-23T12:38:55Z', events: [["2026-12-23T12:38:47Z", "LONG", 47376.0, "Bullish ringan / Bullish kuat", "Rule #1"], ["2026-12-23T11:54:54Z", "LONG", 47190.1, "Sideways / Bullish kuat", "Rule #1"], ["2026-12-23T10:29:41Z", "LONG", 47345.6, "Bullish ringan / Bullish kuat", "Rule #1"], ["2026-12-23T08:56:02Z", "LONG", 47255.7, "Sideways / Bullish kuat", "Rule #1"], ["2026-12-23T08:06:12Z", "LONG", 47436.6, "Bullish ringan / Bullish kuat", "Rule #1"], ["2026-12-23T07:02:00Z", "LONG", 47273.1, "Bullish ringan / Bullish kuat", "Rule #1"], ["2026-12-23T05:18:02Z", "LONG", 47198.6, "Sideways / Bullish kuat", "Rule #1"], ["2026-12-23T01:02:17Z", "LONG", 47495.4, "Sideways / Bullish kuat", "Rule #1"], ["2026-12-23T00:05:26Z", "LONG", 48034.8, "Bullish kuat", "Rule #1"], ["2026-12-22T22:25:35Z", "LONG", 48648.7, "Bullish kuat / Bullish ringan", "Rule #1"], ["2026-12-22T21:13:32Z", "LONG", 47057.8, "Bullish kuat / Sideways", "Rule #1"], ["2026-12-22T20:30:13Z", "LONG", 46599.3, "Bullish kuat / Sideways", "Rule #1"], ["2026-12-22T18:14:10Z", "SHORT", 45063.6, "Bearish ringan", "Rule #3"], ["2026-12-22T17:32:54Z", "SHORT", 45008.3, "Sideways", "Rule #6"], ["2026-12-22T08:59:31Z", "LONG", 45500.8, "Sideways / Bearish kuat", "Rule #8"], ["2026-12-22T08:13:00Z", "SHORT", 44960.5, "Bearish ringan / Bearish kuat", "Rule #6"], ["2026-12-22T07:07:33Z", "SHORT", 44856.9, "Bearish kuat", "Rule #6"], ["2026-12-22T02:04:54Z", "LONG", 45092.1, "Sideways / Bearish kuat", "Rule #8"], ["2026-12-21T23:36:29Z", "SHORT", 44927.6, "Bearish ringan / Bearish kuat", "Rule #5"], ["2026-12-21T21:47:40Z", "SHORT", 44861.7, "Sideways / Bearish kuat", "Rule #6"], ["2026-12-21T21:09:36Z", "SHORT", 44709.5, "Bearish kuat", "Rule #6"], ["2026-12-21T20:27:34Z", "SHORT", 44805.6, "Bearish kuat", "Rule #8"], ["2026-12-21T19:53:28Z", "SHORT", 44829.5, "Bearish ringan / Bearish kuat", "Rule #6"], ["2026-12-21T19:12:52Z", "SHORT", 44827.2, "Bearish kuat", "Rule #6"], ["2026-12-21T18:19:21Z", "SHORT", 44831.1, "Bearish kuat", "Rule #6"], ["2026-12-21T17:45:04Z", "SHORT", 44994.6, "Bearish ringan / Bearish kuat", "Rule #6"], ["2026-12-21T15:30:34Z", "SHORT", 45039.2, "Bearish ringan / Bearish kuat", "Rule #5"], ["2026-12-21T14:45:43Z", "SHORT", 44712.4, "Bearish kuat / Bearish ringan", "Rule #8"], ["2026-12-21T13:57:39Z", "SHORT", 45064.7, "Bearish kuat / Bearish ringan", "Rule #6"], ["2026-12-21T12:59:49Z", "SHORT", 45125.6, "Bearish kuat / Bearish ringan", "Rule #6"]] }
+};
+const RULES = [['▲','▲','+','LONG','Bullish'],['▲','▲','−','LONG','Siaga'],['▲','▼','+','WAIT','Netral'],['▲','▼','−','WAIT','Netral'],['▼','▼','−','WAIT','Netral'],['▼','▼','+','SHORT','Konfirmasi'],['▼','▲','−','SHORT','Siaga'],['▼','▲','+','SHORT','Bearish']];
+let D = { core: null, regime: null, news: null, bot: null }, mode = 'load', openRoom = 'rapat', updated = null;
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const wib = (t, o = { hour: '2-digit', minute: '2-digit' }) => new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', ...o }) + ' WIB';
+const pct = (n, d = 2) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(d) + '%';
+const usd = (n, d = 0) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tone = (s) => s === 'LONG' ? 'up' : s === 'SHORT' ? 'down' : 'wait';
+const ruleNow = () => { const c = D.core; if (!c || !c.p24 || !c.oi24 || !c.fund) return 0; const k = (c.p24 > 0 ? '▲' : '▼') + (c.oi24 > 0 ? '▲' : '▼') + (c.fund > 0 ? '+' : '−'); return RULES.findIndex((r) => r[0] + r[1] + r[2] === k) + 1; };
+const lean = (label) => { const u = /bullish/i.test(label), d = /bearish/i.test(label); return u && !d ? 'LONG' : d && !u ? 'SHORT' : 'WAIT'; };
+const regimeText = () => D.regime ? D.regime.map((x) => x.label).join(' / ') : D.bot?.events[0]?.[3] || '';
+function streak() { const e = D.bot?.events || []; let n = 0; while (n < e.length && e[n][1] === e[0][1]) n++; return n; }
+// ATURAN RAPAT. Arah berasal dari bot. LONG atau SHORT hanya keluar kalau 8 Rule dan Regime searah dengan bot, selain itu WAIT.
+// Yang dinilai adalah kondisi yang dicatat bot saat sinyal muncul. News hanya catatan.
+function decide(e) {
+  if (!e) return null; const n = +(String(e[4] || '').match(/#(\d)/)?.[1] || 0), rule = n ? RULES[n - 1][3] : null, reg = e[3] ? lean(e[3]) : null;
+  const votes = [['Bot', e[1]], ['8 Rule', rule], ['Regime', reg]], same = votes.filter((v) => v[1] === e[1]).length;
+  return { side: same === 3 ? e[1] : 'WAIT', bot: e[1], n, votes, same, at: e[0], price: e[2] };
+}
+const verdict = () => decide(D.bot?.events[0]);
+const js = async (u) => { const r = await fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status); return r.json(); };
+// Data Binance lewat relay web ini (/api/market), sama seperti Dashboard. Binance langsung hanya cadangan.
+const market = async (p) => { try { return await js('/api/market' + p); } catch { return js(FAPI + p); } };
+async function getCore() {
+  const [t, p, o, k, l] = await Promise.all([market('/fapi/v1/ticker/24hr?symbol=BTCUSDT'), market('/fapi/v1/premiumIndex?symbol=BTCUSDT'), market('/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25'), market('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=49'), market('/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=1').catch(() => null)]);
+  o.sort((a, b) => a.timestamp - b.timestamp); const v = k.slice(0, -1).map((x) => +x[7]), sum = (a) => a.reduce((x, y) => x + y, 0);
+  return { price: +t.lastPrice, p24: +t.priceChangePercent, oi24: (o[o.length - 1].sumOpenInterest / o[0].sumOpenInterest - 1) * 100, fund: +p.lastFundingRate, vol: (sum(v.slice(-24)) / sum(v.slice(-48, -24)) - 1) * 100, closes: k.map((x) => +x[4]), ls: l?.[0] ? +l[0].longShortRatio : null };
+}
+const ema = (v, n) => { let x = v.slice(0, n).reduce((a, b) => a + b, 0) / n; for (let i = n; i < v.length; i++) x += (v[i] - x) * 2 / (n + 1); return x; };
+function rsi(v, n = 14) { let g = 0, l = 0; for (let i = 1; i < v.length; i++) { const c = v[i] - v[i - 1], u = Math.max(0, c), d = Math.max(0, -c); if (i <= n) { g += u / n; l += d / n; } else { g = (g * (n - 1) + u) / n; l = (l * (n - 1) + d) / n; } } return l ? 100 - 100 / (1 + g / l) : 100; }
+function regimeOf(rows, h1) {
+  const c = rows.filter((k) => +k[6] < Date.now()).map((k) => +k[4]), a = ema(c, 20), b = ema(c, 50), d = h1 ? ema(c, 200) : 0, r = rsi(c), x = c[c.length - 1];
+  let label = 'Sideways';
+  if (x > a && a > b && r >= 50) label = 'Bullish ' + ((h1 ? b > d && x > d && r >= 55 : r >= 60) ? 'kuat' : 'ringan');
+  else if (x < a && a < b && r <= 50) label = 'Bearish ' + ((h1 ? b < d && x < d && r <= 45 : r <= 40) ? 'kuat' : 'ringan');
+  return { label, rsi: r, ema20: a, ema50: b };
+}
+const getRegime = async () => { const [a, b] = await Promise.all([market('/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=100'), market('/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=260')]); return [regimeOf(a), regimeOf(b, true)]; };
+const FEEDS = [['Cointelegraph', 'https://cointelegraph.com/rss/tag/bitcoin'], ['CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss'], ['Bitcoin Magazine', 'https://bitcoinmagazine.com/feed'], ['The Block', 'https://www.theblock.co/rss.xml']];
+const POS = /\b(surge|soar|rally|rise|rises|rose|gain|gains|climb|climbs|breakout|record high|all.time high|inflow|approval|adoption|bullish|recover|rebound|recovery|strong demand|accumulat\w*|buying|bought|purchase)\b/i;
+const NEG = /\b(crash|plunge|plummet|drop|drops|dropped|fall|falls|fell|decline|slump|sell.off|outflow|hack|hacked|hackers|stole|stolen|steal|dump|dumped|exploit|lawsuit|ban|banned|rejection|liquidation|bearish|risk|warning|mistake|stalls|stall|blocked|rejects|cuts|cut|layoff|fraud|breach)\b/i;
+const plain = (h) => (new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+async function getNews() {
+  const got = await Promise.allSettled(FEEDS.map(async ([n, u]) => (await js('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u))).items.map((x) => ({ n, t: plain(x.title), s: plain(x.description || x.content).slice(0, 360), u: x.link, d: x.pubDate }))));
+  const all = got.flatMap((g) => g.status === 'fulfilled' ? g.value : []).filter((x) => x.t && /^https?:\/\//.test(x.u) && /\b(bitcoin|btc|satoshi|halving)\b/i.test(x.t + ' ' + x.s)).sort((a, b) => new Date(b.d) - new Date(a.d)).slice(0, 30);
+  if (!all.length) throw Error('berita kosong');
+  for (const x of all) { const p = POS.test(x.t + ' ' + x.s), n = NEG.test(x.t + ' ' + x.s); x.v = p && !n ? 1 : n && !p ? -1 : 0; }
+  const count = (v) => all.filter((x) => x.v === v).length;
+  const items = await Promise.all(all.slice(0, 6).map(async (x) => { let t = x.t; try { t = (await js('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=id&dt=t&q=' + encodeURIComponent(x.t)))[0].map((y) => y[0] || '').join('') || t; } catch {} return [t, x.u, x.n, x.v]; }));
+  return { pos: count(1), neg: count(-1), neu: count(0), items };
+}
+let runCache = null, runAt = 0;
+async function getBot() {
+  const e = (await js(`https://raw.githubusercontent.com/${REPO}/mvp/btc-trading-intelligence-v1/web/bot-events.json?ts=${Date.now()}`)).events;
+  if (Date.now() - runAt > 170000) { runAt = Date.now(); try { runCache = (await js(`https://api.github.com/repos/${REPO}/actions/workflows/monitor.yml/runs?per_page=1`)).workflow_runs[0]; } catch {} }
+  const r = runCache, age = r ? Date.now() - new Date(r.updated_at) : 0;
+  return { status: !r ? 'Belum pasti' : r.status !== 'completed' ? 'Aktif' : r.conclusion !== 'success' ? 'Gagal' : age < 600000 ? 'Aktif' : 'Terlambat', run: r?.updated_at, events: e.map((x) => [x.timestamp, /^LONG/i.test(x.signal) ? 'LONG' : /^SHORT/i.test(x.signal) ? 'SHORT' : '', x.btc_price_snapshot, x.mrd, x.rule_8r]).filter((x) => x[1]) };
+}
+
+// ---------- LAPORAN ----------
+const ROOMS = {
+  rapat: { tab: 'Rapat', name: 'Putusan rapat', about: 'LONG atau SHORT hanya keluar kalau 8 Rule dan Regime searah dengan Bot. Selain itu WAIT.', link: ['bot.html', 'Buka halaman Bot'],
+    say() { return ''; },
+    body(p) { const v = verdict(); if (!v) return none(p); row(p, 'Putusan terakhir', v.side, tone(v.side)); row(p, 'Sinyal', wib(v.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + usd(v.price)); for (const [n, s] of v.votes) row(p, n, s || 'Tidak tercatat', s && tone(s)); if (D.news) row(p, 'Catatan News', `${D.news.pos} positif, ${D.news.neg} negatif`);
+      const all = D.bot.events.slice(0, 30).map(decide), wait = all.filter((x) => x.side === 'WAIT').length; p.append(el('p', '', `Dari ${all.length} sinyal terakhir, aturan ini meloloskan ${all.length - wait} dan menahan ${wait} sebagai WAIT.`));
+      for (const x of all.slice(0, 8)) row(p, wib(x.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · bot ' + x.bot, x.side, tone(x.side)); } },
+  rule: { tab: '8 Rule', name: 'Agen 8 Rule', about: 'Membaca harga, open interest, dan funding 24 jam, lalu menentukan rule yang aktif sekarang.', link: ['rules.html', 'Buka halaman 8 Rule'],
+    say() { const r = ruleNow(); return r ? `Rule #${r}: ${RULES[r - 1][3]}` : D.core ? 'Belum masuk rule' : 'Data gagal dimuat'; },
+    body(p) { const c = D.core, n = ruleNow(); if (!c) return none(p); row(p, 'Harga BTC', `${usd(c.price, 2)} (${pct(c.p24)})`, c.p24 >= 0 ? 'up' : 'down'); row(p, 'Open interest 24 jam', pct(c.oi24), c.oi24 >= 0 ? 'up' : 'down'); row(p, 'Funding', (c.fund * 100).toFixed(4) + '%', c.fund >= 0 ? 'up' : 'down'); row(p, 'Volume vs kemarin', pct(c.vol)); if (c.ls) row(p, 'Rasio akun long/short', c.ls.toFixed(2));
+      RULES.forEach((r, i) => { const e = row(p, `#${i + 1}  P ${r[0]}  OI ${r[1]}  F ${r[2]}`, `${r[3]} · ${r[4]}`, tone(r[3])); if (i + 1 === n) e.classList.add('on'); }); } },
+  regime: { tab: 'Regime', name: 'Agen Regime', about: 'Mengecek tren BTC di candle 15 menit dan 1 jam yang sudah tertutup.', link: ['whale.html', 'Buka halaman Status'],
+    say() { const t = regimeText(); return t ? (lean(t) === 'WAIT' ? 'Belum selaras' : 'Condong ' + (lean(t) === 'LONG' ? 'naik' : 'turun')) : 'Data gagal dimuat'; },
+    body(p) { const r = D.regime, t = regimeText(); if (r) r.forEach((x, i) => { const w = i ? '1 jam' : '15 menit'; row(p, 'Regime ' + w, x.label, tone(lean(x.label))); row(p, 'RSI ' + w, x.rsi.toFixed(1)); row(p, 'EMA20 / EMA50 ' + w, usd(x.ema20) + ' / ' + usd(x.ema50)); }); else if (t) { const s = t.split(' / '); row(p, 'Regime 15 menit', s[0], tone(lean(s[0]))); row(p, 'Regime 1 jam', s[1] || s[0], tone(lean(s[1] || s[0]))); p.append(el('p', '', 'Angka ini dicatat bot saat sinyal ' + wib(D.bot.events[0][0]) + '.')); } else none(p); } },
+  berita: { tab: 'News', name: 'Agen News', about: 'Menyortir berita Bitcoin. Hanya konteks, tidak ikut menentukan arah.', link: ['news.html', 'Buka halaman News'],
+    say() { const n = D.news; return n ? `${n.pos} positif, ${n.neg} negatif` : 'Berita gagal dimuat'; },
+    body(p) { const n = D.news; if (!n) return none(p); row(p, 'Positif / negatif / netral', `${n.pos} / ${n.neg} / ${n.neu}`); for (const [t, u, s, v] of n.items) { const e = el('div', 'row'), w = el('div'), a = el('a', '', t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; w.append(a, el('small', '', s)); e.append(w, el('em', v > 0 ? 'up' : v < 0 ? 'down' : 'wait', v > 0 ? 'Positif' : v < 0 ? 'Negatif' : 'Netral')); p.append(e); } } },
+  bot: { tab: 'Bot', name: 'Agen Bot', about: 'Menjaga bot Telegram dan mencatat setiap sinyal yang terkirim.', link: ['bot.html', 'Buka halaman Bot'],
+    say() { const e = D.bot?.events[0]; return e ? `${e[1]} ke-${streak()}, ${usd(e[2])}` : 'Riwayat gagal dimuat'; },
+    body(p) { const b = D.bot; if (!b?.events.length) return none(p); row(p, 'Status bot', b.status, b.status === 'Aktif' ? 'up' : b.status === 'Gagal' ? 'down' : 'wait'); if (b.run) row(p, 'Eksekusi terakhir', wib(b.run)); for (const e of b.events.slice(0, 10)) row(p, wib(e[0], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), `${e[1]} · ${usd(e[2])}`, tone(e[1])); } }
+};
+const SHORT = { bos: 'Bos', rule: '8 Rule', regime: 'Regime', berita: 'Berita', bot: 'Bot' };
+const none = (p) => p.append(el('p', '', mode === 'load' ? 'Memuat data…' : 'Data gagal dimuat. Dicoba lagi otomatis.'));
+function row(p, a, b, c) { const e = el('div', 'row'); e.append(el('span', '', a), el('b', c || '', b)); p.append(e); return e; }
+function report() {
+  const r = ROOMS[openRoom], p = $('panel'); p.replaceChildren(el('h2', '', r.name), el('p', '', r.about)); r.body(p);
+  const a = el('a', 'go', r.link[1]); a.href = SITE + r.link[0]; p.append(a);
+  for (const [k, x] of Object.entries(ROOMS)) x.btn.setAttribute('aria-pressed', k === openRoom);
+}
+for (const [t, h] of NAV) { const a = el('a', '', t); a.href = h ? SITE + h : '#'; if (!h) a.setAttribute('aria-current', 'page'); $('nav').append(a); }
+let onPick = () => {}, onData = () => {};
+for (const [k, r] of Object.entries(ROOMS)) {
+  r.btn = el('button', '', r.tab); r.btn.type = 'button'; r.btn.onclick = () => pick(k, true); $('rooms').append(r.btn);
+}
+function pick(k, zoom) { openRoom = k; report(); onPick(zoom ? k : null); }
+function paint() {
+  $('live').textContent = mode === 'load' ? 'Memuat data…' : mode === 'snap' ? 'Pratinjau · data tersimpan 23 Des 19.57 WIB' : 'Data langsung · diperbarui ' + wib(updated);
+  report(); onData();
+}
+async function load(first) {
+  if (document.hidden && !first) return;
+  const jobs = { core: getCore, regime: getRegime, bot: getBot }; if (first || Date.now() - newsAt > 300000) { jobs.news = getNews; newsAt = Date.now(); }
+  const keys = Object.keys(jobs), res = await Promise.allSettled(keys.map((k) => jobs[k]()));
+  if (res.some((r) => r.status === 'fulfilled')) { mode = 'live'; updated = Date.now(); if (D === SNAP) D = { core: null, regime: null, news: null, bot: null }; keys.forEach((k, i) => { D[k] = res[i].status === 'fulfilled' ? res[i].value : null; }); }
+  else if (mode !== 'live') { mode = 'snap'; D = SNAP; }
+  paint();
+}
+let newsAt = 0;
+paint(); load(true); setInterval(load, 30000);
+</script>
+<script>
+// ---------- KANTOR: gambar latar + sprite agen. Semua posisi dalam piksel gambar kantor (1199 x 1312) ----------
+const META = {"bot-walk00": 53.8, "bot-walk01": 67.8, "bot-walk02": 50.6, "bot-walk03": 74.6, "bot-walk10": 56.7, "bot-walk11": 74.0, "bot-walk12": 57.0, "bot-walk13": 73.3, "bot-sit00": 93.2, "bot-sit01": 91.0, "bot-sit02": 72.7, "bot-sit03": 68.5, "rule-walk00": 54.8, "rule-walk01": 65.3, "rule-walk02": 55.2, "rule-walk03": 69.4, "rule-walk10": 52.5, "rule-walk11": 71.6, "rule-walk12": 60.2, "rule-walk13": 72.0, "rule-sit00": 113.1, "rule-sit01": 111.3, "rule-sit02": 104.2, "rule-sit03": 72.3, "berita-walk00": 49.8, "berita-walk01": 74.5, "berita-walk02": 52.9, "berita-walk03": 78.1, "berita-walk10": 51.7, "berita-walk11": 84.7, "berita-walk12": 52.1, "berita-walk13": 85.0, "berita-sit00": 84.9, "berita-sit01": 92.0, "berita-sit02": 81.7, "berita-sit03": 65.2, "regime-walk00": 58.9, "regime-walk01": 67.9, "regime-walk02": 59.6, "regime-walk03": 68.3, "regime-walk10": 60.4, "regime-walk11": 76.6, "regime-walk12": 61.4, "regime-walk13": 80.6, "regime-sit00": 118.0, "regime-sit01": 115.6, "regime-sit02": 126.5, "regime-sit03": 76.1}, cv = $('c'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, IMG = {};
+const LIVE = { p: null, at: 0, dir: 0 };
+function price(p) { if (!(p > 0)) return; if (LIVE.p) LIVE.dir = p > LIVE.p ? 1 : p < LIVE.p ? -1 : LIVE.dir; LIVE.p = p; LIVE.at = Date.now(); }
+// Harga live: websocket Binance Futures. Kalau tidak tersambung, harga diambil lewat relay tiap 5 detik.
+function stream() { try { const w = new WebSocket('wss://fstream.binance.com/ws/btcusdt@aggTrade'); w.onmessage = (m) => { try { price(+JSON.parse(m.data).p); } catch {} }; w.onclose = () => setTimeout(stream, 8000); w.onerror = () => w.close(); } catch {} }
+stream(); setInterval(async () => { if (document.hidden || Date.now() - LIVE.at < 4500) return; try { price(+(await market('/fapi/v1/ticker/24hr?symbol=BTCUSDT')).lastPrice); } catch {} }, 5000);
+const TALL = 121, UP = '#5ff08a', DN = '#ff7d95', WT = '#ffd36b', GR = '#a5bbd2', col = (s) => s === 'LONG' ? UP : s === 'SHORT' ? DN : WT;
+const N = { bD:[838,588], bE:[822,606], b2:[790,610], H1:[747,581], H0:[750,604], H2:[752,628], UP:[700,535], IN:[655,502], m1:[666,480], m2:[668,418], m3:[655,376], sB:[612,357], m4:[660,462], sG:[648,440], m5:[608,490], sN:[592,466], L0:[505,530], L1:[478,462], L2:[458,424], sR:[476,396],
+  rD:[609,642], rE:[588,662], r2:[545,652], r3:[513,622], r4:[503,580], S1:[548,690], S2:[622,712], nD:[763,769], nE:[738,787], n2:[686,761], n3:[652,738], n5:[654,712], n6:[700,680], gD:[1020,728], gE:[985,747], g2:[918,722], g3:[860,678], g4:[800,641], g5:[758,608],
+  g6:[960,792], T1:[880,838], n8:[792,836], T2:[806,882], T3:[768,926], T4:[694,914], vG:[678,899], vB:[618,868], P1:[500,742], P2:[425,766], P3:[345,822], P4:[308,872], P5:[338,928], P6:[415,926], vR:[466,897], vN:[528,862],
+  K1:[520,692], tR:[512,672], K0:[482,574], tT:[424,576], K3:[328,602], tL:[318,662], K5:[378,742], tF:[427,738], K6:[472,734] };
+const EDGE = 'bD-bE bE-b2 b2-H1 H1-H0 H0-H2 H1-UP UP-IN IN-m1 m1-m2 m2-m3 m3-sB m1-m4 m4-sG IN-m5 m5-sN m5-L0 L0-L1 L1-L2 L2-sR rD-rE rE-r2 r2-r3 r3-r4 r4-L0 r2-S1 S1-S2 S2-n5 S1-P1 nD-nE nE-n2 n2-n3 n3-n5 n5-n6 n6-H2 gD-gE gE-g2 g2-g3 g3-g4 g4-g5 g5-H1 g5-H0 gE-g6 g6-T1 T1-T2 nE-n8 n8-T2 T2-T3 T3-T4 T4-vG vG-vB P1-P2 P2-P3 P3-P4 P4-P5 P5-P6 P6-vR vR-vN r3-K1 K1-tR K1-P1 r4-K0 K0-tT tT-K3 K3-tL tL-K5 K5-P2 K5-tF tF-K6 K6-K1 K6-P1'.split(' ').map((e) => e.split('-'));
+const NEXT = {}; for (const [a, b] of EDGE) { const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); (NEXT[a] ||= []).push([b, d]); (NEXT[b] ||= []).push([a, d]); }
+function route(a, b) { const D0 = { [a]: 0 }, from = {}, open = new Set([a]); while (open.size) { let u = null; for (const x of open) if (u === null || D0[x] < D0[u]) u = x; if (u === b) break; open.delete(u); for (const [v, w] of NEXT[u]) if (!(D0[u] + w >= D0[v])) { D0[v] = D0[u] + w; from[v] = u; open.add(v); } } const p = [b]; while (p[0] !== a) p.unshift(from[p[0]]); return p; }
+const A = {
+  bot: { name: 'Bot', c: '#6be04a', off: [0, 0], sitH: 75, node: 'bD', to: { desk: 'bD', rapat: 'sB', sofa: 'vB', kopi: 'tF' }, seat: { x: 580, y: 379 }, sofa: [646, 826, 1], kopi: [425, 692, 0] },
+  rule: { name: '8 Rule', c: '#ffb545', off: [-229, 54], sitH: 79, node: 'rD', to: { desk: 'rD', rapat: 'sR', sofa: 'vR', kopi: 'tR' }, seat: { x: 507, y: 410 }, sofa: [440, 847, 0], kopi: [494, 655, 1] },
+  berita: { name: 'News', c: '#ff7466', off: [-75, 181], sitH: 76, node: 'nD', to: { desk: 'nD', rapat: 'sN', sofa: 'vN', kopi: 'tL' }, seat: { x: 584, y: 460, back: 1, chair: [[570.5,464],[573,434],[602,424],[601,456],[593,459]] }, sofa: [507, 813, 0], kopi: [356, 655, 0] },
+  regime: { name: 'Regime', c: '#3fd4e6', off: [182, 140], sitH: 76, node: 'gD', to: { desk: 'gD', rapat: 'sG', sofa: 'vG', kopi: 'tT' }, seat: { x: 641, y: 432, back: 1, chair: [[629,438],[636,406],[660,396],[659,430],[652,434]] }, sofa: [702, 853, 1], kopi: [422, 616, 0] }
+};
+const KEYS = Object.keys(A), CHAIR = [[819,508],[826,505],[843,513],[848,522],[849,551],[858,546],[868,546],[870,551],[867,561],[850,566],[832,558],[823,548]];
+for (const a of Object.values(A)) { a.place = 'desk'; a.go = null; }
+// Bagian kantor yang digambar ulang di depan agen: [x1,y1,x2,y2 rel atas, lantai kiri, lantai kanan] dan kursi meja bundar
+const RAIL = [[630,507,739,571,560,628],[739,571,739,628,628,628],[523,549,630,507,608,560],[523,549,523,608,608,608],[671,672,785,622,733,675],[671,672,671,733,733,733],[785,622,915,700,675,761],[916,700,917,756,760,760],[931,636,1035,589,692,640],[931,636,931,690,692,692],[758,502,758,560,560,560],[790,540,790,582,582,582]];
+const ROUND = [[474,612],[486,600],[503,604],[508,618],[503,652],[500,672],[494,672],[490,656],[474,652]];
+const SCR = { chart: [[437,280],[551,228],[437,356]], verdict: [[443,364],[551,314],[443,389]], wall: [[806,338],[962,418],[806,436]], tv: [[125,441],[246,387],[125,524]] };
+const MON = { bot: [[[853,474],[903,500],[853,504]]], rule: [[[607,520],[640,539],[607,549]],[[643,541],[673,555],[643,567]]], berita: [[[757,636],[800,658],[757,666]],[[803,659],[838,676],[803,689]]], regime: [[[1016,596],[1055,616],[1016,626]],[[1058,616],[1094,634],[1058,647]]] };
+const quad = ([a, b, d], w, h, draw) => { g.save(); g.transform((b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]); draw(w, h); g.restore(); };
+const txt = (s, x, y, px, c = '#fff', al = 'left', w = 700) => { g.font = `${w} ${px}px Inter, system-ui, sans-serif`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+const patch = (poly) => { g.save(); g.beginPath(); poly.forEach((c) => g.lineTo(...c)); g.clip(); g.drawImage(IMG.office, 0, 0); g.restore(); };
+
+// ---------- ALUR ----------
+// Alur santai: kerja, sofa, kerja, ngopi, berulang. Sinyal baru selalu memotong dan langsung menuju ruang rapat.
+let state = 'kerja', t = 0, now = 0, ev = null, dec = null, wide = calm, focus = null, cam = { x: 600, y: 655, z: 1 }, idleAt = 1e9, ready = false, picked = false, nextFun = 'sofa', after = 'kerja', shown = false;
+const SPEED = 78, TALK = 2.9, CHAT = 3.2, ORDER = ['bot', 'rule', 'regime', 'berita'];
+const FUN = { sofa: 'Agen bersantai di sofa', kopi: 'Agen ngopi bareng' }, THEN = { desk: 'kerja', rapat: 'rapat', sofa: 'sofa', kopi: 'kopi' };
+const btc = () => LIVE.p || D.core?.price || +(D.bot?.events[0]?.[2] || 0);
+const TALKS = {
+  sofa: [['bot', () => 'BTC sekarang ' + usd(btc())], ['rule', () => ruleNow() ? 'Masih di Rule #' + ruleNow() : 'Belum ada rule yang aktif'], ['regime', () => { const l = lean(regimeText() || ''); return l === 'LONG' ? 'Trennya masih naik' : l === 'SHORT' ? 'Trennya masih turun' : 'Trennya belum jelas'; }], ['berita', () => D.news ? `Ada ${D.news.pos} berita positif, ${D.news.neg} negatif` : 'Berita belum masuk'], ['bot', () => 'Santai dulu sambil tunggu sinyal'], ['regime', () => 'Setuju, jangan buru-buru entry'], ['rule', () => 'Yang penting ikut aturan']],
+  kopi: [['rule', () => 'Kopinya enak hari ini'], ['berita', () => 'Aku butuh satu gelas lagi'], ['bot', () => { const e = D.bot?.events[0]; return e ? `Sinyal terakhirku ${e[1]} di ${usd(e[2])}` : 'Belum ada sinyal'; }], ['regime', () => 'Chart-nya kulihat lagi nanti'], ['rule', () => D.core ? 'Funding ' + (D.core.fund * 100).toFixed(4) + '%' : 'Data funding belum masuk'], ['berita', () => 'Habis ini aku cek berita lagi'], ['bot', () => 'Ayo balik kerja']]
+};
+const status = (s) => { $('live').textContent = s; };
+const base = () => mode === 'load' ? 'Memuat data…' : mode === 'snap' ? 'Pratinjau · data tersimpan 23 Des 19.57 WIB' : 'Data langsung · diperbarui ' + wib(updated);
+function set(s) {
+  state = s; t = 0; const busy = ['sinyal', 'rapat', 'putusan'].includes(s) || (s === 'jalan' && after === 'rapat'); for (const b of ['play', 'sofa', 'kopi']) $(b).disabled = !ready || busy || (b === s) || (s === 'jalan' && after === b);
+  status(s === 'sinyal' ? 'Bot mendapat sinyal ' + ev[1] : s === 'jalan' ? { rapat: 'Agen menuju ruang rapat', sofa: 'Agen menuju sofa', kopi: 'Agen menuju meja kopi', kerja: shown ? 'Rapat selesai: ' + dec.side : 'Agen kembali ke meja' }[after] : s === 'rapat' ? 'Rapat sedang berlangsung' : s === 'putusan' ? 'Putusan rapat: ' + dec.side : FUN[s] || base());
+  if (s === 'kerja') { idleAt = now + 18; shown = false; }
+}
+// Semua agen berjalan ke satu tempat, dari mana pun posisinya sekarang
+function send(place) {
+  after = THEN[place]; let i = 0;
+  for (const k of ORDER) { const a = A[k]; let pts, start = a.node; if (a.go) { const p = at(a); start = a.go.names[p[4]]; pts = [[p[0], p[1]]]; } else pts = []; const names = route(start, a.to[place]); pts = pts.concat(names.map((n) => N[n])); const nm = a.go ? [start, ...names] : names; a.go = { pts, names: nm, d: 0, wait: a.go ? 0 : .15 + .55 * i++, len: pts.slice(1).reduce((s, p, j) => s + Math.hypot(p[0] - pts[j][0], p[1] - pts[j][1]), 0) }; a.place = 'jalan'; a.node = a.to[place]; a.dest = place; }
+  set('jalan');
+}
+function meet(e) { if (!e || !ready || ['sinyal', 'rapat', 'putusan'].includes(state) || (state === 'jalan' && after === 'rapat')) return; ev = e; dec = decide(e); shown = true; focus = null; picked = false; camText(); if (calm) { state = 'kerja'; pick('rapat'); return; } if (state === 'jalan') send('rapat'); else set('sinyal'); }
+function fun(p) { if (!ready || calm) return; focus = null; picked = false; shown = false; wide = false; camText(); send(p); }
+$('sofa').onclick = () => fun('sofa'); $('kopi').onclick = () => fun('kopi');
+function line(k) {
+  if (k === 'bot') return `${ev[1]} di ${usd(ev[2])}`;
+  if (k === 'rule') return dec.n ? `Rule #${dec.n}: ${RULES[dec.n - 1][3]}` : 'Rule tidak tercatat';
+  if (k === 'regime') return ev[3] ? { LONG: 'Tren naik, LONG', SHORT: 'Tren turun, SHORT', WAIT: 'Belum selaras, WAIT' }[lean(ev[3])] : 'Regime tidak tercatat';
+  return D.news ? `Berita: ${D.news.pos} positif, ${D.news.neg} negatif` : 'Berita belum masuk';
+}
+$('play').onclick = () => { wide = false; meet(D.bot?.events[0]); };
+$('cam').onclick = () => { if (focus || picked) { focus = null; picked = false; } else wide = !wide; camText(); };
+const camText = () => { $('cam').textContent = focus || picked ? 'Semua' : wide ? 'Kamera luas' : 'Kamera ikut'; };
+onPick = (k) => { focus = k && A[k] ? k : null; camText(); };
+let seenEv = null;
+onData = () => { if (state === 'kerja') status(base()); const e = D.bot?.events[0]; if (!e) return; if (seenEv && e[0] !== seenEv) meet(e); seenEv = e[0]; };
+
+// ---------- GAMBAR ----------
+function at(a) { const P = a.go.pts; let d = Math.max(0, Math.min(a.go.len, a.go.d)); for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], s = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d <= s || i === P.length - 1) { const f = s ? Math.min(1, d / s) : 1; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, q[0] - p[0], q[1] - p[1], i]; } d -= s; } const p = P[0]; return [p[0], p[1], 0, 1, 0]; }
+const posOf = (k) => { const a = A[k]; return a.go ? at(a) : a.place === 'desk' ? [835 + a.off[0], 590 + a.off[1]] : a.place === 'rapat' ? [a.seat.x, a.seat.y] : a[a.place]; };
+function spr(n, x, y, h, flip) { const i = IMG[n], k = h / i.height; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(i, -META[n] * k, -h, i.width * k, h); g.restore(); }
+function shadow(x, y) { g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.ellipse(x, y - 2, 19, 8, 0, 0, 7); g.fill(); }
+function rails(x, y) { for (const [x1, y1, x2, y2, f1, f2] of RAIL) { if (x + 34 < Math.min(x1, x2) || x - 34 > Math.max(x1, x2)) continue; const f = x2 === x1 ? f1 : f1 + (f2 - f1) * Math.max(0, Math.min(1, (x - x1) / (x2 - x1))); if (y < f - 1) patch(x1 === x2 || Math.abs(x2 - x1) < 3 ? [[x1 - 2, y1], [x1 + 2, y1], [x2 + 2, y2], [x2 - 2, y2]] : [[x1, y1 - 2.4], [x2, y2 - 2.4], [x2, y2 + 2.4], [x1, y1 + 2.4]]); } if (x > 440 && x < 540 && y < 664) patch(ROUND); }
+function bubble(x, y, a, b, c, low) { g.save(); g.translate(x, y); const s = Math.min(1, 1.75 / cam.z) * (cam.z < 1.3 ? 1.5 : 1); g.scale(s, s); g.font = '700 15px Inter, system-ui'; const w = Math.max(g.measureText(a).width, b ? g.measureText(b).width : 0) + 24, h = b ? 45 : 27, y0 = -11 - h, x0 = -w / 2, q = 9; g.fillStyle = '#04101ff2'; g.strokeStyle = c; g.lineWidth = 1.5; if (!low) { g.beginPath(); g.moveTo(-6, -12); g.lineTo(0, -4); g.lineTo(6, -12); g.fill(); } g.beginPath(); g.moveTo(x0 + q, y0); g.arcTo(x0 + w, y0, x0 + w, y0 + h, q); g.arcTo(x0 + w, y0 + h, x0, y0 + h, q); g.arcTo(x0, y0 + h, x0, y0, q); g.arcTo(x0, y0, x0 + w, y0, q); g.closePath(); g.fill(); g.stroke(); txt(a, 0, y0 + 14, 13, c, 'center'); if (b) txt(b, 0, y0 + 32, 15, '#fff', 'center'); g.restore(); }
+function arrow(w, h, l) { g.save(); g.translate(w / 2, h * .42); g.rotate(l === 'LONG' ? -.7 : l === 'SHORT' ? .7 : 0); g.fillStyle = col(l); g.fillRect(-30, -5, 46, 10); g.beginPath(); g.moveTo(14, -17); g.lineTo(38, 0); g.lineTo(14, 17); g.fill(); g.restore(); }
+function screens() {
+  quad(SCR.chart, 420, 280, (w, h) => {
+    if (state === 'putusan') { g.fillStyle = dec.side === 'LONG' ? '#0c5a2b' : dec.side === 'SHORT' ? '#7a1630' : '#6b4c08'; g.fillRect(0, 0, w, h); txt('Putusan rapat', w / 2, 56, 34, '#fff', 'center'); txt(dec.side, w / 2, 154, 112, col(dec.side), 'center', 800); txt(`${dec.same} dari 3 searah`, w / 2, 238, 34, '#fff', 'center'); return; }
+    const e = D.bot?.events, cl = D.core?.closes, v = cl || (e ? e.slice(0, 30).map((x) => +x[2]).reverse() : null); if (!v || v.length < 2) return; const p = btc() || v[v.length - 1], a = Math.min(...v), b = Math.max(...v), X = (i) => 14 + i * (w - 28) / (v.length - 1), Y = (i) => h - 20 - (v[i] - a) / (b - a || 1) * (h - 92);
+    txt('BTC', 14, 28, 30); txt(usd(p), w - 14, 28, 30, v[v.length - 1] >= v[0] ? UP : DN, 'right', 800); const u = v[v.length - 1] >= v[0], G = g.createLinearGradient(0, 60, 0, h); G.addColorStop(0, u ? '#5ff08a66' : '#ff7d9566'); G.addColorStop(1, '#0000'); g.beginPath(); g.moveTo(X(0), h - 8); v.forEach((_, i) => g.lineTo(X(i), Y(i))); g.lineTo(X(v.length - 1), h - 8); g.fillStyle = G; g.fill(); g.beginPath(); v.forEach((_, i) => g.lineTo(X(i), Y(i))); g.strokeStyle = u ? UP : DN; g.lineWidth = 4; g.stroke();
+  });
+  quad(SCR.verdict, 420, 98, (w, h) => { const v = verdict(), [s, c, b] = state === 'rapat' ? ['Diskusi' + '.'.repeat(1 + Math.floor(t * 2) % 3), WT] : state === 'sinyal' || (state === 'jalan' && after === 'rapat') ? ['Sinyal baru', '#fff'] : v ? [shown && dec ? dec.side : v.side, '#fff', 1] : ['Menunggu', GR]; if (b) { g.fillStyle = s === 'LONG' ? '#0c7a38' : s === 'SHORT' ? '#a31f41' : '#94690c'; g.fillRect(0, 0, w, h); } txt(s, w / 2, h / 2 + 3, 58, c, 'center', 800); });
+  quad(SCR.wall, 520, 330, (w) => { txt('Sinyal bot', 18, 34, 32, GR); txt('Rapat', w - 18, 34, 32, GR, 'right'); (D.bot?.events || []).slice(0, 5).forEach((e, i) => { const s = decide(e).side, y = 92 + i * 50; txt(e[1], 18, y, 36, col(e[1]), 'left', 800); txt(usd(e[2]), 268, y, 34, '#fff', 'center'); txt(s, w - 18, y, 36, col(s), 'right', 800); }); });
+  quad(SCR.tv, 420, 290, (w, h) => { const live = Date.now() - LIVE.at < 12000, p = btc(), cl = D.core?.closes, ch = D.core?.p24, c = live ? (LIVE.dir < 0 ? DN : UP) : '#fff'; txt('BTC / USDT', 16, 32, 29, GR); g.fillStyle = live ? (Math.sin(now * 5) > 0 ? '#ff4d5e' : '#7a1f2a') : '#5b6f86'; g.beginPath(); g.arc(w - (live ? 98 : 114), 32, 9, 0, 7); g.fill(); txt(live ? 'LIVE' : mode === 'snap' ? 'SAMPEL' : 'TUNDA', w - 12, 32, live ? 28 : 21, live ? '#fff' : GR, 'right', 800);
+    if (p) txt('$' + p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), 14, 106, 74, c, 'left', 800); if (ch != null) txt(pct(ch) + ' / 24 jam', 16, 166, 33, ch >= 0 ? UP : DN);
+    const v = cl ? [...cl.slice(-24), p] : (D.bot?.events || []).slice(0, 24).map((x) => +x[2]).reverse(); if (v.length > 1) { const a = Math.min(...v), b = Math.max(...v); g.beginPath(); v.forEach((y, i) => g.lineTo(14 + i * (w - 28) / (v.length - 1), h - 16 - (y - a) / (b - a || 1) * 74)); g.strokeStyle = ch >= 0 ? UP : DN; g.lineWidth = 5; g.stroke(); } });
+  const M = (q, f) => quad(q, 150, 118, f), n = ruleNow(), c = D.core, N = D.news, rt = regimeText().split(' / '), e = D.bot?.events[0];
+  if (e) M(MON.bot[0], (w) => { txt('Telegram', w / 2, 30, 23, GR, 'center'); txt(e[1], w / 2, 74, 44, col(e[1]), 'center', 800); });
+  if (c) M(MON.rule[0], (w) => [['P', c.p24], ['OI', c.oi24], ['F', c.fund]].forEach(([a, v], i) => { txt(a, 14, 26 + i * 34, 30); txt(v >= 0 ? '▲' : '▼', w - 14, 26 + i * 34, 30, v >= 0 ? UP : DN, 'right'); })); if (n) M(MON.rule[1], (w) => txt('#' + n, w / 2, 62, 78, col(RULES[n - 1][3]), 'center', 800));
+  if (N) { M(MON.berita[0], (w) => [[N.pos, UP], [N.neg, DN], [N.neu, WT]].forEach(([v, k], i) => { g.fillStyle = k; g.fillRect(14, 18 + i * 32, 12 + (w - 40) * v / (N.pos + N.neg + N.neu), 20); })); M(MON.berita[1], (w) => { txt(N.pos + ' +', w / 2, 38, 44, UP, 'center', 800); txt(N.neg + ' −', w / 2, 86, 44, DN, 'center', 800); }); }
+  if (rt[0]) [rt[0], rt[1] || rt[0]].forEach((l, i) => M(MON.regime[i], (w, h) => { arrow(w, h, lean(l)); txt(i ? '1 jam' : '15m', w / 2, h - 18, 26, '#fff', 'center'); }));
+}
+function desk(k) { const a = A[k], [ox, oy] = a.off, n = k + '-sit02'; spr(n, 836 + ox, 562 + oy + Math.sin(now * 2 + ox) * .5, a.sitH); patch(CHAIR.map(([x, y]) => [x + ox, y + oy])); }
+function seated(k) { const a = A[k], s = a.seat, who = state === 'rapat' ? ORDER[Math.min(3, Math.floor(t / TALK))] : null, bob = Math.sin(now * 2.2 + s.x) * .5; if (s.back) { spr(k + '-sit02', s.x, s.y + bob - (who === k ? Math.abs(Math.sin(now * 5)) * 1.6 : 0), a.sitH, true); patch(s.chair); } else spr(k + (who === k && Math.sin(now * 4.4) > -.45 ? '-sit01' : '-sit00'), s.x, s.y + bob, a.sitH); }
+function walker(k) { const a = A[k], [x, y, dx, dy] = at(a), d = a.go.d; shadow(x, y); if (a.go.wait > 0) spr(k + '-walk' + (dy < 0 ? '10' : '00'), x, y + 2, TALL, dx < 0); else { const s = d / 21; spr(`${k}-walk${dy < 0 ? 1 : 0}${[1, 2, 3, 2][Math.floor(s) & 3]}`, x, y + 2 - Math.abs(Math.sin(s * Math.PI / 2)) * 2, TALL, dx < 0); } rails(x, y); if (y < 884 && y > 850 && x > 560 && x < 660) patch(POT); }
+const POT = [[572,872],[592,854],[612,872],[606,895],[585,898],[578,890]], VASE = [[409,606],[417,597],[425,594],[433,598],[439,606],[437,616],[432,619],[431,631],[417,631],[417,618],[409,616]];
+const CHR = { bot: [[400,666],[405,673],[411,665],[446,665],[450,673],[454,666],[453,685],[446,697],[410,698],[402,690]], berita: [[342,611],[351,632],[371,641],[377,657],[349,650]], rule: [[508,612],[498,632],[479,640],[472,657],[500,650]] };
+const talker = () => { const L = TALKS[state]; if (!L) return null; const i = Math.floor(t / CHAT); return i < L.length && t % CHAT < CHAT - .35 ? L[i] : null; };
+// Duduk di sofa: badan dari pose duduk, kaki dari pose berdiri yang ditekuk di lutut
+function legs(k, x, y, flip) { const n = k + '-walk00', i = IMG[n], q = TALL / i.height, ax = META[n], h = i.height, a = .61, b = .79; g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
+  g.save(); g.transform(q, 0, 21 / ((b - a) * h), 15 / ((b - a) * h), -ax * q, 0); g.drawImage(i, 0, a * h, i.width, (b - a) * h, 0, 0, i.width, (b - a) * h); g.restore(); g.drawImage(i, 0, (b - .012) * h, i.width, (1 - b + .012) * h, -ax * q + 21, 14, i.width * q, (1 - b + .012) * h * q); g.restore(); }
+function lounge(k) { const a = A[k], [x, y, f] = a.sofa, on = talker()?.[0] === k, bob = Math.sin(now * 2 + x) * .5; g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + (f ? -8 : 8), y + 5, 25, 11, 0, 0, 7); g.fill(); legs(k, x, y - 3, f); spr(k + (on && Math.sin(now * 4.4) > -.45 ? '-sit01' : '-sit00'), x, y + 9 + bob, a.sitH, f); }
+// Ngopi: bergantian mengangkat gelas
+function sip(k) { const a = A[k], [x, y, f] = a.kopi, on = talker()?.[0] === k, i = ORDER.indexOf(k), bob = Math.sin(now * 2 + x) * .5, drink = !on && (now * .16 + i * .27) % 1 < .42; if (k === 'bot') spr('bot-sit02', x, y + bob, a.sitH); else if (drink) { const n = k + '-sit03', m = IMG[n], q = a.sitH * { rule: 1.95, berita: 2.08, regime: 2.06 }[k] / m.height, c = .5; g.save(); g.translate(x, y - a.sitH + bob); if (f) g.scale(-1, 1); g.drawImage(m, 0, 0, m.width, m.height * c, -META[n] * q, 0, m.width * q, m.height * c * q); g.restore(); } else spr(k + (on && Math.sin(now * 4.4) > -.45 ? '-sit01' : '-sit00'), x, y + bob, a.sitH, f); if (k === 'regime') { patch(TABLE); if (!drink && 0) 0; patch(VASE); } if (CHR[k]) patch(CHR[k]); a.drink = drink; }
+const TABLE = (() => { const p = []; for (let i = 0; i <= 40; i++) { const u = i / 40 * Math.PI * 2; p.push([425 + 56 * Math.cos(u), 630 + 26 * Math.sin(u)]); } return p; })();
+function mug(x, y) { g.fillStyle = 'rgba(60,30,8,.35)'; g.beginPath(); g.ellipse(x + 2, y + 1, 6, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#f4efe6'; g.beginPath(); g.moveTo(x - 4, y - 8); g.lineTo(x + 4, y - 8); g.lineTo(x + 3.2, y); g.quadraticCurveTo(x, y + 1.6, x - 3.2, y); g.fill(); g.fillStyle = '#5a3218'; g.beginPath(); g.ellipse(x, y - 8, 4, 1.6, 0, 0, 7); g.fill(); g.strokeStyle = '#f4efe6'; g.lineWidth = 1.2; g.beginPath(); g.arc(x + 4.6, y - 4.6, 2.2, -1.4, 1.4); g.stroke(); g.lineWidth = 1; for (let i = 0; i < 2; i++) { const u = (now * .5 + i * .5) % 1; g.strokeStyle = `rgba(255,255,255,${.4 * (1 - u)})`; g.beginPath(); g.moveTo(x - 1 + i * 2, y - 10 - u * 9); g.quadraticCurveTo(x + 2 - i * 3, y - 13 - u * 9, x + i, y - 16 - u * 9); g.stroke(); } }
+let last = 0;
+function frame(ms) {
+  requestAnimationFrame(frame); if (document.hidden) { last = ms; return; } if (ms - last < 24) return; const dt = Math.min(.06, (ms - last) / 1000 || 0); last = ms; now += dt; t += dt;
+  if (state === 'sinyal' && t > 2.4) send('rapat'); if (state === 'rapat' && t > TALK * 4 + .3) set('putusan'); if (state === 'putusan' && t > 5) send('desk'); if (TALKS[state] && t > TALKS[state].length * CHAT + 1) send('desk');
+  for (const k of KEYS) { const a = A[k]; if (a.go) { if ((a.go.wait -= dt) <= 0) a.go.d += SPEED * dt; if (a.go.d >= a.go.len) { a.go = null; a.place = a.dest; } } }
+  if (state === 'jalan' && KEYS.every((k) => !A[k].go)) set(after);
+  if (state === 'kerja' && !calm && !focus && !picked && now > idleAt) { const w = wide; fun(nextFun); wide = w; camText(); nextFun = nextFun === 'sofa' ? 'kopi' : 'sofa'; }
+  const W = cv.clientWidth, H = cv.clientHeight, r = Math.min(3, devicePixelRatio || 1); if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+  let go = [600, 655, 1]; if (focus && state === 'kerja') { const o = A[focus].off; go = [835 + o[0], 535 + o[1], 2.7]; } else if (!wide) { if (state === 'kerja') go = picked ? [575, 345, 2.4] : [600, 655, 1]; else if (state === 'sinyal') { const p = posOf('bot'); go = [p[0], p[1] - 65, 2.3]; } else if (state === 'jalan') { const P = KEYS.map(posOf), x = P.map((p) => p[0]), y = P.map((p) => p[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...y) - 120, d = Math.max(...y) + 20; go = [(a + b) / 2, (c + d) / 2, Math.max(1.15, Math.min(2.3, 1199 / (b - a + 220), 1270 / (d - c + 120)))]; } else if (state === 'sofa') go = [572, 832, 2.45]; else if (state === 'kopi') go = [425, 612, 3.1]; else go = [575, 350, 2.55]; }
+  const f = calm ? 1 : 1 - Math.exp(-dt * 2.4); cam.x += (go[0] - cam.x) * f; cam.y += (go[1] - cam.y) * f; cam.z += (go[2] - cam.z) * f;
+  const z = W / 1199 * cam.z * r; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#010a19'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, cv.width / 2 - cam.x * z, cv.height / 2 - cam.y * z); g.imageSmoothingQuality = 'high';
+  g.drawImage(IMG.office, 0, 0); screens();
+  const L = []; for (const k of KEYS) { const a = A[k]; if (a.go) L.push([at(a)[1], () => walker(k)]); else if (a.place === 'desk') L.push([590 + a.off[1], () => desk(k)]); else if (a.place === 'rapat') L.push([a.seat.y, () => seated(k)]); else if (a.place === 'sofa') L.push([a.sofa[1], () => lounge(k)]); else L.push([a.kopi[1], () => sip(k)]); }
+  if (KEYS.some((k) => A[k].place === 'kopi')) L.push([660, () => { if (A.berita.place === 'kopi' && !A.berita.drink) mug(402, 634); if (A.rule.place === 'kopi' && !A.rule.drink) mug(449, 634); if (A.regime.place === 'kopi' && !A.regime.drink) mug(446, 618); if (A.bot.place === 'kopi') mug(436, 648); }]);
+  L.sort((a, b) => a[0] - b[0]).forEach((x) => x[1]());
+  const tk = talker(); if (state === 'sinyal') { const p = posOf('bot'); const low = A.bot.place === 'kopi'; bubble(p[0], low ? p[1] + 34 : p[1] - (A.bot.place === 'desk' ? 108 : 76), 'Bot', `Sinyal ${ev[1]} masuk!`, A.bot.c, low); }
+  else if (state === 'rapat') { const k = ORDER[Math.min(3, Math.floor(t / TALK))], s = A[k].seat; bubble(s.x + (k === 'regime' ? 34 : k === 'berita' ? -8 : 0), s.y - A[k].sitH + (s.back ? 6 : -1), A[k].name, line(k), A[k].c); }
+  else if (tk) { const k = tk[0], p = A[k][state], low = state === 'kopi' && k === 'bot'; bubble(p[0] + (state === 'kopi' ? { berita: -34, rule: 34 }[k] || 0 : 0), low ? p[1] + 34 : p[1] - A[k].sitH + (state === 'sofa' ? 8 : 0), A[k].name, tk[1](), A[k].c, low); }
+  else if (state === 'kerja' && !focus) for (const k of KEYS) bubble(828 + A[k].off[0], 480 + A[k].off[1], A[k].name, '', A[k].c);
+}
+cv.addEventListener('click', (e) => { const b = cv.getBoundingClientRect(), k = b.width / 1199 * cam.z, x = cam.x + (e.clientX - b.left - b.width / 2) / k, y = cam.y + (e.clientY - b.top - b.height / 2) / k; let best = null, m = 95; for (const q of KEYS) { const p = posOf(q), d = Math.hypot(p[0] - x, p[1] - 45 - y); if (d < m) { m = d; best = q; } } if (best) pick(best, true); else if (x > 420 && x < 700 && y > 210 && y < 500) pick('rapat', true); });
+{ const old = onPick; onPick = (k) => { picked = k === 'rapat'; if (picked) wide = false; old(k); }; }
+Promise.all(['office', ...Object.keys(META)].map((n) => new Promise((ok, no) => { const i = IMG[n] = new Image(); i.onload = ok; i.onerror = no; i.src = n + '.webp'; }))).then(() => { ready = true; set('kerja'); requestAnimationFrame(frame); if (!calm) { const go = () => { if (state !== 'kerja' || focus) return; if (D.bot?.events[0]) meet(D.bot.events[0]); else if (mode === 'load') setTimeout(go, 1000); }; setTimeout(go, 3500); } }).catch(() => status('Gambar kantor gagal dimuat, laporan tetap tersedia'));
+camText(); onData();
+</script>
+</body></html>
