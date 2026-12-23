@@ -17,16 +17,26 @@ NAMES={1:"LightGBM",2:"XGBoost",3:"CatBoost",4:"Random Forest",5:"Logistic Regre
 TEST_DAYS=365; TRAIN_DAYS=730; LEVERAGE=10; MARGIN_USD=1000; TP_MARGIN_PCT=0.20; SL_MARGIN_PCT=0.10; FEE=.0005; SLIPPAGE=.0002
 
 def get_data():
+    # OKX public historical candles; fetch backward in pages, no API key needed.
     rows=[]; start=int((time.time()-((TEST_DAYS+TRAIN_DAYS+250)*86400))*1000)
+    after=None
     while True:
-        r=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":"BTCUSDT","interval":"1d","startTime":start,"limit":1000},timeout=30); r.raise_for_status()
-        b=r.json()
-        if not b: break
-        rows.extend(b); start=b[-1][6]+1
-        if len(b)<1000: break
-    d=pd.DataFrame(rows,columns=["t","o","h","l","c","v","ct","qv","n","tb","tq","x"])
+        params={"instId":"BTC-USDT","bar":"1D","limit":"300"}
+        if after is not None: params["after"]=str(after)
+        r=requests.get("https://www.okx.com/api/v5/market/history-candles",params=params,timeout=30); r.raise_for_status()
+        payload=r.json()
+        if payload.get("code")!="0": raise RuntimeError("OKX API error: "+str(payload))
+        batch=payload.get("data",[])
+        if not batch: break
+        rows.extend(batch)
+        oldest=min(int(z[0]) for z in batch)
+        if oldest<=start or len(batch)<300: break
+        after=oldest-1
+        time.sleep(.15)
+    rows=[z for z in rows if int(z[0])>=start]
+    d=pd.DataFrame(rows,columns=["t","o","h","l","c","v","vol_ccy","vol_quote","confirm"])
     for z in ["o","h","l","c","v"]: d[z]=pd.to_numeric(d[z])
-    d["date"]=pd.to_datetime(d.t,unit="ms",utc=True)
+    d["date"]=pd.to_datetime(pd.to_numeric(d.t),unit="ms",utc=True)
     return d.drop_duplicates("date").set_index("date").sort_index()
 
 def make_features(d):
