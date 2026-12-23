@@ -1,12 +1,12 @@
 import json, time
 from pathlib import Path
 import requests, numpy as np, pandas as pd
-from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier
+from xgboost import XGBClassifier\nfrom lightgbm import LGBMClassifier
 from catboost import CatBoostClassifier
 
 # 1=LightGBM proxy (sklearn HistGradientBoosting), 2=XGBoost, 3=CatBoost,
@@ -38,7 +38,7 @@ def make_features(d):
     return x.replace([np.inf,-np.inf],np.nan)
 
 def make_model(i):
-    if i==1: return HistGradientBoostingClassifier(max_iter=100,max_leaf_nodes=15,learning_rate=.07)
+    if i==1: return LGBMClassifier(n_estimators=120,max_depth=5,learning_rate=.05,num_leaves=15,verbosity=-1)
     if i==2: return XGBClassifier(n_estimators=100,max_depth=3,learning_rate=.05,subsample=.85,colsample_bytree=.85,eval_metric="logloss",verbosity=0)
     if i==3: return CatBoostClassifier(iterations=100,depth=4,learning_rate=.05,verbose=False,allow_writing_files=False)
     if i==4: return RandomForestClassifier(n_estimators=150,max_depth=8,min_samples_leaf=5,n_jobs=-1,random_state=42,class_weight="balanced")
