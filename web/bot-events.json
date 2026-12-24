@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "51525807609",
+      "timestamp": "2026-12-24T06:22:13.040234+00:00",
+      "snapshot_captured_at": "2026-12-24T06:22:13.040234+00:00",
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=2.3900; price=47805.70; RSI=76.01; volume_ratio=0.82; OI_USD=1552603465; OI_change=0.7499715959120201; funding=4.80921230167e-05; long_score=35; short_score=0; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=47805.70; mrd=Bullish_kuat; rule_8r=Rule_#1; price24h_pct=1.371748; oi24h_pct=2.612409; funding_rate=4.80921230167e-05; snapshot_time=2026-12-24T06:22:13.040234+00:00",
+      "btc_price_snapshot": 47805.70,
+      "mrd": "Bullish kuat",
+      "rule_8r": "Rule #1",
+      "price24h_pct": 1.371748,
+      "oi24h_pct": 2.612409,
+      "funding_rate": 0.0000480921230167,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "51518447617",
       "timestamp": "2026-12-24T05:32:05.983367+00:00",
       "snapshot_captured_at": "2026-12-24T05:32:05.983367+00:00",
@@ -1384,20 +1398,6 @@
       "price24h_pct": -1.164747,
       "oi24h_pct": -0.38596,
       "funding_rate": 0.0000408769338391,
-      "snapshot_status": "complete"
-    },
-    {
-      "run_id": "50177553043",
-      "timestamp": "2026-12-17T22:53:59.550412+00:00",
-      "snapshot_captured_at": "2026-12-17T22:53:59.550412+00:00",
-      "signal": "LONG_CONFIRMED",
-      "summary": "BTC ratio=2.1400; price=45789.10; RSI=46.34; volume_ratio=1.36; OI_USD=1416446521; OI_change=-0.1234538644998903; funding=7.11281107609e-05; long_score=35; short_score=15; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=45789.10; mrd=Sideways_/_Bullish_ringan; rule_8r=Rule_#1; price24h_pct=3.83322; oi24h_pct=0.775025; funding_rate=7.11281107609e-05; snapshot_time=2026-12-17T22:53:59.550412+00:00",
-      "btc_price_snapshot": 45789.10,
-      "mrd": "Sideways / Bullish ringan",
-      "rule_8r": "Rule #1",
-      "price24h_pct": 3.83322,
-      "oi24h_pct": 0.775025,
-      "funding_rate": 0.0000711281107609,
       "snapshot_status": "complete"
     }
   ]
