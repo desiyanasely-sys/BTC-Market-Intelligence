@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "51684555459",
+      "timestamp": "2026-12-24T23:14:45.657290+00:00",
+      "snapshot_captured_at": "2026-12-24T23:14:45.657290+00:00",
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=1.6800; price=49044.40; RSI=55.50; volume_ratio=0.49; OI_USD=1639750064; OI_change=-0.9789050966392843; funding=9.3332071891e-06; long_score=40; short_score=0; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=49044.40; mrd=Bullish_ringan_/_Bullish_kuat; rule_8r=Rule_#1; price24h_pct=4.204566; oi24h_pct=6.67905; funding_rate=9.3332071891e-06; snapshot_time=2026-12-24T23:14:45.657290+00:00",
+      "btc_price_snapshot": 49044.40,
+      "mrd": "Bullish ringan / Bullish kuat",
+      "rule_8r": "Rule #1",
+      "price24h_pct": 4.204566,
+      "oi24h_pct": 6.67905,
+      "funding_rate": 0.0000093332071891,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "51678593597",
       "timestamp": "2026-12-24T22:30:01.156878+00:00",
       "snapshot_captured_at": "2026-12-24T22:30:01.156878+00:00",
@@ -1384,20 +1398,6 @@
       "price24h_pct": -1.025365,
       "oi24h_pct": -1.277114,
       "funding_rate": 0.0000541875563564,
-      "snapshot_status": "complete"
-    },
-    {
-      "run_id": "50321958563",
-      "timestamp": "2026-12-18T15:03:14.264880+00:00",
-      "snapshot_captured_at": "2026-12-18T15:03:14.264880+00:00",
-      "signal": "SHORT_CONFIRMED",
-      "summary": "BTC ratio=2.6100; price=44766.50; RSI=56.99; volume_ratio=8.90; OI_USD=1430538699; OI_change=1.2851900417872852; funding=6.50008221309e-05; long_score=15; short_score=35; signal=SHORT_CONFIRMED; alert_sent=True; btc_price_snapshot=44766.50; mrd=Sideways_/_Bearish_ringan; rule_8r=Rule_#8; price24h_pct=-2.692099; oi24h_pct=0.471432; funding_rate=6.50008221309e-05; snapshot_time=2026-12-18T15:03:14.264880+00:00",
-      "btc_price_snapshot": 44766.50,
-      "mrd": "Sideways / Bearish ringan",
-      "rule_8r": "Rule #8",
-      "price24h_pct": -2.692099,
-      "oi24h_pct": 0.471432,
-      "funding_rate": 0.0000650008221309,
       "snapshot_status": "complete"
     }
   ]
