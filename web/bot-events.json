@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "52162717794",
+      "timestamp": "2026-12-27T19:53:23.867002+00:00",
+      "snapshot_captured_at": "2026-12-27T19:53:23.867002+00:00",
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=1.4600; price=50180.10; RSI=60.08; volume_ratio=1.21; OI_USD=1772276303; OI_change=0.10156757093580976; funding=4.22239867792e-05; long_score=40; short_score=15; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=50180.10; mrd=Bullish_kuat; rule_8r=Rule_#1; price24h_pct=1.467002; oi24h_pct=2.714944; funding_rate=4.22239867792e-05; snapshot_time=2026-12-27T19:53:23.867002+00:00",
+      "btc_price_snapshot": 50180.10,
+      "mrd": "Bullish kuat",
+      "rule_8r": "Rule #1",
+      "price24h_pct": 1.467002,
+      "oi24h_pct": 2.714944,
+      "funding_rate": 0.0000422239867792,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "52158632748",
       "timestamp": "2026-12-27T19:18:57.639937+00:00",
       "snapshot_captured_at": "2026-12-27T19:18:57.639937+00:00",
@@ -1384,20 +1398,6 @@
       "price24h_pct": -4.361295,
       "oi24h_pct": -0.303368,
       "funding_rate": 0.000044827632858,
-      "snapshot_status": "complete"
-    },
-    {
-      "run_id": "50867765032",
-      "timestamp": "2026-12-21T18:19:21.153197+00:00",
-      "snapshot_captured_at": "2026-12-21T18:19:21.153197+00:00",
-      "signal": "SHORT_CONFIRMED",
-      "summary": "BTC ratio=2.7500; price=44831.10; RSI=37.53; volume_ratio=0.40; OI_USD=1434976348; OI_change=-0.2107310396426241; funding=2.7865693968e-05; long_score=0; short_score=40; signal=SHORT_CONFIRMED; alert_sent=True; btc_price_snapshot=44831.10; mrd=Bearish_kuat; rule_8r=Rule_#6; price24h_pct=-4.187397; oi24h_pct=-0.524646; funding_rate=2.7865693968e-05; snapshot_time=2026-12-21T18:19:21.153197+00:00",
-      "btc_price_snapshot": 44831.10,
-      "mrd": "Bearish kuat",
-      "rule_8r": "Rule #6",
-      "price24h_pct": -4.187397,
-      "oi24h_pct": -0.524646,
-      "funding_rate": 0.000027865693968,
       "snapshot_status": "complete"
     }
   ]
