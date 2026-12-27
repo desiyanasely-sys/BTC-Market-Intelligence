@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "52126020806",
+      "timestamp": "2026-12-27T14:54:49.291816+00:00",
+      "snapshot_captured_at": "2026-12-27T14:54:49.291816+00:00",
+      "signal": "LONG_CONFIRMED",
+      "summary": "BTC ratio=1.4600; price=49904.60; RSI=56.50; volume_ratio=2.09; OI_USD=1748253357; OI_change=0.20977741958580948; funding=-2.44953024406e-05; long_score=55; short_score=0; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=49904.60; mrd=Bullish_ringan; rule_8r=Rule_#2; price24h_pct=1.038434; oi24h_pct=1.120475; funding_rate=-2.44953024406e-05; snapshot_time=2026-12-27T14:54:49.291816+00:00",
+      "btc_price_snapshot": 49904.60,
+      "mrd": "Bullish ringan",
+      "rule_8r": "Rule #2",
+      "price24h_pct": 1.038434,
+      "oi24h_pct": 1.120475,
+      "funding_rate": -0.0000244953024406,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "52121853490",
       "timestamp": "2026-12-27T14:20:34.600649+00:00",
       "snapshot_captured_at": "2026-12-27T14:20:34.600649+00:00",
@@ -1384,20 +1398,6 @@
       "price24h_pct": -2.900361,
       "oi24h_pct": -2.035413,
       "funding_rate": 0.0000653189440834,
-      "snapshot_status": "complete"
-    },
-    {
-      "run_id": "50789684986",
-      "timestamp": "2026-12-21T11:23:05.009571+00:00",
-      "snapshot_captured_at": "2026-12-21T11:23:05.009571+00:00",
-      "signal": "SHORT_CONFIRMED",
-      "summary": "BTC ratio=2.4400; price=45138.00; RSI=32.48; volume_ratio=1.06; OI_USD=1439553638; OI_change=0.4855608035788315; funding=8.18177768202e-05; long_score=0; short_score=40; signal=SHORT_CONFIRMED; alert_sent=True; btc_price_snapshot=45138.00; mrd=Bearish_kuat_/_Bearish_ringan; rule_8r=Rule_#6; price24h_pct=-2.781218; oi24h_pct=-2.730998; funding_rate=8.18177768202e-05; snapshot_time=2026-12-21T11:23:05.009571+00:00",
-      "btc_price_snapshot": 45138.00,
-      "mrd": "Bearish kuat / Bearish ringan",
-      "rule_8r": "Rule #6",
-      "price24h_pct": -2.781218,
-      "oi24h_pct": -2.730998,
-      "funding_rate": 0.0000818177768202,
       "snapshot_status": "complete"
     }
   ]
