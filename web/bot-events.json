@@ -1,6 +1,20 @@
 {
   "events": [
     {
+      "run_id": "52676198351",
+      "timestamp": "2026-12-30T04:06:18.934179+00:00",
+      "snapshot_captured_at": "2026-12-30T04:06:18.934179+00:00",
+      "signal": "SHORT_CONFIRMED",
+      "summary": "BTC ratio=2.0900; price=47901.00; RSI=40.59; volume_ratio=1.84; OI_USD=1598521892; OI_change=-1.0345074628617852; funding=6.00127530516e-05; long_score=0; short_score=55; signal=SHORT_CONFIRMED; alert_sent=True; btc_price_snapshot=47901.00; mrd=Bearish_ringan; rule_8r=Rule_#6; price24h_pct=-2.545166; oi24h_pct=-2.680021; funding_rate=6.00127530516e-05; snapshot_time=2026-12-30T04:06:18.934179+00:00",
+      "btc_price_snapshot": 47901.00,
+      "mrd": "Bearish ringan",
+      "rule_8r": "Rule #6",
+      "price24h_pct": -2.545166,
+      "oi24h_pct": -2.680021,
+      "funding_rate": 0.0000600127530516,
+      "snapshot_status": "complete"
+    },
+    {
       "run_id": "52617854946",
       "timestamp": "2026-12-29T21:30:08.622808+00:00",
       "snapshot_captured_at": "2026-12-29T21:30:08.622808+00:00",
@@ -1384,20 +1398,6 @@
       "price24h_pct": 5.386462,
       "oi24h_pct": 6.701986,
       "funding_rate": 0.0000901398559003,
-      "snapshot_status": "complete"
-    },
-    {
-      "run_id": "51254834719",
-      "timestamp": "2026-12-23T05:18:02.373160+00:00",
-      "snapshot_captured_at": "2026-12-23T05:18:02.373160+00:00",
-      "signal": "LONG_CONFIRMED",
-      "summary": "BTC ratio=2.2800; price=47198.60; RSI=50.18; volume_ratio=0.49; OI_USD=1488590346; OI_change=0.2766438545448782; funding=0.0001; long_score=40; short_score=5; signal=LONG_CONFIRMED; alert_sent=True; btc_price_snapshot=47198.60; mrd=Sideways_/_Bullish_kuat; rule_8r=Rule_#1; price24h_pct=3.393012; oi24h_pct=6.488672; funding_rate=0.0001; snapshot_time=2026-12-23T05:18:02.373160+00:00",
-      "btc_price_snapshot": 47198.60,
-      "mrd": "Sideways / Bullish kuat",
-      "rule_8r": "Rule #1",
-      "price24h_pct": 3.393012,
-      "oi24h_pct": 6.488672,
-      "funding_rate": 0.0001,
       "snapshot_status": "complete"
     }
   ]
